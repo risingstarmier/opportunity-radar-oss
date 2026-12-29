@@ -27,4 +27,14 @@ Use **手机** on the desktop to set up access on a trusted network. Guests have
 
 Core tracking works without an AI key. Optional model, speech and notification providers may receive content. Keep databases, backups and exported applications private. Do not expose the service directly to the internet.
 
-Built with Python, FastAPI, SQLite, React and TypeScript. [Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [MIT license](LICENSE)
+Built with Python, FastAPI, SQLite, React and TypeScript.
+
+## Development and feedback
+
+[Project structure](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Automated setup](INSTALL_FOR_AI.md) · [Troubleshooting](docs/troubleshooting.md) · [MIT license](LICENSE)
+
+If you run into a problem, [open an issue](https://github.com/risingstarmier/opportunity-radar-oss/issues) or [contact the author](mailto:risingstarmier1019@gmail.com). Include your operating system, app version and steps to reproduce the problem. Remove API keys and personal information before sharing. For security concerns, [report privately](SECURITY.md).
+
+Email: [risingstarmier1019@gmail.com](mailto:risingstarmier1019@gmail.com)
+
+Open source is at the heart of the internet. I hope everyone finds an opportunity they’re excited about.

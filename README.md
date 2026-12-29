@@ -33,6 +33,14 @@
 - 数据默认保存在本机。模型、语音和通知可能将内容发给所选服务。数据库与备份可能含密钥，请勿上传。详见[隐私说明](docs/privacy.md)。
 - 这是个人工具。请勿直接暴露到公网。Docker 桥接访问可能只读，首次配置建议使用上面的原生脚本。
 
-[使用指南](docs/GUIDE.md) · [排查问题](docs/troubleshooting.md) · [技术架构](docs/ARCHITECTURE.md) · [参与开发](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [MIT 许可](LICENSE)
+[使用指南](docs/GUIDE.md) · [安全反馈](SECURITY.md)
+
+## 开发与反馈
+
+[项目结构](docs/ARCHITECTURE.md) · [参与开发](CONTRIBUTING.md) · [自动化安装](INSTALL_FOR_AI.md) · [常见问题](docs/troubleshooting.md) · [MIT 许可](LICENSE)
+
+遇到问题可以[提交 Issue](https://github.com/risingstarmier/opportunity-radar-oss/issues)，也可以[联系作者](mailto:risingstarmier1019@gmail.com)。反馈时请附系统、版本和复现步骤，隐去密钥与个人信息。
+
+邮箱：[risingstarmier1019@gmail.com](mailto:risingstarmier1019@gmail.com)
 
 互联网精神即是开源精神。希望大家都能寻找到自己心仪的机会。
