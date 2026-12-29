@@ -272,7 +272,7 @@ def generate_daily_report(
     summary = (
         f"今日共追踪 {len(scored)} 条符合你地域策略的有效机会（其中明确全奖 {full_count} 条、高热核信号 {hot_count} 条、14 天内紧迫截止 {len(urgent_items)} 条）。"
         f"信源体检：{source_audit['healthy']}/{source_audit['total_active']} 个信源健康运行"
-        + (f"，有 {source_audit['errored']} 个报错源建议前往自愈中心一键修复。" if source_audit["errored"] else "，0 报错。")
+        + (f"，有 {source_audit['errored']} 个报错源建议前往「数据与备份」自检修复。" if source_audit["errored"] else "，0 报错。")
     )
     mode = "heuristic"
 

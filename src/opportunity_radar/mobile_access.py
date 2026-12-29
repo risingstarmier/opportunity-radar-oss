@@ -531,11 +531,15 @@ def client_rate_key(request: Request) -> str:
 
 _REMOTE_USER_WRITE_PREFIXES = (
     "/api/v1/opportunities/",
+    "/api/v1/events",
+    "/api/v1/search/smart",
     "/api/v1/assistant/chat",
+    "/api/v1/assistant/briefing-script",
+    "/api/v1/assistant/history",
+    "/api/v1/memory",
     "/api/v1/voice/tts",
     "/api/v1/voice/asr",
-    "/api/v1/clip",
-    "/api/v1/auto-sync/check",
+    "/api/v1/sync/check-auto",
 )
 
 _ALWAYS_PUBLIC_PATHS = {
@@ -814,7 +818,11 @@ def build_sanitized_mobile_snapshot(db: Session, *, limit: int = 200) -> dict[st
     stmt = (
         select(Opportunity)
         .outerjoin(Source, Opportunity.source_id == Source.id)
-        .where(Opportunity.user_status != "hidden")
+        .where(
+            Opportunity.active.is_(True),
+            Opportunity.user_status != "hidden",
+            Opportunity.fit_label != "irrelevant",
+        )
         .order_by(Opportunity.fit_score.desc(), Opportunity.published_at.desc())
     )
     rows = list(db.scalars(stmt).all())
@@ -884,13 +892,13 @@ def render_standalone_mobile_html(snapshot: dict[str, Any]) -> str:
     :root {{
       color-scheme: light dark;
       --bg: #f5f5f7; --card: #ffffff; --soft: #ebedf0; --text: #1d1d1f; --muted: #6e6e73;
-      --border: rgba(0,0,0,0.08); --accent: #0066cc; --accent-bg: rgba(0,102,204,0.10);
+      --border: rgba(0,0,0,0.08); --accent: #0066cc; --accent-btn: #0066cc; --accent-bg: rgba(0,102,204,0.10);
       --ok: #1d8f4e; --warn: #b86500;
     }}
     @media (prefers-color-scheme: dark) {{
       :root {{
         --bg: #0c0e12; --card: #16181d; --soft: #22252c; --text: #f5f5f7; --muted: #98989f;
-        --border: rgba(255,255,255,0.11); --accent: #58a6ff; --accent-bg: rgba(88,166,255,0.16);
+        --border: rgba(255,255,255,0.11); --accent: #64d2ff; --accent-btn: #0066cc; --accent-bg: rgba(100,210,255,0.15);
         --ok: #30d158; --warn: #ff9f0a;
       }}
     }}
@@ -948,7 +956,7 @@ def render_standalone_mobile_html(snapshot: dict[str, Any]) -> str:
     .dl-row {{ margin: 4px 0; }}
     .dl-row b {{ color: var(--muted); font-weight: 500; margin-right: 6px; }}
     .go {{
-      display: inline-block; margin-top: 10px; background: var(--accent); color: #fff;
+      display: inline-block; margin-top: 10px; background: var(--accent-btn); color: #fff;
       text-decoration: none; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
     }}
     .empty {{ text-align: center; color: var(--muted); padding: 48px 16px; font-size: 14px; }}
@@ -1012,14 +1020,48 @@ def render_standalone_mobile_html(snapshot: dict[str, Any]) -> str:
       }}
     }}
 
+    const SYNS = {{
+      '法国': ['法国','france','paris','巴黎','cnrs','inria','saclay','iap'],
+      '德国': ['德国','germany','munich','慕尼黑','garching','heidelberg','max planck','马普','desy'],
+      '瑞士': ['瑞士','switzerland','zurich','苏黎世','geneva','eth','epfl','cern'],
+      '英国': ['英国','uk','united kingdom','oxford','cambridge','london','edinburgh','imperial'],
+      '欧洲': ['europe','uk','germany','switzerland','france','netherlands','sweden','italy','spain','eso','cern','英国','德国','瑞士','法国','荷兰','瑞典','意大利','西班牙'],
+      '日本': ['日本','japan','tokyo','东京','oist','naoj','ipmu','utrip','mext','kyoto'],
+      '韩国': ['韩国','korea','seoul','kaist','kasi','ibs','gks'],
+      '美国': ['美国','usa','united states','mit','harvard','cfa','caltech','stsci','princeton','stanford'],
+      '澳洲': ['澳洲','澳大利亚','australia','anu','csiro','sydney','melbourne','ozgrav'],
+      '全奖': ['全奖','全额','奖学金','免学费','full','fellowship','scholarship','tuition','stipend'],
+      '暑研': ['暑研','暑期','夏令营','实习','summer','intern','reu','utrip','vsrp','ospp','gsoc'],
+      '博士': ['博士','phd','ph.d','doctoral','studentship'],
+      '硕士': ['硕士','master','msc'],
+      '天文': ['天文','天体','宇宙学','astronomy','astrophysics','astro-ph','cosmology','eso','alma'],
+      '物理': ['物理','量子','高能','physics','quantum','hep','particle','cern'],
+    }};
+    function cleanQ(raw) {{
+      return raw.trim()
+        .replace(/^(?:呃+|嗯+|啊+|那个|请问|帮我|我想|找一下|搜一下|看看|有没有|关于|\\s|[，。！？,!?])+/g, '')
+        .replace(/(?:的(?:项目|机会|岗位)|有哪些|[呢吗吧呀啊。！？!?])+$/g, '')
+        .trim();
+    }}
+    function matchItem(it, rawKw) {{
+      const q = cleanQ(rawKw).toLowerCase();
+      if (!q) return true;
+      const hay = [it.title, it.raw_title, it.institution, it.location, it.category, it.subfield_label, it.funding, it.eligibility, it.summary, it.platform].join(' ').toLowerCase();
+      const parts = q.split(/[\\s,，、+]+/).filter(Boolean);
+      return parts.every(p => {{
+        for (const [k, aliases] of Object.entries(SYNS)) {{
+          if (p === k) return aliases.some(a => hay.includes(a));
+        }}
+        return hay.includes(p);
+      }});
+    }}
+
     function renderList() {{
-      const kw = qEl.value.trim().toLowerCase();
+      const kw = qEl.value.trim();
       let arr = SNAP.items.filter(it => {{
         if (activeCat === '_tracked' && (!it.status || it.status === 'new')) return false;
         if (activeCat !== 'all' && activeCat !== '_tracked' && it.category !== activeCat) return false;
-        if (!kw) return true;
-        return [it.title, it.raw_title, it.institution, it.location, it.subfield_label, it.funding, it.summary, it.platform]
-          .join(' ').toLowerCase().includes(kw);
+        return matchItem(it, kw);
       }});
       if (sortEl.value === 'deadline') {{
         arr = [...arr].sort((a, b) => {{

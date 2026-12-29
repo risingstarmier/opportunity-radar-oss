@@ -1,23 +1,28 @@
 import { Dictation } from "./Dictation";
-import type { VoiceSettingsPublic } from "../types";
-import { useState, useEffect } from "react";
+import type { SmartSearchResponse, VoiceSettingsPublic } from "../types";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Bookmark, ChevronLeft, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronLeft, Compass, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import type { BriefingArticle, UserOpportunityStatus } from "../types";
 import { formatDeadline, safeExternalHref } from "../lib/opportunity";
+import { smartFilterAndRankArticles } from "../lib/smartSearch";
 import { BrandMark } from "./BrandMark";
 import "./reading.css";
 
 type Props = {
-  voice?:VoiceSettingsPublic;
+  voice?: VoiceSettingsPublic;
+  hasApiKey?: boolean;
   items: BriefingArticle[];
   loading: boolean;
   error: boolean;
   onLinks: () => void;
-  onAsk: (item: BriefingArticle | null) => void;
+  onAsk: (item: BriefingArticle | null, initialQuestion?: string) => void;
   externalId: number | null;
   clearExternal: () => void;
+  externalSearch?: string | null;
+  clearExternalSearch?: () => void;
+  onDiscoverGoal?: (goal: string) => void;
   onClassic: () => void;
   onSources: () => void;
   onSetup: () => void;
@@ -38,26 +43,98 @@ export function ReadingDesk(props: Props) {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(false);
   const [sort, setSort] = useState("match");
-  useEffect(()=>{
+  const [aiSearch, setAiSearch] = useState<SmartSearchResponse | null>(null);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [useLexicalOverride, setUseLexicalOverride] = useState(false);
+  const searchSeq = useRef(0);
+
+  useEffect(() => {
     if (props.externalId === null) return;
     setTracked(false);
     setSearch("");
+    setAiSearch(null);
     setFocus(props.externalId);
     setDetail(true);
     props.clearExternal();
   }, [props.externalId, props.clearExternal]);
-  const shown = props.items.filter(item =>
-    (!tracked || ["saved", "preparing", "applied"].includes(status(item))) &&
-    [title(item), item.title, item.opportunity?.institution, item.opportunity?.location].join(" ")
-      .toLowerCase().includes(search.trim().toLowerCase())
+
+  useEffect(() => {
+    if (!props.externalSearch) return;
+    setTracked(false);
+    setSearch(props.externalSearch);
+    setDetail(false);
+    props.clearExternalSearch?.();
+  }, [props.externalSearch, props.clearExternalSearch]);
+
+  const basePool = useMemo(
+    () => props.items.filter((item) => !tracked || ["saved", "preparing", "applied"].includes(status(item))),
+    [props.items, tracked],
   );
-  if (sort === "date") {
-    const day = (item: BriefingArticle) => {
-      const value = formatDeadline(item.opportunity?.deadline).days;
-      return value === null || value < 0 ? Infinity : value;
-    };
-    shown.sort((a, b) => day(a) - day(b));
-  }
+
+  const localSmart = useMemo(() => smartFilterAndRankArticles(basePool, search), [basePool, search]);
+
+  const runAiSemanticSearch = async (rawQ: string) => {
+    const q = rawQ.trim();
+    if (!q || !props.hasApiKey || props.remoteBadge) return;
+    const reqId = ++searchSeq.current;
+    setAiSearching(true);
+    setUseLexicalOverride(false);
+    try {
+      const res = await api.smartSearch({ query: q, use_llm: true, limit: 45 });
+      if (searchSeq.current === reqId) {
+        setAiSearch(res);
+      }
+    } catch {
+      /* gracefully fall back to localSmart */
+    } finally {
+      if (searchSeq.current === reqId) setAiSearching(false);
+    }
+  };
+
+  // Auto-invoke AI semantic search after 600ms debounce when API key is configured & query is multi-clause / natural language / low local hits
+  useEffect(() => {
+    const q = search.trim();
+    searchSeq.current += 1;
+    setAiSearching(false);
+    setUseLexicalOverride(false);
+    if (!q) {
+      setAiSearch(null);
+      return;
+    }
+    if (aiSearch && aiSearch.query !== q) {
+      setAiSearch(null);
+    }
+    if (!props.hasApiKey || props.remoteBadge || q.length < 2) return;
+    const shouldAutoAi =
+      localSmart.parsed.isNaturalLanguage ||
+      localSmart.parsed.clauses.length >= 2 ||
+      localSmart.items.length <= 3;
+    if (!shouldAutoAi) return;
+    const timer = window.setTimeout(() => {
+      void runAiSemanticSearch(q);
+    }, 580);
+    return () => window.clearTimeout(timer);
+  }, [search, props.hasApiKey, props.remoteBadge]);
+
+  const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
+
+  const shown = useMemo(() => {
+    let list: BriefingArticle[];
+    if (activeAi && activeAi.mode === "ai_semantic") {
+      const byId = new Map(basePool.map((it) => [it.id, it]));
+      list = activeAi.matched_ids.map((id) => byId.get(id)).filter((x): x is BriefingArticle => Boolean(x));
+    } else {
+      list = [...localSmart.items];
+    }
+    if (sort === "date") {
+      const day = (item: BriefingArticle) => {
+        const value = formatDeadline(item.opportunity?.deadline).days;
+        return value === null || value < 0 ? Infinity : value;
+      };
+      list = [...list].sort((a, b) => day(a) - day(b));
+    }
+    return list;
+  }, [activeAi, basePool, localSmart.items, sort]);
   const selected = shown.find(a => a.id === focus) || shown[0];
   const opp = selected?.opportunity;
   const source = safeExternalHref(opp?.apply_url || selected?.url);
@@ -91,17 +168,113 @@ export function ReadingDesk(props: Props) {
             <option value="match">按相关性</option><option value="date">按截止日期</option>
           </select>
         </div>
-        <div className="reader-search"><input className="input" type="search" placeholder="搜索项目、机构或地点" aria-label="搜索当前列表"
-          value={search} onChange={e => setSearch(e.target.value)}/>
-          {!props.remoteBadge && <Dictation voice={props.voice} onText={setSearch} onToast={props.onToast} label="语音搜索"/>}
+        <div className="reader-search">
+          <div className="reader-search-box">
+            <input
+              className="input"
+              type="search"
+              placeholder={props.hasApiKey ? "搜国家、方向或直接说需求（如：法国天文、欧洲全奖博士）" : "搜索项目、国家、方向或资助条件"}
+              aria-label="搜索当前列表"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter" && search.trim() && props.hasApiKey) {
+                  e.preventDefault();
+                  void runAiSemanticSearch(search);
+                }
+              }}
+            />
+            {search && (
+              <button
+                type="button"
+                className="reader-clear-btn"
+                aria-label="清空搜索"
+                onClick={() => { setSearch(""); setAiSearch(null); }}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          {props.hasApiKey && !props.remoteBadge && search.trim().length >= 2 && (
+            <button
+              type="button"
+              className="btn sm primary reader-ai-btn"
+              disabled={aiSearching}
+              onClick={() => void runAiSemanticSearch(search)}
+              title="调用已配置的模型理解语义并精准重排"
+            >
+              <Sparkles size={13} className={aiSearching ? "spin" : ""} />
+              {aiSearching ? "思考中" : "AI 搜"}
+            </button>
+          )}
+          {!props.remoteBadge && (
+            <Dictation
+              voice={props.voice}
+              mode="search"
+              onText={(spoken) => {
+                setSearch(spoken);
+                if (props.hasApiKey && spoken.trim().length >= 2) {
+                  void runAiSemanticSearch(spoken);
+                }
+              }}
+              onToast={props.onToast}
+              label="语音搜索"
+            />
+          )}
         </div>
-        {shown.map(item => <button key={item.id} className="reading-row" aria-current={item === selected}
-          onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
-          <strong>{title(item)}</strong>
-          <span>{item.opportunity?.institution || item.source} · {item.opportunity?.location}</span>
-          <span className="reading-meta"><span>{formatDeadline(item.opportunity?.deadline).text}</span>
-            {item.opportunity?.recent_change && <span>记录有变化</span>}{status(item) !== "new" && <span>{labels[status(item)]}</span>}</span>
-        </button>)}
+        {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && shown.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
+          <div className="smart-search-banner" role="status">
+            <div className="smart-search-main">
+              <Sparkles size={13} className={aiSearching ? "spin" : ""} />
+              <span>
+                {aiSearching
+                  ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索本地库…`
+                  : activeAi
+                    ? activeAi.summary
+                    : !localSmart.exactMode
+                      ? `未找到同时满足全部词项的项目，以下为部分匹配「${localSmart.parsed.clauses.map(c => c.label).join(" · ")}」的结果`
+                      : `已识别意图：${localSmart.parsed.clauses.map(c => c.label).join(" + ") || localSmart.parsed.cleaned}（共 ${shown.length} 条）`}
+              </span>
+            </div>
+            <div className="smart-search-actions">
+              {activeAi && (
+                <button type="button" className="link-inline-btn" onClick={() => setUseLexicalOverride(true)}>
+                  切回关键词匹配 ({localSmart.items.length})
+                </button>
+              )}
+              {!props.remoteBadge && shown.length < 3 && props.onDiscoverGoal && (
+                <button
+                  type="button"
+                  className="link-inline-btn"
+                  onClick={() => props.onDiscoverGoal?.(activeAi?.suggest_discover_goal || localSmart.parsed.cleaned || search.trim())}
+                >
+                  <Compass size={12} style={{ verticalAlign: "-2px", marginRight: 3 }} />
+                  查找「{(activeAi?.suggest_discover_goal || localSmart.parsed.cleaned || search.trim()).slice(0, 18)}」新来源
+                </button>
+              )}
+              {!props.remoteBadge && (
+                <button
+                  type="button"
+                  className="link-inline-btn"
+                  onClick={() => props.onAsk(null, search.trim())}
+                >
+                  问 AI 助理
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {shown.map(item => {
+          const aiReason = activeAi?.reasons_by_id?.[String(item.id)];
+          return <button key={item.id} className="reading-row" aria-current={item === selected}
+            onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
+            <strong>{title(item)}</strong>
+            <span>{item.opportunity?.institution || item.source} · {item.opportunity?.location}</span>
+            <span className="reading-meta"><span>{formatDeadline(item.opportunity?.deadline).text}</span>
+              {aiReason && <span className="reading-ai-hit">{aiReason}</span>}
+              {item.opportunity?.recent_change && <span>记录有变化</span>}{status(item) !== "new" && <span>{labels[status(item)]}</span>}</span>
+          </button>;
+        })}
         {!shown.length && <div className="reading-empty" role="status">
           {props.loading ? "正在读取…" : props.error ? "无法连接服务，请检查启动状态。" :
             search ? "没有符合条件的项目。" : tracked ? "还没有收藏的项目。" : props.remoteBadge ? "还没有机会，请先在电脑上添加来源。" : "还没有机会。"}

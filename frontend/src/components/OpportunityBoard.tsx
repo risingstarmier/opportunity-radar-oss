@@ -12,6 +12,7 @@ import {
   ClipboardPaste,
   Coins,
   Columns2,
+  Compass,
   ExternalLink,
   EyeOff,
   Flame,
@@ -31,10 +32,11 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
-import type { AdvisorDigest, BriefingArticle, RadarProfile, UserOpportunityStatus , VoiceSettingsPublic } from "../types";
+import type { AdvisorDigest, BriefingArticle, RadarProfile, SmartSearchResponse, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
 import { AdvisorBento } from "./AdvisorBento";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
+import { smartFilterAndRankArticles } from "../lib/smartSearch";
 import {
   FUNDING_META,
   FUNDING_ORDER,
@@ -67,7 +69,10 @@ interface Props {
   pendingEnrichment?: number;
   externalSelectedId?: number | null;
   onClearExternalSelected?: () => void;
-  onAskAssistant?: (opp: BriefingArticle) => void;
+  externalSearch?: string | null;
+  onClearExternalSearch?: () => void;
+  onDiscoverGoal?: (goal: string) => void;
+  onAskAssistant?: (opp: BriefingArticle | null, initialQuestion?: string) => void;
   onOpenSettings?: (tab: "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile") => void;
   onOpenClip?: (initialUrl?: string) => void;
   onToast: (msg: string) => void;
@@ -286,6 +291,9 @@ export function OpportunityBoard({
   pendingEnrichment = 0,
   externalSelectedId = null,
   onClearExternalSelected,
+  externalSearch = null,
+  onClearExternalSearch,
+  onDiscoverGoal,
   onAskAssistant,
   onOpenSettings,
   onOpenClip,
@@ -308,6 +316,19 @@ export function OpportunityBoard({
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [memoDraft, setMemoDraft] = useState("");
+  const [aiSearch, setAiSearch] = useState<SmartSearchResponse | null>(null);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [useLexicalOverride, setUseLexicalOverride] = useState(false);
+  const searchSeq = useRef(0);
+
+  useEffect(() => {
+    if (!externalSearch) return;
+    setSearch(externalSearch);
+    setCat("all");
+    setSubfield("all");
+    setFunnel("all");
+    onClearExternalSearch?.();
+  }, [externalSearch, onClearExternalSearch]);
 
   const selected = useMemo(
     () => (selectedId === null ? null : items.find((i) => i.id === selectedId) ?? null),
@@ -511,8 +532,7 @@ export function OpportunityBoard({
     [visiblePool],
   );
 
-  const baseFiltered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  const preSearchPool = useMemo(() => {
     let list = visiblePool;
     if (funnel !== "all") {
       list = list.filter((it) => statusOf(it) === funnel);
@@ -536,26 +556,65 @@ export function OpportunityBoard({
     if (hideRedFlags) {
       list = list.filter((it) => (it.opportunity?.red_flags?.length ?? 0) === 0);
     }
-    if (q) {
-      list = list.filter((it) => {
-        const opp = it.opportunity;
-        const hay = [
-          it.title,
-          opp?.zh_title,
-          opp?.institution,
-          opp?.location,
-          opp?.funding,
-          opp?.zh_oneliner,
-          opp?.subfield,
-          opp?.subfield_label,
-          opp?.user_note,
-          it.platform,
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
-      });
+    return list;
+  }, [visiblePool, funnel, cat, subfield, highFitOnly, heatFilter, hideRedFlags]);
+
+  const localSmart = useMemo(
+    () => smartFilterAndRankArticles(preSearchPool, search),
+    [preSearchPool, search],
+  );
+
+  const runAiSemanticSearch = async (rawQ: string) => {
+    const q = rawQ.trim();
+    if (!q || !hasApiKey) return;
+    const reqId = ++searchSeq.current;
+    setAiSearching(true);
+    setUseLexicalOverride(false);
+    try {
+      const res = await api.smartSearch({ query: q, use_llm: true, limit: 50 });
+      if (searchSeq.current === reqId) {
+        setAiSearch(res);
+      }
+    } catch {
+      /* fallback cleanly to localSmart */
+    } finally {
+      if (searchSeq.current === reqId) setAiSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    const q = search.trim();
+    searchSeq.current += 1;
+    setAiSearching(false);
+    setUseLexicalOverride(false);
+    if (!q) {
+      setAiSearch(null);
+      return;
+    }
+    if (aiSearch && aiSearch.query !== q) {
+      setAiSearch(null);
+    }
+    if (!hasApiKey || q.length < 2) return;
+    const shouldAutoAi =
+      localSmart.parsed.isNaturalLanguage ||
+      localSmart.parsed.clauses.length >= 2 ||
+      localSmart.items.length <= 3;
+    if (!shouldAutoAi) return;
+    const timer = window.setTimeout(() => {
+      void runAiSemanticSearch(q);
+    }, 580);
+    return () => window.clearTimeout(timer);
+  }, [search, hasApiKey]);
+
+  const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
+
+  const baseFiltered = useMemo(() => {
+    let list: BriefingArticle[];
+    if (search.trim() && activeAi && activeAi.mode === "ai_semantic") {
+      const byId = new Map(preSearchPool.map((it) => [it.id, it]));
+      list = activeAi.matched_ids.map((id) => byId.get(id)).filter((x): x is BriefingArticle => Boolean(x));
+    } else {
+      list = localSmart.items;
     }
     if (sortByDeadline) {
       const sorted = [...list].sort((a, b) => {
@@ -573,7 +632,7 @@ export function OpportunityBoard({
       return topLimit > 0 ? sorted.slice(0, topLimit) : sorted;
     }
     return topLimit > 0 ? list.slice(0, topLimit) : list;
-  }, [visiblePool, funnel, cat, subfield, highFitOnly, heatFilter, hideRedFlags, search, sortByDeadline, topLimit]);
+  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit]);
 
   const platformGroups = useMemo(() => {
     const groups = new Map<string, BriefingArticle[]>();
@@ -861,23 +920,97 @@ export function OpportunityBoard({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="搜机构 / 地区 / 关键词…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && search.trim() && hasApiKey) {
+                    e.preventDefault();
+                    void runAiSemanticSearch(search);
+                  }
+                }}
+                placeholder={hasApiKey ? "搜地区 / 方向 / 自然语言需求…" : "搜机构 / 地区 / 方向 / 全奖…"}
               />
               {search && (
                 <button
                   type="button"
                   className="opp-search-clear"
                   aria-label="清空搜索"
-                  onClick={() => setSearch("")}
+                  onClick={() => {
+                    setSearch("");
+                    setAiSearch(null);
+                  }}
                 >
                   <X size={12} />
                 </button>
               )}
             </div>
-            <Dictation voice={voice} label="语音搜索机会" onText={setSearch} onToast={onToast} />
+            {hasApiKey && search.trim().length >= 2 && (
+              <button
+                type="button"
+                className="btn sm primary"
+                disabled={aiSearching}
+                onClick={() => void runAiSemanticSearch(search)}
+                title="调用已配置的模型理解语义并精准筛选"
+              >
+                <Sparkles size={12} className={aiSearching ? "spin" : ""} />
+                {aiSearching ? "思考中…" : "AI 搜"}
+              </button>
+            )}
+            <Dictation
+              voice={voice}
+              mode="search"
+              label="语音搜索机会"
+              onText={(spoken) => {
+                setSearch(spoken);
+                if (hasApiKey && spoken.trim().length >= 2) {
+                  void runAiSemanticSearch(spoken);
+                }
+              }}
+              onToast={onToast}
+            />
           </div>
 
         </div>
+        {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && baseFiltered.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
+          <div className="board-ai-search-bar fade-in" role="status">
+            <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0, flex: 1 }}>
+              <Sparkles size={13} color="var(--accent-text)" className={aiSearching ? "spin" : ""} style={{ flexShrink: 0 }} />
+              <span style={{ fontSize: 12.5 }}>
+                {aiSearching
+                  ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索机会库…`
+                  : activeAi
+                    ? activeAi.summary
+                    : !localSmart.exactMode
+                      ? `未找到同时满足全部词项的项目，以下为部分匹配「${localSmart.parsed.clauses.map((c) => c.label).join(" · ")}」的结果`
+                      : `已识别搜索意图：${localSmart.parsed.clauses.map((c) => c.label).join(" + ") || localSmart.parsed.cleaned}（匹配 ${baseFiltered.length} 条）`}
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12 }}>
+              {activeAi && (
+                <button type="button" className="link-inline-btn" onClick={() => setUseLexicalOverride(true)}>
+                  切回关键词匹配 ({localSmart.items.length})
+                </button>
+              )}
+              {baseFiltered.length < 3 && onDiscoverGoal && (
+                <button
+                  type="button"
+                  className="link-inline-btn"
+                  onClick={() => onDiscoverGoal(activeAi?.suggest_discover_goal || localSmart.parsed.cleaned || search.trim())}
+                >
+                  <Compass size={12} style={{ verticalAlign: "-2px", marginRight: 3 }} />
+                  去发现「{(activeAi?.suggest_discover_goal || localSmart.parsed.cleaned || search.trim()).slice(0, 18)}」新来源
+                </button>
+              )}
+              {onAskAssistant && (
+                <button
+                  type="button"
+                  className="link-inline-btn"
+                  onClick={() => onAskAssistant(null, search.trim())}
+                >
+                  让 AI 助理深入解答
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <details className="filter-fold">
           <summary>方向与高级筛选{(subfield !== "all" || highFitOnly || heatFilter !== "all" || hideRedFlags || topLimit || sortByDeadline) ? " · 已应用" : ""}</summary>
         {subfieldOptions.length > 1 && (

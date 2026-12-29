@@ -277,10 +277,19 @@ export interface AssistantCitation {
   match_score: number;
 }
 
+export interface AssistantAction {
+  type: "filter_board" | "discover_sources" | "save_opportunity" | string;
+  label: string;
+  query?: string;
+  goal?: string;
+  opportunity_id?: number;
+}
+
 export interface AssistantMessage {
   role: "user" | "assistant";
   content: string;
   citations?: AssistantCitation[];
+  actions?: AssistantAction[];
   voice_script?: string;
   memory_suggestion?: string;
   at?: string;
@@ -291,8 +300,22 @@ export interface AssistantChatResponse {
   mode: "ai" | "local_fallback" | string;
   reply: string;
   citations: AssistantCitation[];
+  actions?: AssistantAction[];
   voice_script: string;
   memory_suggestion: string;
+}
+
+export interface SmartSearchResponse {
+  ok: boolean;
+  mode: "ai_semantic" | "hybrid_local" | "empty" | string;
+  query: string;
+  cleaned_query: string;
+  interpreted_tags?: string[];
+  matched_ids: number[];
+  reasons_by_id: Record<string, string>;
+  summary: string;
+  cross_region_count: number;
+  suggest_discover_goal: string;
 }
 
 export interface BriefingScriptResponse {

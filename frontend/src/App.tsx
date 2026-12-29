@@ -60,7 +60,10 @@ export function App() {
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
   const [focusedOpp, setFocusedOpp] = useState<BriefingArticle | null>(null);
+  const [assistantInitQ, setAssistantInitQ] = useState<string | null>(null);
   const [externalSelectedId, setExternalSelectedId] = useState<number | null>(null);
+  const [externalBoardSearch, setExternalBoardSearch] = useState<string | null>(null);
+  const [discoverGoalRequest, setDiscoverGoalRequest] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardAutoChecked, setWizardAutoChecked] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
@@ -189,9 +192,15 @@ export function App() {
     setSettingsOpen(true);
   };
 
-  const openAssistant = (opp: BriefingArticle | null = null) => {
+  const openAssistant = (opp: BriefingArticle | null = null, initialQuestion?: string) => {
     setFocusedOpp(opp);
+    if (initialQuestion) setAssistantInitQ(initialQuestion);
     setAssistantOpen(true);
+  };
+
+  const jumpToDiscoverGoal = (goal: string) => {
+    setDiscoverGoalRequest(goal);
+    setTab("sources");
   };
 
   const openClip = (initialUrl = "", initialText = "") => {
@@ -222,10 +231,13 @@ export function App() {
     <div className="app-shell">
       {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
       <div hidden={!isReadonlyVisitor && (!reading || tab !== "board")}>
-        <ReadingDesk voice={briefingQ.data?.voice} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
+        <ReadingDesk voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
           onClassic={() => switchView(false)} onSettings={() => openSettings("profile")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
           onLinks={()=>setLinks(true)} onAsk={openAssistant} externalId={reading ? externalSelectedId : null}
           clearExternal={()=>setExternalSelectedId(null)}
+          externalSearch={reading ? externalBoardSearch : null}
+          clearExternalSearch={()=>setExternalBoardSearch(null)}
+          onDiscoverGoal={jumpToDiscoverGoal}
           onSources={() => setTab("sources")} onToast={setToast} onSetup={() => setWizardOpen(true)} />
       </div>
       {!isReadonlyVisitor && (!reading || tab !== "board") && <>
@@ -365,20 +377,33 @@ export function App() {
             pendingEnrichment={briefingQ.data?.pending_enrichment ?? 0}
             externalSelectedId={externalSelectedId}
             onClearExternalSelected={() => setExternalSelectedId(null)}
-            onAskAssistant={(opp) => openAssistant(opp)}
+            externalSearch={!reading ? externalBoardSearch : null}
+            onClearExternalSearch={() => setExternalBoardSearch(null)}
+            onDiscoverGoal={jumpToDiscoverGoal}
+            onAskAssistant={(opp, initQ) => openAssistant(opp, initQ)}
             onOpenSettings={openSettings}
             onOpenClip={openClip}
             onToast={setToast}
           />
         )}
         {tab === "fireflies" && <OpportunityFireflies />}
-        {tab === "sources" && <SourceManager onOpenClip={openClip} onToast={setToast} />}
+        {tab === "sources" && (
+          <SourceManager
+            initialDiscoverGoal={discoverGoalRequest}
+            onClearInitialGoal={() => setDiscoverGoalRequest(null)}
+            onOpenClip={openClip}
+            onToast={setToast}
+          />
+        )}
       </main>
       </>}
 
       <AssistantDrawer
         open={assistantOpen}
+        initialQuestion={assistantInitQ}
+        onClearInitialQuestion={() => setAssistantInitQ(null)}
         focusedOpportunity={focusedOpp}
+        items={items}
         voice={briefingQ.data?.voice}
         memory={briefingQ.data?.memory}
         onClearFocus={() => setFocusedOpp(null)}
@@ -386,6 +411,11 @@ export function App() {
           setTab("board");
           setExternalSelectedId(id);
         }}
+        onApplyBoardSearch={(q) => {
+          setTab("board");
+          setExternalBoardSearch(q);
+        }}
+        onDiscoverGoal={jumpToDiscoverGoal}
         onOpenSettings={(t) => {
           setAssistantOpen(false);
           openSettings(t);
@@ -414,7 +444,7 @@ export function App() {
           setExternalSelectedId(id);
         }}
         onNavigateTab={setTab}
-        onOpenAssistant={() => openAssistant(null)}
+        onOpenAssistant={(initQ) => openAssistant(null, initQ)}
         onOpenDailyReport={() => setDailyOpen(true)}
         onOpenWizard={() => setWizardOpen(true)}
         onOpenTips={() => setTipsOpen(true)}

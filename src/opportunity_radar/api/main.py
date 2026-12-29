@@ -85,6 +85,7 @@ from ..progress import get_all_progress
 from ..recipes import export_recipe_yaml, import_recipe_yaml
 from ..rss_export import build_daily_reports_rss, build_integrations_info, build_opportunities_rss
 from ..scheduler import run_autopilot_cycle, start_autopilot_scheduler, stop_autopilot_scheduler
+from ..search_engine import smart_search_opportunities
 from ..settings import (
     LLM_PROVIDERS,
     add_custom_external_link,
@@ -444,6 +445,12 @@ class MemoryUpdateRequest(BaseModel):
 class AssistantChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1200)
     focused_opportunity_id: int | None = None
+
+
+class SmartSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=400)
+    use_llm: bool = True
+    limit: int = Field(default=40, ge=1, le=120)
 
 
 class CategoriesUpdateRequest(BaseModel):
@@ -1245,6 +1252,18 @@ def assistant_chat_api(
 @app.post("/api/v1/assistant/briefing-script")
 def assistant_briefing_script_api(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     return generate_voice_briefing_script(db)
+
+
+@app.post("/api/v1/search/smart")
+def smart_search_api(
+    payload: SmartSearchRequest, db: Session = Depends(get_db)  # noqa: B008
+) -> dict[str, Any]:
+    return smart_search_opportunities(
+        db,
+        query=payload.query,
+        use_llm=payload.use_llm,
+        limit=payload.limit,
+    )
 
 
 @app.post("/api/v1/opportunities/dedupe")

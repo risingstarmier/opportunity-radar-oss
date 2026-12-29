@@ -7,7 +7,7 @@
 <p align="center">A local dashboard for research internships, scholarships, graduate programs and jobs.</p>
 
 <p align="center">
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.0" src="docs/images/badges/release.svg"></a>
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.1" src="docs/images/badges/release.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
   <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
@@ -27,7 +27,7 @@
 
 ## Quick start
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.0.zip) and extract the archive.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.1.zip) and extract the archive.
 2. From the project folder, double-click `scripts\start-windows.bat` on Windows. On macOS, Linux or WSL, run `bash scripts/start-mac-linux.sh` in a terminal.
 3. The first launch downloads dependencies. Keep the terminal open and visit [the local dashboard](http://127.0.0.1:8010/). Press Ctrl+C to stop.
 

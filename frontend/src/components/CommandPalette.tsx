@@ -1,6 +1,7 @@
 import { Dictation } from "./Dictation";
 import type { VoiceSettingsPublic } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { smartFilterAndRankArticles } from "../lib/smartSearch";
 import {
   ArrowRight,
   Bell,
@@ -36,7 +37,7 @@ interface Props {
   onClose: () => void;
   onSelectOpportunity: (id: number) => void;
   onNavigateTab: (tab: "board" | "fireflies" | "sources") => void;
-  onOpenAssistant: () => void;
+  onOpenAssistant: (initialQuestion?: string) => void;
   onOpenDailyReport: () => void;
   onOpenWizard: () => void;
   onOpenTips?: () => void;
@@ -95,22 +96,33 @@ export function CommandPalette({
   }, [actions, query]);
 
   const filteredOpps = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return items.slice(0, 5);
-    return items
-      .filter((it) => {
-        const hay = `${it.zh_title || ""} ${it.title} ${it.opportunity?.institution || ""} ${it.opportunity?.location || ""} ${it.subfield || ""} ${it.subfield_label || ""}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .slice(0, 7);
+    return smartFilterAndRankArticles(items, q).items.slice(0, 8);
   }, [items, query]);
+
+  const askAssistantAction: CommandAction | null = useMemo(() => {
+    const q = query.trim();
+    if (q.length < 2) return null;
+    return {
+      id: "ask-ai-direct",
+      label: `问 AI 助理：「${q.slice(0, 28)}」`,
+      hint: "在助理中深入检索与对比",
+      icon: Sparkles,
+      run: () => onOpenAssistant(q),
+    };
+  }, [query, onOpenAssistant]);
+
+  const effectiveActions = useMemo(() => {
+    return askAssistantAction ? [askAssistantAction, ...filteredActions] : filteredActions;
+  }, [askAssistantAction, filteredActions]);
 
   const flatList = useMemo(() => {
     return [
-      ...filteredActions.map((a) => ({ kind: "action" as const, key: `act-${a.id}`, action: a })),
+      ...effectiveActions.map((a) => ({ kind: "action" as const, key: `act-${a.id}`, action: a })),
       ...filteredOpps.map((o) => ({ kind: "opp" as const, key: `opp-${o.id}`, opp: o })),
     ];
-  }, [filteredActions, filteredOpps]);
+  }, [effectiveActions, filteredOpps]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -154,15 +166,15 @@ export function CommandPalette({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索项目、方向或操作"
           />
-          <Dictation voice={voice} onText={setQuery} onToast={onToast} label="语音搜索"/>
+          <Dictation voice={voice} mode="search" onText={setQuery} onToast={onToast} label="语音搜索"/>
           <kbd className="cmdk-kbd">ESC</kbd>
         </div>
 
         <div className="cmdk-body">
-          {filteredActions.length > 0 && (
+          {effectiveActions.length > 0 && (
             <div className="cmdk-section">
               <div className="cmdk-sec-label">快捷指令</div>
-              {filteredActions.map((a, idx) => {
+              {effectiveActions.map((a, idx) => {
                 const Icon = a.icon;
                 return (
                   <button
@@ -188,7 +200,7 @@ export function CommandPalette({
             <div className="cmdk-section">
               <div className="cmdk-sec-label">直达机会（{filteredOpps.length}）</div>
               {filteredOpps.map((o, idx) => {
-                const flatPos = filteredActions.length + idx;
+                const flatPos = effectiveActions.length + idx;
                 return (
                   <button
                     key={o.id}

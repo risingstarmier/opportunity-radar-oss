@@ -24,6 +24,7 @@ import type {
   RecipeImportResponse,
   RemoteModelsResponse,
   SettingsResponse,
+  SmartSearchResponse,
   SourceItem,
   SourcePackItem,
   SourceRepairResponse,
@@ -272,6 +273,11 @@ export const api = {
     }),
   assistantBriefingScript: () =>
     req<BriefingScriptResponse>("/api/v1/assistant/briefing-script", { method: "POST" }),
+  smartSearch: (payload: { query: string; use_llm?: boolean; limit?: number }) =>
+    req<SmartSearchResponse>("/api/v1/search/smart", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   dedupeOpportunities: () =>
     req<{ merged: number }>("/api/v1/opportunities/dedupe", { method: "POST" }),
   refreshOpportunities: () =>

@@ -255,7 +255,7 @@ def get_system_health(db: Session) -> dict[str, Any]:
             + "，点「一键自检修复」可自动清理净化。"
         )
     if errored_sources:
-        recs.append(f"有 {len(errored_sources)} 个信源上次抓取报错，可在此一键自愈或在「信源管理」逐个点击「诊断修复」。")
+        recs.append(f"有 {len(errored_sources)} 个信源上次抓取报错，可在此自动修复或在「来源」页面逐个检查。")
     if unclassified_sf > 0:
         recs.append(f"有 {unclassified_sf} 条机会尚未归入 arXiv 细分研究方向，点「一键自检修复」可 0 Token 瞬间补齐。")
 

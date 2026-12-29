@@ -18,7 +18,8 @@ from .memory import get_memory
 from .models import Opportunity, Source
 from .normalization import matches_region_policy
 from .notify import send_digest_notification
-from .settings import get_profile
+from .search_engine import normalize_spoken_query, score_opportunity_against_parsed
+from .settings import get_effective_categories, get_profile
 from .system_health import get_system_health
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -156,41 +157,56 @@ def _search_opps(db: Session, args: dict[str, Any]) -> dict[str, Any]:
 
     region_mode = str(profile.get("region_mode") or "global")
     exclude_regions = list(profile.get("exclude_regions") or [])
-    matched: list[dict[str, Any]] = []
+    cats = {c["key"]: c["label"] for c in get_effective_categories(db)}
+    parsed_q = normalize_spoken_query(q) if q else None
+    full_matched: list[dict[str, Any]] = []
+    partial_matched: list[dict[str, Any]] = []
 
     for opp in db.execute(stmt).scalars().all():
         blob = f"{opp.zh_title or ''} {opp.title or ''} {opp.institution or ''} {opp.location or ''} {opp.subfield} {opp.subfield_label} {opp.funding} {(opp.summary or '')[:350]}"
         if not matches_region_policy(text_blob=blob, region_mode=region_mode, exclude_regions=exclude_regions):
             continue
-        if q and q not in blob.lower():
-            continue
+        lex_score = 0.0
+        coverage = 1.0
+        if parsed_q is not None:
+            lex_score, coverage, _ = score_opportunity_against_parsed(
+                opp, parsed_q, category_label=cats.get(opp.category, opp.category)
+            )
+            if lex_score <= 0:
+                continue
         ms, _ = compute_profile_match(opp, profile, memory=memory)
         hs, ht, _, _ = compute_opportunity_heat(opp, match_score=ms)
         if ms < min_match:
             continue
         if hot_only and ht != "L3_hot":
             continue
-        matched.append(
-            {
-                "id": opp.id,
-                "title": opp.zh_title or opp.title,
-                "category": opp.category,
-                "subfield": opp.subfield,
-                "subfield_label": opp.subfield_label,
-                "institution": opp.institution,
-                "location": opp.location,
-                "funding": opp.funding,
-                "deadline": opp.deadline or "见官网",
-                "match_score": ms,
-                "heat_score": hs,
-                "heat_tier": ht,
-                "user_status": opp.user_status,
-                "apply_url": opp.apply_url or opp.url,
-                "oneliner": opp.zh_oneliner,
-            }
-        )
+        entry = {
+            "id": opp.id,
+            "title": opp.zh_title or opp.title,
+            "category": opp.category,
+            "subfield": opp.subfield,
+            "subfield_label": opp.subfield_label,
+            "institution": opp.institution,
+            "location": opp.location,
+            "funding": opp.funding,
+            "deadline": opp.deadline or "见官网",
+            "match_score": ms,
+            "heat_score": hs,
+            "heat_tier": ht,
+            "user_status": opp.user_status,
+            "apply_url": opp.apply_url or opp.url,
+            "oneliner": opp.zh_oneliner,
+            "_rank": lex_score + ms * 0.3 + hs * 0.1,
+        }
+        if parsed_q is None or coverage >= 0.999 or len(parsed_q["clauses"]) <= 1:
+            full_matched.append(entry)
+        elif coverage >= 0.5:
+            partial_matched.append(entry)
 
-    matched.sort(key=lambda x: (x["match_score"], x["heat_score"]), reverse=True)
+    matched = full_matched if full_matched else partial_matched
+    matched.sort(key=lambda x: (x["_rank"], x["match_score"], x["heat_score"]), reverse=True)
+    for it in matched:
+        it.pop("_rank", None)
     return {"total_matched": len(matched), "items": matched[:limit]}
 
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
@@ -33,6 +33,8 @@ import { HelpTip } from "./HelpTip";
 import { RegionalBundleComposer } from "./RegionalBundleComposer";
 
 interface Props {
+  initialDiscoverGoal?: string | null;
+  onClearInitialGoal?: () => void;
   onOpenClip?: (initialUrl?: string) => void;
   onToast: (msg: string) => void;
 }
@@ -103,7 +105,7 @@ function slugify(input: string): string {
     .slice(0, 48);
 }
 
-export function SourceManager({ onOpenClip, onToast }: Props) {
+export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenClip, onToast }: Props) {
   const qc = useQueryClient();
   const sourcesQ = useQuery({ queryKey: ["sources"], queryFn: api.sources });
   const packsQ = useQuery({ queryKey: ["source-packs"], queryFn: api.sourcePacks });
@@ -155,6 +157,14 @@ export function SourceManager({ onOpenClip, onToast }: Props) {
   const [discoverRegion, setDiscoverRegion] = useState<"" | "global" | "overseas_only" | "china_only">("");
   const [discoverRes, setDiscoverRes] = useState<DiscoverResponse | null>(null);
   const [selectedDisc, setSelectedDisc] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!initialDiscoverGoal) return;
+    setSection("add");
+    setHubTab("discover");
+    setGoal(initialDiscoverGoal);
+    onClearInitialGoal?.();
+  }, [initialDiscoverGoal, onClearInitialGoal]);
 
   // Recipe share/import state
   const [recipeYaml, setRecipeYaml] = useState("");

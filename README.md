@@ -7,7 +7,7 @@
 <p align="center">在本地追踪暑研、奖学金、研究生项目和招聘信息。</p>
 
 <p align="center">
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.0" src="docs/images/badges/release.svg"></a>
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.1" src="docs/images/badges/release.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
   <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
@@ -27,7 +27,7 @@
 
 ## 快速开始
 
-1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，然后[下载稳定版源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.0.zip)并解压。
+1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，然后[下载稳定版源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.1.zip)并解压。
 2. 在解压后的项目目录启动服务。Windows 双击 `scripts\start-windows.bat`。macOS、Linux 或 WSL 在终端运行 `bash scripts/start-mac-linux.sh`。
 3. 首次启动会联网安装依赖。保持终端打开，访问[本机看板](http://127.0.0.1:8010/)。使用结束后按 Ctrl+C 停止服务。
 

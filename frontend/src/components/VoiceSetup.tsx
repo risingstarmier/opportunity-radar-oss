@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ExternalLink, Trash2, Volume2 } from "lucide-react";
+import { CheckCircle2, ExternalLink, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { api } from "../api";
+import {
+  BROWSER_VOICE_STORAGE_KEY,
+  cancelBrowserSpeech,
+  loadChineseBrowserVoices,
+  speakWithSmartBrowserTTS,
+  type BrowserVoiceOption,
+} from "../lib/speech";
 import type { VoicePresetMeta, VoiceSettingsPublic } from "../types";
 import { HelpTip } from "./HelpTip";
 
@@ -29,7 +36,7 @@ const FALLBACK_PRESETS: Record<string, VoicePresetMeta> = {
   },
   browser: {
     label: "浏览器语音",
-    tagline: "直接调用系统朗读与麦克风听写，0 成本开箱即用",
+    tagline: "自动优选系统自然神经音色（Edge 晓晓/云希、Google 普通话），0 成本免密钥",
     base_url: "",
     tts_model: "browser",
     asr_model: "browser",
@@ -60,6 +67,10 @@ export function VoiceSetup({ voice, onToast }: Props) {
   const [ttsVoice, setTtsVoice] = useState(voice?.tts_voice || "FunAudioLLM/CosyVoice2-0.5B:claire");
   const [speed, setSpeed] = useState<number>(voice?.speed ?? 1.0);
   const [testing, setTesting] = useState(false);
+  const [browserVoices, setBrowserVoices] = useState<BrowserVoiceOption[]>([]);
+  const [browserVoiceURI, setBrowserVoiceURI] = useState<string>(
+    () => window.localStorage.getItem(BROWSER_VOICE_STORAGE_KEY) || "",
+  );
 
   useEffect(() => {
     if (!voice) return;
@@ -68,6 +79,21 @@ export function VoiceSetup({ voice, onToast }: Props) {
     setSpeed(voice.speed ?? 1.0);
     setApiKey("");
   }, [voice]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadChineseBrowserVoices().then((list) => {
+      if (!alive) return;
+      setBrowserVoices(list);
+      if (!browserVoiceURI && list.length > 0) {
+        setBrowserVoiceURI(list[0].voiceURI);
+      }
+    });
+    return () => {
+      alive = false;
+      cancelBrowserSpeech();
+    };
+  }, []);
 
   const curMeta = presets[provider] || presets.siliconflow;
   const isBrowser = provider === "browser";
@@ -78,21 +104,27 @@ export function VoiceSetup({ voice, onToast }: Props) {
   };
 
   const saveMut = useMutation({
-    mutationFn: () =>
-      api.updateVoice({
+    mutationFn: () => {
+      if (browserVoiceURI) {
+        window.localStorage.setItem(BROWSER_VOICE_STORAGE_KEY, browserVoiceURI);
+      } else {
+        window.localStorage.removeItem(BROWSER_VOICE_STORAGE_KEY);
+      }
+      return api.updateVoice({
         provider,
         tts_voice: ttsVoice,
         speed,
         ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
-      }),
+      });
+    },
     onSuccess: (res) => {
       setApiKey("");
       onToast(
         res.provider === "browser"
-          ? "已切换为浏览器语音"
+          ? "已切换为浏览器智能语音（自动优选自然中文音色）"
           : res.has_cloud_voice
             ? `已启用云端语音（${presets[res.provider]?.label || res.provider}）`
-            : "语音偏好已保存（暂未填 Key，朗读时将自动回退浏览器语音）",
+            : "语音偏好已保存（暂未填 Key，将自动使用浏览器自然语音）",
       );
       invalidate();
     },
@@ -110,29 +142,27 @@ export function VoiceSetup({ voice, onToast }: Props) {
   });
 
   const handlePreview = async () => {
-    const sample = "你好，这是机会雷达的语音试听。";
+    const sample = "你好，这里是机会雷达。你可以直接开口对我说，帮我找法国的全奖项目，或者在助理里开启连续语音对话。";
     setTesting(true);
     try {
-      if(!isBrowser && (!voice?.has_cloud_voice || provider!==voice.provider || apiKey.trim())) {
-        onToast("请先保存并连接所选语音服务，再试听。");return;
+      if (!isBrowser && (!voice?.has_cloud_voice || provider !== voice.provider || apiKey.trim())) {
+        onToast("请先点击右下角「保存语音设置」连接云端服务后再试听。");
+        return;
       }
       if (isBrowser) {
-        if (!("speechSynthesis" in window)) {
-          throw new Error("当前浏览器不支持原生语音朗读");
-        }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(sample);
-        u.lang = "zh-CN";
-        u.rate = speed;
-        window.speechSynthesis.speak(u);
-        onToast("正在使用浏览器原生语音试听");
+        const picked = await speakWithSmartBrowserTTS(sample, {
+          rate: speed,
+          preferredVoiceURI: browserVoiceURI,
+          onError: (msg) => onToast(`试听中断：${msg}`),
+        });
+        onToast(`正在试听：${picked.voiceName}${picked.isNeural ? "（自然神经音色）" : ""}`);
       } else {
         const blob = await api.speakTTS({ text: sample, voice: ttsVoice, speed });
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audio.onended = () => URL.revokeObjectURL(url);
         await audio.play();
-        onToast("正在播放云端语音");
+        onToast("正在播放云端拟真人声");
       }
     } catch (e) {
       onToast(`试听失败：${(e as Error).message}`);
@@ -143,28 +173,34 @@ export function VoiceSetup({ voice, onToast }: Props) {
 
   return (
     <div className="ai-setup-stack">
-      <div className="guide-line">第一次用可选「浏览器语音」，保存后点「试听」。在搜索框旁点麦克风说关键词，或在助理中听写，确认文字后发送。打开「自动朗读回复」即可听回答，关闭助理后会重置。</div>
+      <div className="guide-line">
+        支持自然口语语音搜索（自动过滤「呃、帮我找一下…」等口头语并提取核心意图）与 AI 助理「语音对话」连续问答。推荐在 Edge 浏览器使用免费神经人声，或配置硅基流动获得稳定的云端 SenseVoice 识别与 CosyVoice2 播报。
+      </div>
       <div className="field-block">
         <label className="field-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           语音服务
-          <HelpTip title="语音服务" items={[{ text: "云端朗读会发送文字，语音识别会发送录音。" }]} />
+          <HelpTip title="语音服务" items={[{ text: "浏览器语音完全免费；硅基流动在弱网或无原生听写的浏览器下识别更稳定。" }]} />
         </label>
         <div className="region-cards">
-          {Object.entries(presets).sort(([a],[b])=>Number(b==="browser")-Number(a==="browser")).map(([key, meta]) => (
-            <button
-              key={key}
-              type="button"
-              className={`region-card ${provider === key ? "active" : ""}`}
-              onClick={() => {
-                setProvider(key);
-                setApiKey("");
-                if (meta.voices.length > 0) setTtsVoice(meta.voices[0].id);
-              }}
-            >
-              <strong>{key==="browser"?"浏览器语音 · 免密钥":key==="siliconflow"?"硅基流动":meta.label}</strong>
-
-            </button>
-          ))}
+          {Object.entries(presets)
+            .sort(([a], [b]) => Number(b === "browser") - Number(a === "browser"))
+            .map(([key, meta]) => (
+              <button
+                key={key}
+                type="button"
+                className={`region-card ${provider === key ? "active" : ""}`}
+                onClick={() => {
+                  setProvider(key);
+                  setApiKey("");
+                  if (meta.voices.length > 0) setTtsVoice(meta.voices[0].id);
+                }}
+              >
+                <strong>
+                  {key === "browser" ? "浏览器语音 · 免密钥" : key === "siliconflow" ? "硅基流动 · 拟真人声" : meta.label}
+                </strong>
+                <span>{key === "browser" ? "自动优选自然中文音色" : key === "siliconflow" ? "SenseVoice 听写 + CosyVoice2 播报" : "兼容 OpenAI 语音接口"}</span>
+              </button>
+            ))}
         </div>
       </div>
 
@@ -215,7 +251,7 @@ export function VoiceSetup({ voice, onToast }: Props) {
                 <span className="chip ok" style={{ width: "fit-content", fontSize: 11, marginTop: 3 }}>
                   <CheckCircle2 size={11} />{" "}
                   {voice.key_source === "llm_shared"
-                    ? `沿用同平台的模型密钥（${voice.api_key_masked}）`
+                    ? `已自动共享同平台的模型密钥（${voice.api_key_masked}）`
                     : `云端语音已就绪：${voice.api_key_masked}`}
                 </span>
               )}
@@ -252,8 +288,52 @@ export function VoiceSetup({ voice, onToast }: Props) {
       )}
 
       {isBrowser && (
-        <div className="test-banner ok">
-          由浏览器提供朗读和语音识别，部分浏览器会使用网络服务。
+        <div className="ai-step2-box">
+          <div className="settings-grid-2">
+            <div className="field-block">
+              <label className="field-label">本机中文音色（已按自然度自动排序）</label>
+              {browserVoices.length > 0 ? (
+                <select
+                  className="input"
+                  value={browserVoiceURI}
+                  onChange={(e) => {
+                    setBrowserVoiceURI(e.target.value);
+                    window.localStorage.setItem(BROWSER_VOICE_STORAGE_KEY, e.target.value);
+                  }}
+                >
+                  {browserVoices.map((bv) => (
+                    <option key={bv.voiceURI} value={bv.voiceURI}>
+                      {bv.isNeural ? "★ 自然音色 · " : ""}
+                      {bv.name} ({bv.lang})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="muted" style={{ fontSize: 12.5, padding: "8px 0" }}>
+                  使用浏览器默认中文朗读引擎（推荐使用 Edge 浏览器解锁晓晓 / 云希自然神经语音）
+                </div>
+              )}
+            </div>
+
+            <div className="field-block">
+              <label className="field-label">播报语速：{speed.toFixed(2)}x</label>
+              <input
+                type="range"
+                min={0.75}
+                max={1.45}
+                step={0.05}
+                value={speed}
+                onChange={(e) => setSpeed(Number(e.target.value))}
+              />
+            </div>
+          </div>
+          {browserVoices.some((v) => v.isNeural) && (
+            <div style={{ marginTop: 8 }}>
+              <span className="chip ok" style={{ fontSize: 11.5 }}>
+                <Sparkles size={11} /> 已检测到高质量自然神经语音：{browserVoices.find((v) => v.voiceURI === browserVoiceURI)?.name || browserVoices[0].name}
+              </span>
+            </div>
+          )}
         </div>
       )}
 

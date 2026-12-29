@@ -18,12 +18,12 @@ LLM_PROVIDERS: dict[str, dict[str, Any]] = {
         "group": "china",
         "tagline": "可刷新账号的模型列表",
         "base_url": "https://api.deepseek.com/v1",
-        "default_model": "deepseek-flash",
+        "default_model": "deepseek-chat",
         "models": [
-            "deepseek-flash",
-            "deepseek-v4-pro",
             "deepseek-chat",
-            "deepseek-reasoner"
+            "deepseek-reasoner",
+            "deepseek-flash",
+            "deepseek-v4-pro"
         ],
         "get_key_url": "https://platform.deepseek.com/api_keys",
         "key_optional": False

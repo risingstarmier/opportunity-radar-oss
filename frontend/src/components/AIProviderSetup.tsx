@@ -27,8 +27,10 @@ const FALLBACK_PROVIDERS: Record<string, LLMProviderMeta> = {
     "group": "china",
     "tagline": "可刷新账号的模型列表",
     "base_url": "https://api.deepseek.com/v1",
-    "default_model": "deepseek-flash",
+    "default_model": "deepseek-chat",
     "models": [
+      "deepseek-chat",
+      "deepseek-reasoner",
       "deepseek-flash",
       "deepseek-v4-pro"
     ],

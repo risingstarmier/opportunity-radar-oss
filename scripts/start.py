@@ -41,20 +41,20 @@ def prepare_frontend() -> None:
         *(FRONT / "src").rglob("*"), *(FRONT / "public").rglob("*"),
     ])
     built = FRONT / "dist" / ".build-id"
-    if (built.is_file() and built.read_text() == code and
+    if (built.is_file() and built.read_text(encoding="utf-8") == code and
             (built.parent / "index.html").is_file() and any((built.parent / "assets").glob("*.js"))):
         return
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     if not npm:
         raise RuntimeError("请安装 Node.js LTS（含 npm），重新打开终端后再运行。")
     installed = FRONT / "node_modules" / ".radar-lock"
-    if not installed.is_file() or installed.read_text() != deps:
+    if not installed.is_file() or installed.read_text(encoding="utf-8") != deps:
         print("正在安装页面依赖…", flush=True)
         subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=FRONT, check=True)
-        installed.write_text(deps)
+        installed.write_text(deps, encoding="utf-8")
     print("正在构建页面…", flush=True)
     subprocess.run([npm, "run", "build"], cwd=FRONT, check=True)
-    built.write_text(code)
+    built.write_text(code, encoding="utf-8")
 
 
 def ready() -> bool:

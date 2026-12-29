@@ -233,7 +233,7 @@ def backup(tag: str = "cli") -> None:
 @app.command("bundles")
 def bundles_cmd() -> None:
     """List all 12 regional starter bundles and 5 tracks."""
-    print("=== 12 全球地区信源大礼包 (支持 -b 多选组合) ===")
+    print("=== 12 全球地区推荐来源组合 (支持 -b 多选组合) ===")
     for b in list_starter_bundles():
         print(
             f"  {b['id']:16} — {b['emoji']} {b['title']:<14} [{b['group']}] "

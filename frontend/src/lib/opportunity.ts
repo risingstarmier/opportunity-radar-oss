@@ -84,6 +84,7 @@ export const PLACE_DEFS: PlaceDef[] = [
   { key: "IS", label: "冰岛", lat: 64.9, lon: -19, country: /冰岛|Iceland/i },
   { key: "PL", label: "波兰", lat: 51.9, lon: 19.1, country: /波兰|Poland/i, city: /华沙|克拉科夫|托伦/i },
   { key: "CZ", label: "捷克", lat: 49.8, lon: 15.5, country: /捷克|Czech/i, city: /布拉格|布尔诺/i },
+  { key: "HU", label: "匈牙利", lat: 47.5, lon: 19.0, country: /匈牙利|Hungary/i, city: /布达佩斯|Budapest|ELTE/i },
   { key: "RU", label: "俄罗斯", lat: 55.8, lon: 37.6, country: /俄罗斯|Russia/i, city: /莫斯科|圣彼得堡|新西伯利亚|Skoltech|MIPT|Moscow/i },
   { key: "JP", label: "日本", lat: 36.2, lon: 138.2, country: /日本|Japan/i, city: /东京|京都|大阪|仙台|名古屋|三鹰|筑波|冲绳|柏市|OIST|IPMU|NAOJ|UTRIP|SOKENDAI|RIKEN/i },
   { key: "KR", label: "韩国", lat: 36.5, lon: 127.8, country: /韩国|Korea/i, city: /首尔|大田|釜山|浦项|光州|KASI|KAIST|POSTECH|IBS/i },
@@ -98,6 +99,8 @@ export const PLACE_DEFS: PlaceDef[] = [
   { key: "SA", label: "沙特阿拉伯", lat: 22.3, lon: 39.1, country: /沙特|Saudi/i, city: /图瓦勒|吉达|利雅得|KAUST|Thuwal/i },
   { key: "IL", label: "以色列", lat: 31, lon: 34.8, country: /以色列|Israel/i, city: /特拉维夫|耶路撒冷|海法|Weizmann|Technion/i },
   { key: "QA", label: "卡塔尔", lat: 25.3, lon: 51.5, country: /卡塔尔|Qatar/i, city: /多哈|Doha|QCRI/i },
+  { key: "ZA", label: "南非", lat: -30.5, lon: 22.9, country: /南非|South Africa/i, city: /开普敦|Cape Town|SKA|SAAO/i },
+  { key: "MX", label: "墨西哥", lat: 23.6, lon: -102.5, country: /墨西哥|Mexico/i, city: /墨西哥城|UNAM/i },
   { key: "OTHER", label: "其他 / 线上", lat: null, lon: null, country: /./ },
 ];
 
@@ -135,10 +138,10 @@ export function regionGroup(key: string): RegionGroup {
   if (key === "CN" || key === "HK" || key === "MO" || key === "TW") return "cn";
   if (key === "US" || key === "CA") return "na";
   if (key === "GB" || key === "IE") return "uk";
-  if (["DE", "CH", "FR", "ES", "IT", "NL", "BE", "SE", "DK", "NO", "FI", "AT", "PT", "GR", "PL", "CZ", "IS"].includes(key)) return "eu";
+  if (["DE", "CH", "FR", "ES", "IT", "NL", "BE", "SE", "DK", "NO", "FI", "AT", "PT", "GR", "PL", "CZ", "HU", "IS"].includes(key)) return "eu";
   if (["RU", "JP", "KR", "SG", "AU", "NZ", "IN"].includes(key)) return "apac";
-  if (key === "CL" || key === "BR" || key === "AR") return "latam";
-  if (key === "IL" || key === "AE" || key === "SA" || key === "QA") return "mea";
+  if (key === "CL" || key === "BR" || key === "AR" || key === "MX") return "latam";
+  if (key === "IL" || key === "AE" || key === "SA" || key === "QA" || key === "ZA") return "mea";
   return "other";
 }
 

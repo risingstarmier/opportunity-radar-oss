@@ -5,8 +5,14 @@ import re
 import time
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
+
+
+def _is_loopback_base(base_url: str) -> bool:
+    host = (urlsplit(base_url).hostname or "").strip("[]").lower()
+    return host in {"127.0.0.1", "localhost", "::1"}
 
 
 @dataclass(slots=True)
@@ -52,7 +58,7 @@ class LLMClient:
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         t0 = time.perf_counter()
-        with httpx.Client(timeout=self.timeout) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=not _is_loopback_base(self.base_url)) as client:
             resp = client.post(
                 endpoint,
                 headers={
@@ -111,7 +117,7 @@ def list_remote_models(*, base_url: str, api_key: str, timeout: float = 15.0) ->
     if clean_key:
         headers["Authorization"] = f"Bearer {clean_key}"
     try:
-        with httpx.Client(timeout=timeout) as client:
+        with httpx.Client(timeout=timeout, trust_env=not _is_loopback_base(clean_base)) as client:
             resp = client.get(endpoint, headers=headers)
             resp.raise_for_status()
             data = resp.json()

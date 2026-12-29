@@ -4,8 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArrowUpRight,
+  Bookmark,
   Brain,
   Check,
+  Compass,
+  Filter,
+  Headphones,
   Plus,
   RefreshCw,
   Send,
@@ -16,7 +20,9 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
+import { cancelBrowserSpeech, speakWithSmartBrowserTTS } from "../lib/speech";
 import type {
+  AssistantAction,
   AssistantMessage,
   BriefingArticle,
   PreferenceMemory,
@@ -27,11 +33,16 @@ import { RichMessage } from "./RichMessage";
 
 interface Props {
   open: boolean;
+  initialQuestion?: string | null;
+  onClearInitialQuestion?: () => void;
   focusedOpportunity?: BriefingArticle | null;
+  items?: BriefingArticle[];
   voice?: VoiceSettingsPublic;
   memory?: PreferenceMemory;
   onClearFocus: () => void;
   onSelectOpportunity: (id: number) => void;
+  onApplyBoardSearch?: (query: string) => void;
+  onDiscoverGoal?: (goal: string) => void;
   onOpenSettings: (tab: "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile") => void;
   onClose: () => void;
   onToast: (msg: string) => void;
@@ -39,24 +50,29 @@ interface Props {
 
 const DEFAULT_PROMPTS = [
   "盘点我库里所有机会的地区分布、来源状态与 Top 3 推荐",
-  "哪些项目对低 GPA 或 Gap 年最友好，有风险吗？",
+  "帮我找一下欧洲或法国值得关注的项目",
   "未来两周内最紧迫的截止机会有哪些？",
-  "结合我的偏好与收藏，规划一套冲刺 + 保底组合",
+  "哪些项目对低 GPA 或 Gap 年最友好，有需要注意的条件吗？",
 ];
 
 const FOCUSED_PROMPTS = [
-  "核对这条机会的硬门槛、资助和风险风险",
+  "核对这条机会的硬门槛、资助与潜在风险",
   "结合我的背景，帮我起草一封英文套磁邮件",
   "给我列一个本周可落地的申请准备步骤",
 ];
 
 export function AssistantDrawer({
   open,
+  initialQuestion,
+  onClearInitialQuestion,
   focusedOpportunity,
+  items = [],
   voice,
   memory,
   onClearFocus,
   onSelectOpportunity,
+  onApplyBoardSearch,
+  onDiscoverGoal,
   onOpenSettings,
   onClose,
   onToast,
@@ -74,13 +90,15 @@ export function AssistantDrawer({
   });
 
   const [input, setInput] = useState("");
+  const [interimVoice, setInterimVoice] = useState("");
   const [showMemory, setShowMemory] = useState(false);
   const [noteInput, setNoteInput] = useState("");
   const [briefingText, setBriefingText] = useState("");
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
-  const [autoSpeak,setAutoSpeak] = useState(false);
-  const playId=useRef(0);
-  const sessionId=useRef(0);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [handsFreeVoice, setHandsFreeVoice] = useState(false);
+  const playId = useRef(0);
+  const sessionId = useRef(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -89,9 +107,15 @@ export function AssistantDrawer({
   const mem = memoryQ.data ?? memory;
   const hasCloudVoice = Boolean(voice?.has_cloud_voice && voice?.provider !== "browser");
 
+  const statusMap = new Map<number, string>();
+  for (const it of items) {
+    statusMap.set(it.id, it.opportunity?.user_status || it.user_status || "new");
+  }
+
   useEffect(() => {
     if (!open) {
-      sessionId.current++; setAutoSpeak(false);
+      sessionId.current++;
+      setInterimVoice("");
       stopSpeaking();
       return;
     }
@@ -105,19 +129,17 @@ export function AssistantDrawer({
   useEffect(() => {
     if (!open || !scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [open, messages.length, briefingText]);
+  }, [open, messages.length, briefingText, interimVoice]);
 
   const stopSpeaking = () => {
     playId.current++;
-    if(audioRef.current?.src.startsWith("blob:")) URL.revokeObjectURL(audioRef.current.src);
+    if (audioRef.current?.src.startsWith("blob:")) URL.revokeObjectURL(audioRef.current.src);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.src = "";
       audioRef.current = null;
     }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelBrowserSpeech();
     setSpeakingKey(null);
   };
 
@@ -127,36 +149,37 @@ export function AssistantDrawer({
       return;
     }
     stopSpeaking();
-    const id=playId.current;
+    const id = playId.current;
     const clean = text.trim();
     if (!clean) return;
     setSpeakingKey(key);
     try {
       if (hasCloudVoice) {
         const blob = await api.speakTTS({ text: clean });
-        if(playId.current!==id)return;
+        if (playId.current !== id) return;
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audioRef.current = audio;
         audio.onended = () => {
           URL.revokeObjectURL(url);
-          setSpeakingKey(null);
+          if (playId.current === id) setSpeakingKey(null);
         };
         audio.onerror = () => {
           URL.revokeObjectURL(url);
-          setSpeakingKey(null);
+          if (playId.current === id) setSpeakingKey(null);
         };
         await audio.play();
       } else {
-        if (!("speechSynthesis" in window)) {
-          throw new Error("当前浏览器不支持本地语音，可在设置中配置硅基流动语音");
-        }
-        const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = "zh-CN";
-        utter.rate = voice?.speed ?? 1.0;
-        utter.onend = () => setSpeakingKey(null);
-        utter.onerror = () => setSpeakingKey(null);
-        window.speechSynthesis.speak(utter);
+        await speakWithSmartBrowserTTS(clean, {
+          rate: voice?.speed ?? 1.02,
+          onEnd: () => {
+            if (playId.current === id) setSpeakingKey(null);
+          },
+          onError: (msg) => {
+            if (playId.current === id) setSpeakingKey(null);
+            onToast(`语音播报中断：${msg}`);
+          },
+        });
       }
     } catch (e) {
       setSpeakingKey(null);
@@ -165,15 +188,38 @@ export function AssistantDrawer({
   };
 
   const chatMut = useMutation({
-    mutationFn: ({q}: {q:string; session:number}) =>
+    mutationFn: ({ q }: { q: string; session: number; forceSpeak?: boolean }) =>
       api.assistantChat({
         message: q,
         focused_opportunity_id: focusedOpportunity?.id ?? null,
       }),
-    onSuccess: (response,request) => {
-      if(request.session===sessionId.current && open && autoSpeak) void speakText(response.voice_script || response.reply,"auto");
-      setInput(v=>v.trim()===request.q?"":v);
+    onSuccess: (response, request) => {
+      if (request.session === sessionId.current && open && (autoSpeak || handsFreeVoice || request.forceSpeak)) {
+        void speakText(response.voice_script || response.reply, "auto");
+      }
+      setInput((v) => (v.trim() === request.q ? "" : v));
       void qc.invalidateQueries({ queryKey: ["assistant-history"] });
+    },
+    onError: (e: Error) => onToast(e.message),
+  });
+
+  useEffect(() => {
+    if (!open || !initialQuestion) return;
+    const q = initialQuestion.trim();
+    onClearInitialQuestion?.();
+    if (q) {
+      setInput("");
+      chatMut.mutate({ q, session: sessionId.current });
+    }
+  }, [open, initialQuestion]);
+
+  const quickSaveMut = useMutation({
+    mutationFn: ({ id, nextStatus }: { id: number; nextStatus: string }) =>
+      api.updateOpportunityStatus(id, { user_status: nextStatus }),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: ["briefing"] });
+      void qc.invalidateQueries({ queryKey: ["memory"] });
+      onToast(res.user_status === "saved" ? "已收藏该项目" : "已取消收藏");
     },
     onError: (e: Error) => onToast(e.message),
   });
@@ -238,10 +284,20 @@ export function AssistantDrawer({
     onError: (e: Error) => onToast(e.message),
   });
 
-  const handleSend = (text?: string) => {
+  const handleSend = (text?: string, forceSpeak = false) => {
     const q = (text ?? input).trim();
     if (!q || chatMut.isPending) return;
-    chatMut.mutate({q, session:sessionId.current});
+    chatMut.mutate({ q, session: sessionId.current, forceSpeak });
+  };
+
+  const runAction = (act: AssistantAction) => {
+    if (act.type === "filter_board" && act.query && onApplyBoardSearch) {
+      onClose();
+      onApplyBoardSearch(act.query);
+    } else if (act.type === "discover_sources" && act.goal && onDiscoverGoal) {
+      onClose();
+      onDiscoverGoal(act.goal);
+    }
   };
 
   if (!open) return null;
@@ -254,18 +310,23 @@ export function AssistantDrawer({
         {/* Header */}
         <div className="assistant-head">
           <div className="row-between" style={{ gap: 8 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span className="advisor-badge">
                 <Sparkles size={12} /> AI 机会助理
               </span>
-              <HelpTip title="提问范围" items={[{ text: "在项目详情中提问，可让助理重点参考当前项目。" }]} />
+              <HelpTip
+                title="智能助理"
+                items={[
+                  { text: "支持多轮连续追问（如「帮我找法国项目」→「第一个怎么申」），以及「语音对话」免手点问答。" },
+                ]}
+              />
               <button
                 type="button"
                 className="link-inline-btn"
                 onClick={() => onOpenSettings("voice")}
-                title="选择听写和朗读服务"
+                title="选择听写音色与云端语音服务"
               >
-                {hasCloudVoice ? "云端人声已就绪" : "语音设置"}
+                {hasCloudVoice ? "云端人声已就绪" : "音色与语音设置"}
               </button>
             </div>
             <button type="button" className="btn sm" onClick={onClose}>
@@ -274,13 +335,46 @@ export function AssistantDrawer({
           </div>
 
           <div className="assistant-tool-row">
-            <label className="check-row"><input type="checkbox" checked={autoSpeak}
-              onChange={e=>{setAutoSpeak(e.target.checked);if(!e.target.checked)stopSpeaking();}}/>
-              自动朗读回复{hasCloudVoice?"（发送至云端语音服务）":"（浏览器）"}</label>
-            {speakingKey==="auto" && <button className="btn sm" onClick={stopSpeaking}>停止朗读</button>}
             <button
               type="button"
-              className={`btn sm ${speakingKey === "morning-briefing" ? "danger" : "primary"}`}
+              className={`btn sm ${handsFreeVoice ? "primary" : ""}`}
+              onClick={() => {
+                const next = !handsFreeVoice;
+                setHandsFreeVoice(next);
+                setAutoSpeak(next);
+                if (!next) stopSpeaking();
+                else onToast("已开启连续语音对话：点击底部麦克风说话，说完自动发送并朗读回答");
+              }}
+              title="开启后，语音听写结束会自动发送问题并用自然口语播报回答"
+            >
+              <Headphones size={13} />
+              {handsFreeVoice ? "语音对话中" : "语音对话"}
+            </button>
+
+            <label className="check-row" style={{ fontSize: 12 }}>
+              <input
+                type="checkbox"
+                checked={autoSpeak || handsFreeVoice}
+                onChange={(e) => {
+                  setAutoSpeak(e.target.checked);
+                  if (!e.target.checked) {
+                    setHandsFreeVoice(false);
+                    stopSpeaking();
+                  }
+                }}
+              />
+              自动播报
+            </label>
+
+            {speakingKey === "auto" && (
+              <button type="button" className="btn sm danger" onClick={stopSpeaking}>
+                <Square size={11} /> 停止朗读
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={`btn sm ${speakingKey === "morning-briefing" ? "danger" : ""}`}
               disabled={briefingMut.isPending}
               onClick={() => {
                 if (speakingKey === "morning-briefing") {
@@ -292,17 +386,18 @@ export function AssistantDrawer({
             >
               {speakingKey === "morning-briefing" ? <Square size={12} /> : <Volume2 size={13} />}
               {briefingMut.isPending
-                ? "生成早报中…"
+                ? "生成简报中…"
                 : speakingKey === "morning-briefing"
                   ? "停止播报"
-                  : "朗读简报"}
+                  : "60秒语音简报"}
             </button>
+
             <button
               type="button"
               className={`btn sm ${showMemory ? "primary" : ""}`}
               onClick={() => setShowMemory((v) => !v)}
             >
-              <Brain size={13} /> 我的记忆
+              <Brain size={13} /> 记忆
               {(mem?.assistant_notes?.length ?? 0) + (mem?.liked_keywords?.length ?? 0) > 0
                 ? ` (${(mem?.assistant_notes?.length ?? 0) + (mem?.liked_keywords?.length ?? 0)})`
                 : ""}
@@ -453,7 +548,7 @@ export function AssistantDrawer({
           {messages.length === 0 && (
             <div className="assistant-empty">
               <p className="muted" style={{ margin: "0 0 12px", fontSize: 13 }}>
-                可以问申请条件、资助或日期。提交申请前请核对原文。
+                支持按国家/细分方向检索、跨项目对比、起草套磁信及多轮追问。提交申请前请以官方页面为准。
               </p>
               <div className="assistant-prompt-chips">
                 {prompts.map((p) => (
@@ -495,7 +590,7 @@ export function AssistantDrawer({
                       }
                     >
                       <Volume2 size={12} style={{ verticalAlign: "-2px", marginRight: 3 }} />
-                      {speakingKey === `msg-${idx}` ? "停止朗读" : "朗读这条"}
+                      {speakingKey === `msg-${idx}` ? "停止朗读" : "朗读要点"}
                     </button>
                     {msg.memory_suggestion && (
                       <button
@@ -510,36 +605,80 @@ export function AssistantDrawer({
                   </div>
                 )}
 
-                {(msg.citations?.length ?? 0) > 0 && (
-                  <div className="chat-citations">
-                    {msg.citations!.map((c) => (
+                {(msg.actions?.length ?? 0) > 0 && (
+                  <div className="assistant-action-pills">
+                    {msg.actions!.map((act, aIdx) => (
                       <button
-                        key={c.id}
+                        key={aIdx}
                         type="button"
-                        className="citation-card"
-                        onClick={() => {
-                          onClose();
-                          onSelectOpportunity(c.id);
-                        }}
+                        className="btn sm"
+                        onClick={() => runAction(act)}
                       >
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div className="citation-title">{c.title}</div>
-                          <div className="muted" style={{ fontSize: 11 }}>
-                            {c.institution} · 截止 {c.deadline} · 匹配 {c.match_score} 分
-                          </div>
-                        </div>
-                        <ArrowUpRight size={13} />
+                        {act.type === "filter_board" ? <Filter size={12} /> : <Compass size={12} />}
+                        {act.label}
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {(msg.citations?.length ?? 0) > 0 && (
+                  <div className="chat-citations">
+                    {msg.citations!.map((c) => {
+                      const curSt = statusMap.get(c.id) || "new";
+                      const isSaved = curSt === "saved" || curSt === "preparing" || curSt === "applied";
+                      return (
+                        <div key={c.id} className="citation-card-row">
+                          <button
+                            type="button"
+                            className="citation-card"
+                            onClick={() => {
+                              onClose();
+                              onSelectOpportunity(c.id);
+                            }}
+                          >
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div className="citation-title">#{c.id} {c.title}</div>
+                              <div className="muted" style={{ fontSize: 11 }}>
+                                {c.institution} · 截止 {c.deadline} · 匹配 {c.match_score} 分
+                              </div>
+                            </div>
+                            <ArrowUpRight size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            className={`card-star-btn ${isSaved ? "active" : ""}`}
+                            title={isSaved ? "已收藏（点击取消）" : "直接收藏此项目"}
+                            aria-label="收藏引用项目"
+                            disabled={quickSaveMut.isPending}
+                            onClick={() =>
+                              quickSaveMut.mutate({
+                                id: c.id,
+                                nextStatus: isSaved ? "new" : "saved",
+                              })
+                            }
+                          >
+                            <Bookmark size={13} fill={isSaved ? "currentColor" : "none"} />
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
             </div>
           ))}
 
+          {interimVoice && (
+            <div className="chat-bubble-wrap user">
+              <div className="chat-bubble user" style={{ opacity: 0.78 }}>
+                <div className="chat-text">🎙️ {interimVoice}…</div>
+              </div>
+            </div>
+          )}
+
           {chatMut.isPending && (
             <div className="chat-bubble-wrap assistant">
-              <div className="chat-bubble assistant muted">正在检索你的机会库并思考建议…</div>
+              <div className="chat-bubble assistant muted">正在检索全库机会并推敲建议…</div>
             </div>
           )}
         </div>
@@ -564,8 +703,24 @@ export function AssistantDrawer({
 
         {/* Bottom Text + Voice Composer */}
         <div className="assistant-composer">
-          <Dictation voice={voice} onToast={onToast} label="语音输入" beforeStart={stopSpeaking}
-            onText={t=>setInput(v=>v?v+" "+t:t)}/>
+          <Dictation
+            voice={voice}
+            mode="chat"
+            buttonText={handsFreeVoice ? "开口问" : undefined}
+            className={handsFreeVoice ? "primary" : ""}
+            onToast={onToast}
+            label={handsFreeVoice ? "连续语音提问（说完自动发送并播报）" : "语音输入"}
+            beforeStart={stopSpeaking}
+            onInterim={setInterimVoice}
+            onText={(t) => {
+              setInterimVoice("");
+              if (handsFreeVoice) {
+                handleSend(t, true);
+              } else {
+                setInput((v) => (v ? v + " " + t : t));
+              }
+            }}
+          />
           <input
             className="input"
             value={input}
@@ -577,9 +732,11 @@ export function AssistantDrawer({
               }
             }}
             placeholder={
-              focusedOpportunity
-                ? "例如，我需要准备哪些材料？"
-                : "例如，哪些项目本周截止？"
+              handsFreeVoice
+                ? "点击左侧「开口问」直接对话，或在此输入…"
+                : focusedOpportunity
+                  ? "例如：我需要准备哪些材料？帮我写套磁信"
+                  : "例如：帮我找法国的项目 / 那瑞士的呢？"
             }
           />
           <button
