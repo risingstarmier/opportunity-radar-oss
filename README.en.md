@@ -1,33 +1,72 @@
-# Opportunity Radar
+<p align="center">
+  <img src="frontend/public/icon-192.png" width="76" alt="">
+</p>
 
-[简体中文](README.md) · [95-second video guide](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4) · [Source audit](docs/sources.md)
+<h1 align="center">Opportunity Radar</h1>
 
-Track research internships, funded degrees, fellowships and jobs on your own computer. Search across listings, check eligibility against the original announcement and keep a shortlist with application status. The interface is primarily in Chinese.
+<p align="center">A local dashboard for research internships, scholarships, graduate programs and jobs.</p>
 
-[![Download the 95-second walkthrough in Mandarin](docs/images/tutorial.png)](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
+<p align="center">
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.0" src="docs/images/badges/release.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
+  <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
+  <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
+</p>
 
-## Run locally
+<p align="center">
+  <a href="README.md">简体中文</a> ·
+  <a href="docs/getting-started.md">Setup</a> ·
+  <a href="docs/GUIDE.md">User guide</a> ·
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4">95-second demo</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download and extract the source](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/heads/main.zip).
+**Opportunity Radar** brings university announcements, lab websites and job boards into one searchable list. Compare eligibility, funding and deadlines, then track each application. The interface is primarily in Chinese. Core features work without an AI key.
 
-- **Windows** — Double-click `scripts\start-windows.bat`.
-- **macOS, Linux and WSL** — Run `bash scripts/start-mac-linux.sh` from the project root.
+![The reading desk shows a research internship in Okinawa alongside a list of opportunities](docs/images/discovery.png)
 
-The first launch downloads dependencies and builds the UI. Keep the terminal open and visit [your local dashboard](http://127.0.0.1:8010/). Press Ctrl+C to stop. Native scripts are recommended for setup. Docker bridge connections may be treated as read-only visitors.
+## Quick start
 
-## Follow one application
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.0.zip) and extract the archive.
+2. From the project folder, double-click `scripts\start-windows.bat` on Windows. On macOS, Linux or WSL, run `bash scripts/start-mac-linux.sh` in a terminal.
+3. The first launch downloads dependencies. Keep the terminal open and visit [the local dashboard](http://127.0.0.1:8010/). Press Ctrl+C to stop.
 
-1. Pick regions and topics under **来源** (Sources). The bundled packs focus on astronomy, physics, computing and AI. Add your own RSS feed, careers page or lab website. Keep login-only portals in **快捷链接** (Shortcuts).
-2. Search **发现** (Discover) by institution or keyword. Compare funding, eligibility and dates, then open **查看官网** to check the current call. Some entries are curated directories. A reachable page does not establish an open position.
-3. Bookmark a project and change its status under **申请** (Applications) as you prepare and submit. **完整版** opens advanced filters, a star chart and calendar export without changing your data.
+Skip model setup if you prefer. Start with one region and one topic, then review the websites before adding them. [Deployment and updates, in Chinese](docs/getting-started.md)
 
-## Mobile and privacy
+## From discovery to submission
 
-Use **手机** on the desktop to set up access on a trusted network. Guests have read-only access by default. Pair a device to edit progress, or export an offline HTML copy before shutting down the computer. Exported copies retain their original data until replaced.
+| Task | Where to start |
+| --- | --- |
+| Follow a website | Under **来源** (Sources), select a pack or paste a feed, a job listing page or a lab URL. Save login-only sites under **快捷链接** (Shortcuts). |
+| Verify a listing | Search **发现** (Discover) by project, institution or location. Select **查看官网** to confirm funding, deadlines and eligibility. |
+| Track applications | Bookmark a project. In **申请** (Applications), choose **准备中** (Preparing) or **已投递** (Submitted). Switch to **完整版** for advanced filters, the star chart and calendar export. |
+| Schedule a digest | Open **设置 → 推送与定时**. The computer must be awake and the service running at the scheduled time. |
 
-Core tracking works without an AI key. Optional model, speech and notification providers may receive content. Keep databases, backups and exported applications private. Do not expose the service directly to the internet.
+| Regions and topics | Source packs |
+| :---: | :---: |
+| [![Regions and topics](docs/images/regions.png)](docs/images/regions.png) | [![Source packs](docs/images/packs.png)](docs/images/packs.png) |
 
-Built with Python, FastAPI, SQLite, React and TypeScript.
+| Filters and calendar export | Opportunities by source |
+| :---: | :---: |
+| [![Filters and calendar export](docs/images/board.png)](docs/images/board.png) | [![Opportunities by source](docs/images/stars.png)](docs/images/stars.png) |
+
+The 14 bundled packs cover astronomy, physics, computing, AI and employment. Some of the 132 configurations share endpoints or use curated directories. See the [source audit](docs/sources.md) for details.
+
+### Mobile access
+
+Open **手机** on your computer to set up access on a trusted network or export an offline HTML file. Guests have read-only access by default. Set a PIN and pair your phone to edit application status. Offline copies reflect the time of export.
+
+| Project details | Application status | Offline reader |
+| :---: | :---: | :---: |
+| ![Project details](docs/images/detail.png) | ![Application status](docs/images/applications.png) | ![Offline reader](docs/images/offline.png) |
+
+Screenshots use sample records. The star chart uses an expanded simulation. Mobile views were captured in a narrow browser viewport.
+
+## Data and privacy
+
+This single-user app listens on the local computer by default. Do not expose it directly to the internet. Databases and backups may contain credentials. Optional model, voice and notification providers may receive content.
+
+[Privacy](docs/privacy.md) · [Security reports](SECURITY.md) · [Backup and restore](docs/GUIDE.md#备份与恢复)
 
 ## Development and feedback
 

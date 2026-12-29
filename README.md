@@ -1,39 +1,72 @@
-# 机会雷达 · Opportunity Radar
+<p align="center">
+  <img src="frontend/public/icon-192.png" width="76" alt="">
+</p>
 
-[English](README.en.md) · [安装指南](docs/getting-started.md) · [来源清单](docs/sources.md) · [95 秒上手视频](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
+<h1 align="center">机会雷达</h1>
 
-找暑研时，你可能在实验室主页看到招募，在另一个网站找到资助说明，最后把截止日期记在手机上。机会雷达把这些线索放进一个可以搜索、收藏和跟进的本地看板。
+<p align="center">在本地追踪暑研、奖学金、研究生项目和招聘信息。</p>
 
-[![点击下载 95 秒中文上手演示](docs/images/tutorial.png)](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
+<p align="center">
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.5.0" src="docs/images/badges/release.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
+  <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
+  <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
+</p>
 
-## 第一次用，先找一个项目
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="docs/getting-started.md">安装指南</a> ·
+  <a href="docs/GUIDE.md">使用指南</a> ·
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4">95 秒演示</a> ·
+  <a href="CHANGELOG.md">版本记录</a>
+</p>
 
-1. **选来源。** 选择地区和方向，展开名单，留下想关注的网站。内置来源以天文、物理、计算机和 AI 为主。也可以粘贴招聘列表、实验室主页或 RSS 地址。
-2. **核对条件。** 在「发现」搜索学校或关键词。看完资助和截止日期，点击「查看官网」核对当期要求。需要登录的网站可以放进「快捷链接」。
-3. **跟进申请。** 收藏后，在「申请」里把进度改为「准备中」或「已投递」。需要按平台筛选、查看星图或导出日历时，切到「完整版」。两种视图共用数据。
+**Opportunity Radar** 把分散在高校、实验室和招聘网站的公告汇集到一处。按机构或地点搜索，对照申请条件与资助范围，再把感兴趣的项目加入申请清单。基础功能无需模型密钥。
 
-## 在电脑上启动
+![简约版的发现页，左侧按相关性排列项目，右侧显示冲绳科研实习的条件、资助和官网入口](docs/images/discovery.png)
 
-安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，[下载源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/heads/main.zip)并解压。
+## 快速开始
 
-| 系统 | 在项目目录中操作 |
+1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，然后[下载稳定版源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.5.0.zip)并解压。
+2. 在解压后的项目目录启动服务。Windows 双击 `scripts\start-windows.bat`。macOS、Linux 或 WSL 在终端运行 `bash scripts/start-mac-linux.sh`。
+3. 首次启动会联网安装依赖。保持终端打开，访问[本机看板](http://127.0.0.1:8010/)。使用结束后按 Ctrl+C 停止服务。
+
+首次使用可以跳过模型设置。建议先选一个地区和一个方向，展开网站名单，确认后添加。[其他安装方式与更新步骤](docs/getting-started.md)
+
+## 从发现到申请
+
+| 任务 | 在哪里操作 |
 | --- | --- |
-| Windows | 双击 `scripts\start-windows.bat` |
-| macOS、Linux、WSL | 在终端运行 `bash scripts/start-mac-linux.sh` |
+| 关注网站 | 在「来源」选择初始组合或来源包。也可以粘贴 RSS、招聘列表或实验室主页。需要登录的页面保存到「快捷链接」。 |
+| 核对要求 | 在「发现」搜索项目，查看资格、资助和日期。点击「查看官网」确认当期公告。 |
+| 跟进进度 | 收藏后，在「申请」里标记「准备中」或「已投递」。切到「完整版」可筛选、看星图、导出截止日历。 |
+| 定时查看 | 在「设置 → 推送与定时」配置早报。定时任务需要电脑保持唤醒，服务持续运行。 |
 
-第一次启动需要联网下载依赖。保持终端打开，访问 [本机看板](http://127.0.0.1:8010/)。按 Ctrl+C 停止。浏览、收藏和手动管理来源无需模型密钥。界面以中文为主。
+| 按地区和方向选网站 | 按主题安装来源包 |
+| :---: | :---: |
+| [![按地区和方向选网站](docs/images/regions.png)](docs/images/regions.png) | [![按主题安装来源包](docs/images/packs.png)](docs/images/packs.png) |
 
-## 手机上怎么看
+| 在完整版筛选、导出日历 | 在星图按来源浏览 |
+| :---: | :---: |
+| [![在完整版筛选、导出日历](docs/images/board.png)](docs/images/board.png) | [![在星图按来源浏览](docs/images/stars.png)](docs/images/stars.png) |
 
-在电脑点「手机」，按提示配置可信网络访问。访客默认只读。要在手机上改进度，请先在电脑设置口令并配对。电脑不常开机时，可以提前导出离线网页，离线副本不会自动更新。
+内置 14 个来源包，覆盖天文、物理、计算机、人工智能和就业方向。132 条配置中有些共用同一入口，有些是人工整理的目录。可查看[逐项检查结果](docs/sources.md)。
 
-## 使用边界
+### 手机上查看
 
-- 来源包包含实时接口、页面监控和人工整理的项目目录。能打开网页不代表正在招生。资助、资格和日期以原文为准。
-- 数据默认保存在本机。模型、语音和通知可能将内容发给所选服务。数据库与备份可能含密钥，请勿上传。详见[隐私说明](docs/privacy.md)。
-- 这是个人工具。请勿直接暴露到公网。Docker 桥接访问可能只读，首次配置建议使用上面的原生脚本。
+在电脑点击「手机」，选择可信网络访问或导出离线网页。访客默认只读。要修改进度，先在电脑上设置口令并配对。离线副本保留导出时的内容。
 
-[使用指南](docs/GUIDE.md) · [安全反馈](SECURITY.md)
+| 项目详情 | 申请进度 | 离线阅读 |
+| :---: | :---: | :---: |
+| ![项目详情](docs/images/detail.png) | ![申请进度](docs/images/applications.png) | ![离线阅读](docs/images/offline.png) |
+
+以上截图使用示例数据。星图用扩充的模拟数据展示多条记录，手机画面来自窄屏浏览器。
+
+## 数据与隐私
+
+本项目面向个人使用，默认仅监听本机。请勿直接暴露到公网。数据库和备份可能含有密钥。开启远程模型、语音或消息推送后，相关内容可能发送给所选服务。
+
+[数据与隐私](docs/privacy.md) · [报告安全问题](SECURITY.md) · [备份与恢复](docs/GUIDE.md#备份与恢复)
 
 ## 开发与反馈
 
