@@ -1,0 +1,336 @@
+name: astronomy-apac-mena-south
+title: 亚太、中东与智利天文项目
+description: 澳大利亚、阿布扎比、日韩和智利的研究机会。
+domain_hint: astronomy-opportunities
+sources:
+  - slug: anu-rsaa-study
+    name: 澳大利亚国立大学 ANU · 斯壮罗山天文台 RSAA 硕博与奖学金
+    platform: ANU RSAA
+    source_type: web_list
+    url: https://rsaa.anu.edu.au/study
+    topic_tags: [phd, master, australia, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Australian National University (ANU RSAA)
+      location: 澳大利亚 · 堪培拉
+      funding: 全额奖学金（AGRTP / ANU PhD Scholarship 免学费 + 生活津贴）
+      include_keywords: [phd, master, scholarship, fellowship, honours, astronomy, astrophysics]
+      exclude_keywords: [bus, profile, work-experience, undergraduate, campus, contact]
+      exclude_china: true
+      max_results: 6
+  - slug: kaust-vsrp-watch
+    name: 沙特 KAUST · VSRP 全额资助访问科研实习（滚动开放）
+    platform: KAUST
+    source_type: page_watch
+    url: https://vsrp.kaust.edu.sa/
+    topic_tags: [summer_intern, middle_east, astronomy, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: KAUST Visiting Student Research Program (VSRP) 全额资助访问实习
+      institution: King Abdullah University of Science and Technology (KAUST)
+      location: 沙特阿拉伯 · 图瓦勒
+      funding: 全额资助（月津贴 $1,000 + 往返机票 + 独立住宿 + 签证医保）
+      eligibility: 全球本科高年级（大三/大四）与在读硕士生，支持 3–6 个月滚动申请
+      exclude_china: true
+  - slug: kaust-admissions-watch
+    name: 沙特 KAUST · 全额奖学金硕士与博士招生哨兵
+    platform: KAUST
+    source_type: page_watch
+    url: https://admissions.kaust.edu.sa/
+    topic_tags: [phd, master, middle_east, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 沙特 KAUST 全员全额奖学金硕士与博士招生（物理/空间/计算科学）
+      institution: King Abdullah University of Science and Technology (KAUST)
+      location: 沙特阿拉伯 · 图瓦勒
+      funding: 全员全奖（免学费 + 年津贴 $20,000–$30,000 + 免费住房 + 医保）
+      exclude_china: true
+  - slug: nyuad-grad-watch
+    name: 纽约大学阿布扎比分校 NYUAD · 天体物理全奖博士招生哨兵
+    platform: NYU Abu Dhabi
+    source_type: page_watch
+    url: https://nyuad.nyu.edu/en/academics/graduate.html
+    topic_tags: [phd, middle_east, uae, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 纽约大学阿布扎比分校 NYUAD 天体物理与空间科学全球全奖博士
+      institution: New York University Abu Dhabi (NYUAD)
+      location: 阿联酋 · 阿布扎比
+      funding: 顶级全奖（免学费 + 丰厚免税生活津贴 + 免费公寓 + 往返机票）
+      exclude_china: true
+  - slug: oist-phd-watch
+    name: 日本冲绳科学技术大学院大学 OIST · 全英文全奖博士
+    platform: OIST Japan
+    source_type: page_watch
+    url: https://admissions.oist.jp/apply-phd
+    topic_tags: [phd, japan, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 日本 OIST 全英文全额奖学金博士项目 (PhD Program)
+      institution: Okinawa Institute of Science and Technology (OIST)
+      location: 日本 · 冲绳
+      funding: 全额资助（年薪约 240 万日元 + 住房/搬迁/医保补贴 + 全额免学费）
+      eligibility: 全球物理/天文/计算科学本科或硕士毕业生均可直博，全英文环境无需日语
+      exclude_china: true
+  - slug: oist-internship-watch
+    name: 日本 OIST · 全额资助科研实习（本科/硕士生）
+    platform: OIST Japan
+    source_type: page_watch
+    url: https://admissions.oist.jp/apply-research-internship
+    topic_tags: [summer_intern, japan, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 日本 OIST 全额资助科研实习 (Research Internship, 2–6 个月)
+      institution: Okinawa Institute of Science and Technology (OIST)
+      location: 日本 · 冲绳
+      funding: 全额资助（每日 2,400 日元生活津贴 + 免费公寓 + 往返机票 + 签证）
+      eligibility: 全球在读本科生、硕士生或应届毕业生，每年两轮（4 月 / 10 月截稿）
+      exclude_china: true
+  - slug: utokyo-utrip-watch
+    name: 日本东京大学理学院 · UTRIP 全额资助暑期科研实习
+    platform: UTokyo UTRIP
+    source_type: page_watch
+    url: https://www.s.u-tokyo.ac.jp/en/utrip/
+    topic_tags: [summer_intern, japan, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 东京大学理学院 UTRIP 国际暑期科研实习（含天文/物理系）
+      institution: University of Tokyo · Graduate School of Science
+      location: 日本 · 东京
+      funding: 提供奖学金（往返机票补贴 + 免费宿舍 + 生活补助）
+      eligibility: 全球海外高校在读自然科学（物理/天文/地球行星等）本科生
+      exclude_china: true
+  - slug: kasi-korea-astro
+    name: 韩国天文研究院 KASI · 官方动态与国际科研项目
+    platform: KASI Korea
+    source_type: page_watch
+    url: https://www.kasi.re.kr/eng/index
+    topic_tags: [phd, job, korea, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 韩国天文研究院 KASI × UST 天体物理全奖硕博与研究岗位
+      institution: Korea Astronomy and Space Science Institute (KASI)
+      location: 韩国 · 大田
+      funding: 全额奖学金 + 国家研究院助研月津贴（含学费支持）
+      eligibility: 物理/天文/工程方向本科或硕士生，支持英语申请
+      exclude_china: true
+  - slug: ibs-korea-careers
+    name: 韩国基础科学研究院 IBS · 宇宙与地下物理中心招聘哨兵
+    platform: IBS Korea
+    source_type: page_watch
+    url: https://www.ibs.re.kr/eng/sub04_03.do
+    topic_tags: [job, phd, korea, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: 韩国基础科学研究院 IBS · 宇宙理论物理与地下物理中心招聘
+      institution: Institute for Basic Science (IBS)
+      location: 韩国 · 大田 / 首尔
+      funding: 带薪科研岗位 / 研究生助研全额津贴
+      exclude_china: true
+  - slug: noirlab-chile-careers
+    name: 智利 / 美国 NOIRLab · Rubin / Gemini / CTIO 天文台官方招聘哨兵
+    platform: NOIRLab
+    source_type: page_watch
+    url: https://noirlab.edu/public/about/careers/
+    topic_tags: [job, summer_intern, chile, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: NSF NOIRLab（智利拉塞雷纳 / 美国）天文台科研与学生职位
+      institution: NSF NOIRLab (Chile & USA)
+      location: 智利 · 拉塞雷纳 / 美国
+      funding: 带薪科研 / 观测台全额津贴
+      exclude_china: true
+  - slug: kaist-intl-grad-watch
+    name: 韩国科学技术院 KAIST · 国际研究生全奖招生动态
+    platform: KAIST Korea
+    source_type: page_watch
+    url: https://admission.kaist.ac.kr/intl-graduate/
+    topic_tags: [master, phd, korea, astronomy, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: master
+      display_title: 韩国 KAIST 国际研究生全奖硕博招生（全英文授课 · 默认全奖）
+      institution: Korea Advanced Institute of Science and Technology (KAIST)
+      location: 韩国 · 大田
+      funding: KAIST 全额奖学金（免学费 + 月助研津贴 + 医保）
+      exclude_china: true
+  - slug: apac-mena-south-astro-scholarships
+    name: 澳州 / 中东 / 日韩 / 智利 · 天体物理旗舰全奖硕博与暑研清单
+    platform: 全球天文旗舰奖学金
+    source_type: astro_web
+    url: https://rsaa.anu.edu.au/study
+    topic_tags: [phd, master, summer_intern, australia, middle_east, japan, korea, chile, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      portal_name: 全球天文旗舰全奖清单（澳/中东/日/韩/智利）
+      programs:
+        - id: anu-rsaa-phd-scholarship
+          title: ANU RSAA Astronomy & Astrophysics Full PhD Scholarship (AGRTP / Stromlo)
+          url: https://rsaa.anu.edu.au/study/phd-program
+          disabled: true  # HTTP 404, 2026-12-29
+          category: phd
+          institution: Australian National University · Mount Stromlo Observatory (RSAA)
+          location: 澳大利亚 · 堪培拉
+          funding: 全额奖学金（免国际生学费 + 年免税生活津贴约 AUD 38,000 + 搬迁与论文补助）
+          deadline: "2026-08-31"
+          eligibility: 国际生每年 4 月 / 8 月两轮截止，接受物理/天文硕士或本科荣誉学位申请，涵盖射电、星系、系外行星与宇宙学。
+          description: 澳大利亚排名第一的天体物理院系全奖博士项目，直通 Siding Spring 天文台与 GMT 巨型麦哲伦望远镜合作资源。
+        - id: csiro-cass-vacation-phd
+          title: CSIRO Space & Astronomy (CASS) Vacation & PhD Scholarships
+          url: https://www.csiro.au/en/careers/Scholarships-student-opportunities/Undergraduate-studentships
+          category: summer_intern
+          institution: CSIRO Space & Astronomy (ATCA / ASKAP / Parkes)
+          location: 澳大利亚 · 悉尼 / 珀斯
+          funding: 带薪暑研津贴 + 住宿差旅支持；博士联培提供顶配奖学金补贴
+          deadline: 见官网（每年 7–8 月开放南半球暑期申请）
+          eligibility: 面向物理、天文、数据科学与射电工程专业本科/硕士生，国际生可申请部分名额。
+          description: 澳大利亚国家科学机构射电天文核心部门，直接参与 ASKAP、Parkes Murriyang 与 SKA 平方公里阵列射电望远镜科研。
+        - id: swinburne-cas-phd
+          title: Swinburne Centre for Astrophysics & Supercomputing (CAS) Full PhD
+          url: https://www.swinburne.edu.au/research/centres-groups-clinics/centre-for-astrophysics-supercomputing/
+          category: phd
+          institution: Swinburne University of Technology (CAS)
+          location: 澳大利亚 · 墨尔本
+          funding: 全额奖学金（SUPRA 免学费 + 年免税津贴约 AUD 35,000+）
+          deadline: 见官网（全年滚动接收套磁与奖学金评审）
+          eligibility: 强项在计算天体物理、脉冲星、引力波与星系模拟，对拥有 Python/超算/ML 背景的国际申请者非常友好。
+          description: 澳洲最大计算天体物理中心之一，拥有 OzSTAR 超算与 Keck 望远镜观测时间，全年欢迎先套磁再递交全奖申请。
+        - id: icrar-astro-studentship
+          title: ICRAR (UWA & Curtin) Radio Astronomy PhD & Summer Studentships
+          url: https://www.icrar.org/careers/
+          disabled: true  # HTTP 404, 2026-12-29
+          category: phd
+          institution: International Centre for Radio Astronomy Research (ICRAR)
+          location: 澳大利亚 · 珀斯
+          funding: 全额博士奖学金 / 带薪暑研津贴（约 AUD 700+/周）
+          deadline: 见官网（每年 8–9 月截止暑研与次年博士奖学金）
+          eligibility: 适合射电天文、SKA 大数据、宇宙再电离与天文 AI 方向申请者，国际生友好。
+          description: SKA-Low 低频望远镜核心节点机构，由西澳大学与科廷大学共建，科研产出与国际合作密度极高。
+        - id: nyuad-astro-global-phd
+          title: NYU Abu Dhabi Global PhD Fellowship in Astrophysics & Space Science
+          url: https://nyuad.nyu.edu/en/academics/graduate/global-phd-student-fellowship.html
+          disabled: true  # HTTP 404, 2026-12-29
+          category: phd
+          institution: New York University Abu Dhabi (NYUAD · CASS)
+          location: 阿联酋 · 阿布扎比
+          funding: 顶级全奖（全额免学费 + 丰厚免税生活费 + 免费公寓 + 医保 + 每年往返机票）
+          deadline: "2026-12-15"
+          eligibility: 拿 NYU 纽约本部博士学位，前 1–2 年在纽约修课，后 3 年在阿布扎比 CASS 科研；涵盖太阳物理、天体粒子、系外行星与宇宙学。
+          description: 全球待遇最顶尖的天体物理全奖博士项目之一，国际生无国籍壁垒，英语授课且实验室经费极为充足。
+        - id: nyuad-cass-summer-fellow
+          title: NYUAD Center for Astrophysics and Space Science (CASS) Research Opportunities
+          url: https://nyuad.nyu.edu/en/research/faculty-labs-and-projects/center-for-astrophysics-and-space-science.html
+          category: summer_intern
+          institution: NYU Abu Dhabi · Center for Astrophysics & Space Science
+          location: 阿联酋 · 阿布扎比
+          funding: 带薪科研助理 / 暑期访问津贴与食宿支持
+          deadline: 见官网（套磁与年度招生滚动更新）
+          eligibility: 面向物理、天文、空间科学与机器学习方向本科/硕士/Gap 年申请者。
+          description: 阿布扎比核心天文与空间科研中心，常年招收科研助理 (RA)、访问学生与博士生，参与空间望远镜与太阳物理任务。
+        - id: kaust-astro-full-fellowship
+          title: KAUST Full Fellowship MS & PhD (Physics / Applied Math / Space & AI)
+          url: https://admissions.kaust.edu.sa/
+          category: master
+          institution: King Abdullah University of Science and Technology (KAUST)
+          location: 沙特阿拉伯 · 图瓦勒
+          funding: 全员 100% 全奖（全额免学费 + 年免税津贴 $20,000–$30,000 + 免费独栋住房 + 医保 + 搬迁费）
+          deadline: "2027-01-15"
+          eligibility: 接受全球本科毕业生直接申请全奖硕士或直博；全英文授课、对国际申请者签证友好，适合低成本跳板欧美博士。
+          description: 中东资金最雄厚的研究型大学，只要录取即自动获得 KAUST Fellowship 全奖，计算物理、AI for Science 与空间遥感方向实力强劲。
+        - id: kavli-ipmu-grad-fellow
+          title: University of Tokyo · Kavli IPMU Astrophysics & Cosmology Graduate Program
+          url: https://www.ipmu.jp/en/job-opportunities
+          category: phd
+          institution: Kavli Institute for the Physics and Mathematics of the Universe (Kavli IPMU)
+          location: 日本 · 东京/柏市
+          funding: 东京大学国际研究生全奖（GSGC / MEXT / JSPS 免学费 + 月津贴约 15–20 万日元）
+          deadline: "2026-11-15"
+          eligibility: 面向全球物理/天文/数学本科或硕士申请者，全英文科研环境（国际化比例超 50%），无需日语。
+          description: 日本顶配理论与观测宇宙学研究所，汇聚暗物质、暗能量、引力波、系外行星与 HSC/PFS 巡天顶级学者。
+        - id: naoj-sokendai-phd
+          title: NAOJ / SOKENDAI Astronomical Science 5-Year & 3-Year PhD Program
+          url: https://www.nao.ac.jp/en/about-naoj/education/sokendai.html
+          disabled: true  # HTTP 404, 2026-12-29
+          category: phd
+          institution: National Astronomical Observatory of Japan (NAOJ) / SOKENDAI
+          location: 日本 · 东京三鹰
+          funding: MEXT 国费奖学金 / SOKENDAI RA 全额资助（月约 14.5–20 万日元 + 免学费）
+          deadline: "2026-12-01"
+          eligibility: 面向全球天文与物理专业本科（5 年贯通）或硕士毕业生（3 年博士），提供英语笔试/面试通道。
+          description: 日本国立天文台官方研究生院，可直接使用 Subaru 昴星团望远镜、ALMA 日本节点与野边山射电望远镜资源。
+        - id: mext-japan-gov-scholarship
+          title: Japan MEXT Government Full Scholarship (Research / Master / PhD)
+          url: https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/
+          category: master
+          institution: 日本文部科学省 MEXT (联合东京大学 / 京都大学 / 东北大学 / 名古屋大学)
+          location: 日本 · 东京 / 京都 / 仙台
+          funding: 国家全额奖学金（全额免学费 + 月津贴 14.3–14.5 万日元 + 往返机票）
+          deadline: 见官网（使馆推荐 4–5 月；大学推荐 10–12 月）
+          eligibility: 适合希望赴日攻读全奖硕士或博士的国际生，推荐走「大学推荐（University Recommendation）」直连天体物理导师。
+          description: 日本覆盖面最广、最稳定的官方全额硕博奖学金，东大/京大/东北大/名大天文系均支持英文授课项目申请大学推荐通道。
+        - id: gks-korea-gov-scholarship
+          title: Global Korea Scholarship (GKS-G) Full Master & PhD Scholarship
+          url: https://www.studyinkorea.go.kr/ko/main.do
+          category: master
+          institution: 韩国国立国际教育院 NIIED (联合 SNU / KAIST / Yonsei / POSTECH)
+          location: 韩国 · 首尔 / 大田 / 浦项
+          funding: 国家全额奖学金（全额免学费 + 月生活费 + 往返机票 + 科研/语言补贴）
+          deadline: "2027-02-28"
+          eligibility: 面向全球非韩国籍本科/硕士毕业生，可走使馆通道或大学直推通道申请首尔大/延世大/KAIST 天文与物理系。
+          description: 韩国最高级别政府全额硕博奖学金，覆盖学费、机票与生活费，首尔大学与延世大学天体物理系在星系演化与宇宙学领域非常强。
+        - id: kaist-physics-astro-grad
+          title: KAIST International Graduate Full Scholarship (MS & PhD in Physics / Astro / AI)
+          url: https://admission.kaist.ac.kr/intl-graduate/
+          category: master
+          institution: Korea Advanced Institute of Science and Technology (KAIST)
+          location: 韩国 · 大田
+          funding: 国际生默认全额奖学金（KAIST Scholarship 全额免学费 + 月助研津贴 + 医保）
+          deadline: "2026-09-15"
+          eligibility: 全英文授课、无需韩语成绩，春秋两季均可申请（秋季批约 3 月截止，春季批约 8–9 月截止），对理工科跨申友好。
+          description: 韩国排名第一的理工强校，国际硕博录取即自动配发 KAIST 全奖，毗邻韩国天文研究院 KASI 与 IBS 总部，合作极为紧密。
+        - id: alma-chile-studentship
+          title: ALMA Observatory Chile · Student Internships & Research Fellowships
+          url: https://www.almaobservatory.org/en/working-at-alma/
+          disabled: true  # HTTP 404, 2026-12-29
+          category: summer_intern
+          institution: Atacama Large Millimeter/submillimeter Array (ALMA)
+          location: 智利 · 圣地亚哥 / 阿塔卡马
+          funding: 带薪实习津贴 / 全额研究学者年薪与差旅补助
+          deadline: 见官网（每年滚动发布学生实习与青年科学家岗位）
+          eligibility: 面向全球射电天文、干涉成像、天体化学与数据工程方向学生及青年学者。
+          description: 全球最强大的毫米/亚毫米波射电望远镜阵列，直接驻点智利圣地亚哥或 Chajnantor 观测基地开展前沿科研。
+        - id: puc-chile-astro-phd
+          title: Pontificia Universidad Católica de Chile (PUC) · Full PhD in Astrophysics
+          url: https://astro.uc.cl/en/graduate-program/
+          disabled: true  # HTTP 404, 2026-12-29
+          category: phd
+          institution: Pontificia Universidad Católica de Chile (Instituto de Astrofísica)
+          location: 智利 · 圣地亚哥
+          funding: 全额奖学金（ANID 国家全奖 + 院系助研补助，覆盖学费与智利生活费）
+          deadline: "2026-09-30"
+          eligibility: 全英文授课、欢迎国际生，最大核心优势是自动享有智利本土 10% 专属观测时间（ESO VLT / ALMA / Gemini / Magellan / Rubin）。
+          description: 拉美第一天体物理研究所，教授多来自欧美名校，国际生毕业后极易进入美国与欧洲顶级天文台博士后岗位。

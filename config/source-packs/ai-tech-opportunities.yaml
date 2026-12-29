@@ -1,0 +1,276 @@
+name: ai-tech-opportunities
+title: 计算机研究与开源项目
+description: 研究实习、开源资助、竞赛和学术会议。
+domain_hint: ai-tech
+sources:
+  - slug: google-gsoc-watch
+    name: Google Summer of Code (GSoC) · 全球远程带薪开源暑研
+    platform: Google GSoC
+    source_type: page_watch
+    url: https://summerofcode.withgoogle.com/
+    topic_tags: [summer_intern, global, opensource, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: Google Open Source
+      location: 全球 · 远程
+      funding: 带薪津贴（按地区约 $1,500–$6,600）
+      eligibility: 年满 18 岁开源新手与高校学生，不限学历与 GPA
+  - slug: lfx-mentorship-watch
+    name: Linux Foundation LFX Mentorship · 开源带薪实习
+    platform: Linux Foundation
+    source_type: page_watch
+    url: https://mentorship.lfx.linuxfoundation.org/
+    topic_tags: [summer_intern, global, opensource, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: Linux Foundation (CNCF / PyTorch 等)
+      location: 全球 · 远程
+      funding: 带薪津贴（$3,000–$6,600/期，每年三期）
+      eligibility: 全球学生与开发者均可申请，看重 GitHub 实战贡献
+  - slug: mlh-global-hackathons
+    name: MLH · 全球高校黑客松与线上编程竞赛日历
+    platform: MLH
+    source_type: web_list
+    url: https://mlh.io/seasons/2026/events
+    topic_tags: [competition, hackathon, global, ai, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: Major League Hacking (MLH)
+      location: 全球 / 线上与北美欧洲
+      funding: 奖金与差旅/算力赞助（部分免费线上）
+      eligibility: 全球高校学生与青年开发者均可参赛
+      max_results: 20
+  - slug: neurips-conf-watch
+    name: NeurIPS · 神经信息处理系统国际顶会（含差旅资助/Workshop）
+    platform: NeurIPS
+    source_type: page_watch
+    url: https://neurips.cc/
+    topic_tags: [conference, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      institution: NeurIPS Foundation
+      location: 海外 · 国际顶会
+      funding: 提供学生志愿者与 Scholar Award 差旅资助
+  - slug: iclr-conf-watch
+    name: ICLR · 国际表征学习大会（含学生资助与截稿日历）
+    platform: ICLR
+    source_type: page_watch
+    url: https://iclr.cc/
+    topic_tags: [conference, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      institution: ICLR
+      location: 海外 · 国际顶会
+      funding: 提供学生差旅与注册费资助申请
+  - slug: icml-conf-watch
+    name: ICML · 国际机器学习大会（含 Call for Papers 与学生资助）
+    platform: ICML
+    source_type: page_watch
+    url: https://icml.cc/
+    topic_tags: [conference, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      institution: ICML
+      location: 海外 · 国际顶会
+      funding: 提供学生志愿者与差旅资助申请
+  - slug: cvpr-conf-watch
+    name: CVPR · 国际计算机视觉与模式识别顶会（含学生资助/Workshop）
+    platform: CVPR
+    source_type: page_watch
+    url: https://cvpr.thecvf.com/
+    topic_tags: [conference, ai, cv, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      display_title: CVPR 计算机视觉国际顶会 · 截稿、Workshop 与学生差旅资助动态
+      institution: IEEE / CVF CVPR
+      location: 北美 · 国际顶会
+      funding: 提供学生志愿者与 DEI/Broadening Participation 差旅补助
+  - slug: acl-conf-watch
+    name: ACL · 国际计算语言学与自然语言处理顶会（NLP / LLM）
+    platform: ACL
+    source_type: page_watch
+    url: https://www.aclweb.org/portal/
+    topic_tags: [conference, ai, llm, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      display_title: ACL / EMNLP 计算语言学顶会 · 论文征稿、学生研讨会与资助公告
+      institution: Association for Computational Linguistics (ACL)
+      location: 全球 · 国际顶会
+      funding: 提供 ACL 学生差旅资助与 D&I 补贴
+  - slug: aaai-conf-watch
+    name: AAAI · 国际人工智能促进会顶会（含博士生论坛与资助）
+    platform: AAAI
+    source_type: page_watch
+    url: https://aaai.org/conference/aaai/
+    topic_tags: [conference, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      display_title: AAAI 国际人工智能大会 · 征稿、博士生论坛 (DC) 与学生奖学金
+      institution: AAAI
+      location: 北美 / 新加坡 · 国际顶会
+      funding: 提供 Student Scholarship 与志愿者差旅/注册费减免
+  - slug: huggingface-events-rss
+    name: Hugging Face · 开源 AI 奖学金、竞赛与社区活动精选
+    platform: Hugging Face
+    source_type: rss
+    url: https://huggingface.co/blog/feed.xml
+    topic_tags: [ai, opensource, community]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      location: 全球 · 线上
+      include_keywords: [fellowship, grant, scholarship, competition, hackathon, internship, intern, career, hiring, summer, award, challenge, workshop, summit]
+  - slug: huggingface-careers-watch
+    name: Hugging Face · 官方开源 AI 工程与研究实习直招哨兵
+    platform: Hugging Face Careers
+    source_type: page_watch
+    url: https://apply.workable.com/huggingface/
+    topic_tags: [job, summer_intern, ai, opensource, remote]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: Hugging Face · 全球远程开源 AI 研究员、工程师与实习岗位
+      institution: Hugging Face
+      location: 全球远程 / 纽约 / 巴黎
+      funding: 顶配薪资 + 全球远程灵活办公
+  - slug: kaggle-competitions-blog
+    name: Kaggle · 全球 AI 奖金竞赛与挑战赛精选
+    platform: Kaggle
+    source_type: rss
+    url: https://medium.com/feed/kaggle-blog
+    topic_tags: [competition, ai, global]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      location: 全球 · 线上
+      include_keywords: [competition, prize, grant, fellowship, challenge, scholarship, hackathon, award, summit, internship]
+  - slug: pi-mit-csail-jobs
+    name: MIT CSAIL · 计算机与人工智能实验室研究/实习岗位
+    platform: MIT CSAIL
+    source_type: web_list
+    url: https://www.csail.mit.edu/about/jobs
+    topic_tags: [ai, cs, lab, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: MIT CSAIL
+      location: 美国 · 麻省剑桥
+      funding: 带薪研究岗位 / 课题组全额资助
+      include_keywords: [research, postdoc, fellow, intern, scientist, ai, ml, student, engineer]
+      exclude_keywords: [current-employees, internal, hr, administrative]
+      max_results: 10
+  - slug: pi-stanford-hai-watch
+    name: Stanford HAI · 斯坦福人工智能研究院招人哨兵
+    platform: Stanford HAI
+    source_type: pi_watch
+    url: https://hai.stanford.edu/about/careers
+    topic_tags: [ai, cs, lab, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: Stanford HAI · 人工智能研究院研究员与访问学者招聘动态
+      pi_name: Stanford HAI
+      institution: Stanford Institute for Human-Centered AI (HAI)
+      location: 美国 · 加州斯坦福
+      funding: 全额薪资 / Fellowship 资助
+  - slug: cs-ai-flagship-research-programs
+    name: 全球顶尖 CS / AI 研究实习与暑研旗舰清单（DeepMind / Meta FAIR / MSR / CMU / ETH）
+    platform: 全球 AI 科研旗舰项目
+    source_type: astro_web
+    url: https://neurips.cc/
+    topic_tags: [summer_intern, phd, ai, cs, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: false
+      portal_name: 全球 CS/AI 顶配研究实习与暑研清单
+      default_eligibility: 面向计算机科学、人工智能、机器学习与交叉学科本科/硕士/博士申请者
+      programs:
+        - id: google-deepmind-student-researcher
+          title: Google DeepMind & Google Research · Student Researcher & PhD Fellowship
+          url: https://deepmind.google/about/careers/
+          category: summer_intern
+          institution: Google DeepMind / Google Research
+          location: 英国伦敦 / 美国加州 / 瑞士苏黎世 / 全球
+          funding: 顶级研究实习月薪 + 签证搬迁补贴；PhD Fellowship 提供全额学费与津贴
+          deadline: 见官网（暑研与 Student Researcher 通常每年秋季 9–12 月开放）
+          description: 全球 AI 研究最高殿堂之一，覆盖大模型推理、强化学习、具身智能与 AI for Science（AlphaFold/AlphaGenome 等）。
+        - id: meta-fair-research-intern
+          title: Meta FAIR (Fundamental AI Research) · Research Scientist Intern & AI Residency
+          url: https://www.metacareers.com/areas-of-work/Facebook%20AI%20Research/
+          disabled: true  # HTTP 404, 2026-12-29
+          category: summer_intern
+          institution: Meta FAIR
+          location: 美国纽约 / 门洛帕克 / 法国巴黎 / 英国伦敦
+          funding: 顶配带薪研究实习 + 住房与搬迁补助
+          deadline: 见官网（每年 9 月–次年 1 月滚动面试）
+          description: 强调开放科研与顶级论文发表，覆盖基础大模型、多模态视觉、世界模型与机器人控制。
+        - id: msr-intern-fellowship
+          title: Microsoft Research (MSR) · Global Research Internships (含微软亚洲研究院 MSRA)
+          url: https://www.microsoft.com/en-us/research/careers/
+          category: summer_intern
+          institution: Microsoft Research (Redmond / Cambridge / MSRA 北京与上海)
+          location: 美国 / 英国 / 中国北京与上海
+          funding: 高薪研究实习 + 顶会论文合作发表与算力支持
+          deadline: 全年滚动招收科研实习生（暑期批建议 11 月–2 月投递）
+          description: 微软研究院「明日之星」实习项目是国内外计算机/AI 学生通往全球顶尖名校 PhD 与工业界大牛的黄金跳板。
+        - id: cmu-riss-summer
+          title: Carnegie Mellon University (CMU) · Robotics Institute Summer Scholars (RISS)
+          url: https://riss.ri.cmu.edu/
+          category: summer_intern
+          institution: Carnegie Mellon University · Robotics Institute
+          location: 美国 · 宾夕法尼亚州匹兹堡
+          funding: 提供暑研津贴与科研支持（支持国际本科生申请）
+          deadline: "2027-01-15"
+          description: 全球机器人与具身智能排名第一的 CMU 机器人研究所官方暑期研究项目，极具申请顶校 CS/Robotics PhD 含金量。
+        - id: eth-zurich-cs-ssrf
+          title: ETH Zurich · Computer Science Student Summer Research Fellowship (SSRF)
+          url: https://inf.ethz.ch/studies/summer-research-fellowship.html
+          category: summer_intern
+          institution: ETH Zurich · Department of Computer Science
+          location: 瑞士 · 苏黎世
+          funding: 全额资助（CHF 4,000 生活与住宿津贴 + 往返机票与签证费报销）
+          deadline: "2026-12-15"
+          description: 面向全球在读本科/硕士 CS 学生的全额资助暑研（7–8 月），覆盖机器学习、系统安全、视觉与理论计算机，无需德语。
+        - id: epfl-summer-cs
+          title: EPFL · Summer@EPFL Computer Science & AI Research Fellowship
+          url: https://summer.epfl.ch/
+          category: summer_intern
+          institution: EPFL · School of Computer and Communication Sciences
+          location: 瑞士 · 洛桑
+          funding: 全额资助（CHF 1,800/月免税津贴 + 往返国际机票报销）
+          deadline: "2026-11-30"
+          description: 欧洲口碑极佳的计算机与 AI 全额资助本科/硕士暑研项目，直接进入 EPFL NLP/ML/系统顶级实验室。
+        - id: nvidia-research-intern
+          title: NVIDIA Research · AI, GPU Systems & Physical AI Internships
+          url: https://www.nvidia.com/en-us/research/
+          category: summer_intern
+          institution: NVIDIA Research
+          location: 美国 / 德国 / 以色列 / 中国上海与北京
+          funding: 行业顶配实习薪资 + 全球顶尖 GPU 集群科研资源
+          deadline: 全年滚动招收（暑期档建议 10 月–1 月尽早投递）
+          description: 覆盖具身智能、生成式视频/3D、深度学习编译器与科学计算加速，科研落地转化极强。

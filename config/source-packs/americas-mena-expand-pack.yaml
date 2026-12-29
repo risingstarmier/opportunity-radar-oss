@@ -1,0 +1,148 @@
+name: americas-mena-expand-pack
+title: 美洲与中东
+description: 美国、加拿大、南美和中东的升学及招聘网站。
+domain_hint: americas-mena-expand
+sources:
+  - slug: saifr-brazil-watch
+    name: 巴西圣保罗 ICTP-SAIFR · 南美理论物理与天文中心（学校/硕博/访问）
+    platform: ICTP-SAIFR Brazil
+    source_type: page_watch
+    url: https://www.ictp-saifr.org/
+    topic_tags: [conference, phd, summer_intern, south-america, brazil, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      display_title: ICTP-SAIFR (巴西圣保罗) · 南美理论物理/宇宙学暑期学校与博士资助
+      institution: ICTP South American Institute for Fundamental Research (SAIFR)
+      location: 巴西 · 圣保罗
+      funding: 全额差旅与食宿资助（暑期学校与 FAPESP 全额博士奖学金）
+  - slug: weizmann-israel-watch
+    name: 以色列魏茨曼科学研究所 Weizmann · 全员顶配全奖硕博（物理/天文/CS/AI）
+    platform: Weizmann Israel
+    source_type: page_watch
+    url: https://www.weizmann.ac.il/feinberg/admissions
+    topic_tags: [phd, master, summer_intern, middle-east, israel, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 以色列魏茨曼科学研究所 Weizmann · 物理/天文/计算机/AI 全员免学费+高额津贴硕博
+      institution: Weizmann Institute of Science (Feinberg Graduate School)
+      location: 以色列 · 雷霍沃特
+      funding: 全员 100% 顶级全奖（免学费 + 丰厚生活津贴 + 校内补贴住宿；全英文授课，含暑期 Kupcinet-Getz 暑研）
+  - slug: tii-abudhabi-careers
+    name: 阿联酋阿布扎比技术创新研究院 TII · Falcon 大模型、量子与机器人高薪就业
+    platform: TII Abu Dhabi
+    source_type: page_watch
+    url: https://www.tii.ae/careers
+    topic_tags: [job, summer_intern, middle-east, uae, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: 阿联酋 TII 技术创新研究院（阿布扎比）· Falcon AI / 量子计算 / 自动驾驶免税高薪研发岗
+      institution: Technology Innovation Institute (TII, Abu Dhabi)
+      location: 阿联酋 · 阿布扎比
+      funding: 全球顶配免税研发年薪 + 住房/搬迁/医保福利
+  - slug: inspire-south-america-jobs
+    name: INSPIRE-HEP · 南美（智利/巴西/阿根廷）天文与物理全奖及岗位
+    platform: INSPIRE-HEP 南美
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, south-america, chile, brazil, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR cosmology) AND (Chile OR Santiago OR Brazil OR "Sao Paulo" OR Argentina OR Colombia)
+      category_hint: phd
+      exclude_china: true
+      max_results: 20
+  - slug: inspire-middle-east-jobs
+    name: INSPIRE-HEP · 中东（阿联酋/沙特/以色列/卡塔尔）物理与天文岗位
+    platform: INSPIRE-HEP 中东
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, middle-east, uae, israel, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum) AND ("Abu Dhabi" OR UAE OR Saudi OR KAUST OR Israel OR Weizmann OR Technion OR Qatar)
+      category_hint: phd
+      exclude_china: true
+      max_results: 20
+  - slug: americas-mena-flagship-catalog
+    name: 北美 / 南美 / 中东全学科旗舰目录（Mila / Vector / MBZUAI / Fermilab / NASA JPL / 智利巴西）
+    platform: 美洲中东旗舰项目与就业
+    source_type: astro_web
+    url: https://www.ictp-saifr.org/
+    topic_tags: [phd, master, summer_intern, job, north-america, south-america, middle-east, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      location: 北美 / 南美 / 中东
+      portal_name: 北美 · 南美 · 中东全学科科研与就业旗舰目录
+      default_eligibility: 面向全球物理、天文、计算机与人工智能方向申请者及求职者
+      programs:
+        - id: na-canada-mila-vector-ai
+          title: 加拿大 AI 双雄：Mila（蒙特利尔）& Vector Institute（多伦多）全奖硕博与研究实习
+          url: https://mila.quebec/en/
+          category: phd
+          tags: [north-america, cs, ai, career]
+          institution: Mila (Yoshua Bengio 领衔) / Vector Institute (Geoffrey Hinton 共建)
+          location: 加拿大 · 蒙特利尔 / 多伦多
+          funding: 全额研究奖学金（含 Vector Scholarship in AI CAD 17,500+ 及导师全额 RA 资助）
+          deadline: "2026-12-01"
+          description: 深度学习发源地之一，串联麦吉尔、蒙大、多伦多大学，兼顾顶会学术研究与北美一线 AI 企业就业。
+        - id: na-canada-dunlap-iqc-astro-phys
+          title: 加拿大多伦多大学 Dunlap 天文所 & 滑铁卢大学量子计算研究所 (IQC) 全奖硕博/暑研
+          url: https://www.dunlap.utoronto.ca/
+          category: phd
+          tags: [north-america, astronomy, physics]
+          institution: University of Toronto (Dunlap) / University of Waterloo (IQC)
+          location: 加拿大 · 多伦多 / 滑铁卢
+          funding: 全额保证资助（免学费 + 年津贴约 CAD 30,000–40,000）+ 国际暑研项目 (USEQIP / SURP)
+          deadline: "2026-12-15"
+          description: 加拿大天体物理观测仪器 (CHIME/FRB) 与量子信息计算的最高殿堂，毕业自带 3 年 PGWP 工签。
+        - id: na-usa-fermilab-slac-jpl
+          title: 美国国家实验室与 NASA 暑研/博士联培（Fermilab / SLAC / NASA JPL / Los Alamos）
+          url: https://internships.fnal.gov/
+          category: summer_intern
+          tags: [north-america, astronomy, physics, cs, ai]
+          institution: Fermilab · SLAC · NASA JPL · NSF REU
+          location: 美国 · 芝加哥 / 硅谷 / 加州帕萨迪纳
+          funding: 带薪科研津贴（约 $600–$1,100/周 + 住宿差旅支持；部分项目对国际生开放如 Fermilab IPM / JPL Visiting Student）
+          deadline: "2027-02-01"
+          description: 深度介入暗能量巡天 DESI/Rubin、粒子加速、量子模拟与深空探测任务。
+        - id: sa-chile-brazil-astro-ai
+          title: 南美旗舰全奖科研集群（智利大学 DAS / 巴西圣保罗大学 USP FAPESP 全奖 / 拉美远程 AI 研发）
+          url: https://www.das.uchile.cl/
+          category: phd
+          tags: [south-america, astronomy, physics, cs, ai, career]
+          institution: Universidad de Chile (DAS) · University of São Paulo (USP / FAPESP)
+          location: 智利圣地亚哥 / 巴西圣保罗
+          funding: 智利 ANID 国家全奖 + 10% 本土大望远镜时间 / 巴西 FAPESP 顶配博士奖学金（含海外访学基金 BEPE）
+          deadline: 见官网（智利通常 9–10 月；巴西 FAPESP 全年滚动）
+          description: 智利与巴西是南美科研最核心高地，FAPESP 奖学金自带 6–12 个月全额赴欧美名校访学资助。
+        - id: me-uae-mbzuai-full-ai
+          title: 阿布扎比 MBZUAI（穆罕默德·本·扎耶德人工智能大学）· 全球首所纯 AI 大学全员顶配全奖硕博与暑研
+          url: https://mbzuai.ac.ae/
+          category: master
+          tags: [middle-east, cs, ai, career]
+          institution: Mohamed bin Zayed University of Artificial Intelligence (MBZUAI)
+          location: 阿联酋 · 阿布扎比
+          funding: 全员 100% 顶级全奖（全免学费 + 硕士月津贴 AED 8,000 / 博士月津贴 AED 10,000+ + 免费精装公寓 + 医保 + 机票）
+          deadline: "2027-01-15"
+          description: 邢波教授出任校长的全球纯 AI 顶配名校，CV/NLP/ML/机器人发表量冲入 CSRankings 全球前列，毕业直通中东 G42/TII 与欧美大厂。
+        - id: me-g42-qcri-technion-careers
+          title: 中东 AI 科技就业与以色列 Technion / 卡塔尔 QCRI 科研全奖（免税高薪研发 + 暑研）
+          url: https://www.g42.ai/careers
+          category: job
+          tags: [middle-east, physics, cs, ai, career]
+          institution: G42 (阿布扎比 AI 巨头) · 以色列理工 Technion · 卡塔尔计算研究所 QCRI
+          location: 阿联酋阿布扎比 / 以色列海法 / 卡塔尔多哈
+          funding: 阿联酋/卡塔尔 0 个人所得税高薪研发 Offer；以色列 Technion 全额硕博奖学金
+          deadline: 全年滚动招聘与招生
+          description: 中东正处于全球最猛烈的 AI 算力与主权大模型投入周期，对大模型算法、分布式系统与计算物理人才开出全球顶格免税薪资。

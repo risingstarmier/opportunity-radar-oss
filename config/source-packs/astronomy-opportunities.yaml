@@ -1,0 +1,218 @@
+name: astronomy-opportunities
+title: 海外天文项目
+description: 汇集 INSPIRE、ESO 等平台的博士、暑研和学术岗位。
+domain_hint: astronomy-opportunities
+sources:
+  - slug: inspire-astro-phd
+    name: INSPIRE-HEP · 海外天文全奖博士 (PhD)
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: astrophysics OR astronomy OR cosmology OR exoplanet
+      rank: PHD
+      category_hint: phd
+      exclude_china: true
+      max_results: 30
+  - slug: inspire-astro-master
+    name: INSPIRE-HEP · 海外天文硕士与硕博项目 (Master)
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [master, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: astrophysics OR astronomy OR cosmology OR physics
+      rank: MASTER
+      category_hint: master
+      exclude_china: true
+      max_results: 15
+  - slug: inspire-astro-summer-fellow
+    name: INSPIRE-HEP · 海外天文暑研、实习与青年奖学金
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [summer_intern, fellowship, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR cosmology) AND (summer OR internship OR studentship OR student OR fellowship)
+      category_hint: summer_intern
+      exclude_china: true
+      max_results: 25
+  - slug: inspire-astro-conferences
+    name: INSPIRE-HEP · 海外天文国际会议与暑期学校
+    platform: INSPIRE-HEP
+    source_type: inspire_conf
+    url: https://inspirehep.net/api/conferences
+    topic_tags: [conference, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: astrophysics OR astronomy OR cosmology OR exoplanet
+      category_hint: conference
+      exclude_china: true
+      max_results: 25
+  - slug: eso-astro-meetings-2027
+    name: ESO 欧洲南方天文台 · 2027 会议与暑期学校
+    platform: ESO
+    source_type: astro_web
+    url: https://www.eso.org/sci/meetings/2027.html
+    topic_tags: [conference, europe, eso]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: eso_meetings
+      category_hint: conference
+      exclude_china: true
+  - slug: eso-studentships
+    name: ESO 欧洲南方天文台 · 全奖博士生与暑研项目
+    platform: ESO
+    source_type: astro_web
+    url: https://www.eso.org/sci/activities/fellowships-and-studentships.html
+    topic_tags: [phd, summer_intern, europe, eso]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: eso_studentships
+      category_hint: summer_intern
+      exclude_china: true
+  - slug: astrobetter-career
+    name: AstroBetter · 欧美天文升学与暑研社区
+    platform: AstroBetter
+    source_type: rss
+    url: https://www.astrobetter.com/feed/
+    topic_tags: [career, guide, astronomy]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config: {}
+  - slug: ajo-astro-jobs
+    name: AcademicJobsOnline · 天文与天体物理科研岗位
+    platform: AcademicJobsOnline
+    source_type: ajo_rss
+    url: https://academicjobsonline.org/ajo?joblst--------rss
+    topic_tags: [job, astronomy]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      exclude_china: true
+      exclude_senior: true
+      max_results: 40
+  - slug: cfa-astro-programs
+    name: CfA · 哈佛-史密森天体物理中心官方项目
+    platform: CfA / Harvard & Smithsonian
+    source_type: astro_web
+    url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs
+    topic_tags: [program, astronomy, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      portal_name: Center for Astrophysics | Harvard & Smithsonian
+      programs:
+        - id: cfa-predoctoral
+          title: SAO Predoctoral Program
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/predoctoral-program
+          category: job
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA)
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网
+          description: 面向在读博士生的 SAO 预博士研究项目，可在 CfA 开展天体物理论文研究，使用 CfA 的观测与计算资源。
+        - id: cfa-southampton-masters
+          title: SAO / University of Southampton Astronomy Masters Program
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/saouniversity-southampton-astronomy-masters-program
+          category: master
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA) / University of Southampton
+          location: 英国 · 南安普顿 / 美国 · 剑桥
+          deadline: 见官网
+          description: CfA 与南安普顿大学合作的天文硕士项目，结合南安普顿课程与 CfA 研究资源。
+        - id: cfa-astro-reu
+          title: SAO Astronomy Summer Intern Program (Astro REU)
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/reu-summer-intern-program
+          category: summer_intern
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA)
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网
+          description: 面向天文、天体物理、物理或相关物理科学本科生的暑期科研实习，与 CfA 导师合作开展研究项目。
+        - id: cfa-solar-reu
+          title: Solar Physics REU Intern Program (SAO/NSF)
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/heassp-solar-physics-reu-program
+          category: summer_intern
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA)
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网
+          description: SAO/NSF 太阳物理 REU 暑期实习，面向对太阳物理、天体物理和物理感兴趣的本科生。
+        - id: cfa-create
+          title: CfA CREATE Research Experiences in Astronomy, Technology & Engineering
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/create
+          category: summer_intern
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA)
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网
+          description: 面向合作院校本科生的暑期科研与工程实践项目，覆盖天文、技术与工程方向。
+        - id: cfa-astroai
+          title: AstroAI Summer Program
+          url: https://astroai.cfa.harvard.edu/summer/index.html
+          category: summer_intern
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA) · AstroAI
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: "2027-02-01"
+          description: 面向本科生与研究生的天文 + AI 交叉暑期研究项目，与 AstroAI 科学家合作开展机器学习与天体物理研究。
+        - id: cfa-spark
+          title: SPARK - Student Pathway to Astrophysical Research Knowledge
+          url: https://www.cfa.harvard.edu/opportunities/graduate-undergraduate-programs/spark
+          category: job
+          institution: Center for Astrophysics | Harvard & Smithsonian (CfA)
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网（通常 3–4 月开放）
+          description: 面向本科毕业生的 12 个月带薪科研项目，适合准备申请天文研究生但缺少科研经历者；明确欢迎国际申请人且不要求已有科研经历。
+        - id: cfa-eht-scholars
+          title: SAO-EHT Scholars Program
+          url: https://www.ngeht.org/opportunities
+          category: summer_intern
+          institution: Center for Astrophysics | Harvard & Smithsonian (SAO) · EHT
+          location: 美国 · 马萨诸塞州剑桥
+          deadline: 见官网
+          description: NSBP/SAO 事件视界望远镜 (EHT) 暑期学者项目，本科生参与 EHT 相关科研项目。
+  - slug: stsci-astro-programs
+    name: STScI · 空间望远镜科学研究所官方机会
+    platform: STScI
+    source_type: astro_web
+    url: https://www.stsci.edu/opportunities/post-baccalaureate-and-pre-doctoral-programs
+    topic_tags: [program, astronomy, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      portal_name: Space Telescope Science Institute (STScI)
+      programs:
+        - id: stsci-postbac
+          title: STScI Post-Baccalaureate Research Program
+          url: https://www.stsci.edu/opportunities/post-baccalaureate-and-pre-doctoral-programs
+          category: job
+          institution: Space Telescope Science Institute (STScI)
+          location: 美国 · 马里兰州巴尔的摩
+          deadline: "2027-03-31"
+          description: STScI 1–2 年全职本科毕业后科研项目，参与 Hubble / Webb / Roman 等空间望远镜研究；通常要求本科或硕士毕业、入职前不能正在读硕博，并需确认居住地与签证要求。
+        - id: stsci-predoc
+          title: STScI Pre-Doctoral Program
+          url: https://www.stsci.edu/opportunities/post-baccalaureate-and-pre-doctoral-programs
+          category: job
+          institution: Space Telescope Science Institute (STScI)
+          location: 美国 · 马里兰州巴尔的摩
+          deadline: 见官网
+          description: STScI 博士前研究项目，为尚未完成博士论文的学生提供在 STScI 开展空间天文研究的机会。
+        - id: stsci-sasp
+          title: STScI Space Astronomy Summer Program (SASP) 2027
+          url: https://www.stsci.edu/opportunities/space-astronomy-summer-program
+          category: summer_intern
+          institution: Space Telescope Science Institute (STScI)
+          location: 美国 · 马里兰州巴尔的摩
+          deadline: "2027-01-31"
+          description: 约 9 周的 STScI 暑期科研项目（2027-05-31 至 07-30），提供津贴、住宿补贴与差旅支持；欢迎非美国大学学生，协助办理工作签证。

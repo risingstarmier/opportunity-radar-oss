@@ -1,0 +1,16 @@
+services:
+  opportunity-radar:
+    build: .
+    container_name: opportunity-radar
+    restart: unless-stopped
+    # Local-only binding by default for security (no unauthenticated public exposure)
+    ports:
+      - "127.0.0.1:8010:8010"
+    volumes:
+      - ./data:/app/data
+      - ./config/source-packs:/app/config/source-packs
+    environment:
+      - OPPORTUNITY_RADAR_DATABASE_URL=sqlite:////app/data/opportunity_radar.db
+      # Optional: leave blank and configure API keys directly in the Web UI (saved locally in SQLite)
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - SILICONFLOW_API_KEY=${SILICONFLOW_API_KEY:-}

@@ -1,0 +1,86 @@
+name: tech-science-social-media
+title: 科研媒体与期刊招聘
+description: 通过公开媒体、期刊和机构公告查找机会。
+domain_hint: media-community
+sources:
+  - slug: media-nature-careers-rss
+    name: Nature Careers · 国际顶尖科研、博士与实验室岗位 (RSS)
+    platform: Nature Careers
+    source_type: web_list
+    url: https://www.nature.com/naturecareers/jobs/rss/
+    topic_tags: [phd, job, science, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      href_regex: "/naturecareers/job/[0-9]+/"
+      funding: 见职位原文
+      include_keywords: [phd, student, fellow, astronomy, astrophysics, physics, ai, machine learning, data, research, intern, graduate, scholar]
+      max_results: 25
+  - slug: media-hn-whoishiring-rss
+    name: Hacker News · Who Is Hiring 前沿科技与 AI 远程直招社区
+    platform: Hacker News
+    source_type: rss
+    url: https://hnrss.org/whoishiring/jobs
+    topic_tags: [ai, engineering, remote, community]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      location: 全球 / 远程 / 北美欧洲
+      funding: 高薪带薪 / 远程岗位
+      include_keywords: [ai, ml, llm, agent, research, intern, python, scientist, fellow, remote, deep learning]
+      max_results: 25
+  - slug: media-bair-berkeley-rss
+    name: UC Berkeley BAIR · 伯克利人工智能实验室官方动态（筛选招募/资助）
+    platform: Berkeley BAIR
+    source_type: rss
+    url: https://bair.berkeley.edu/blog/feed.xml
+    topic_tags: [ai, lab, media, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: UC Berkeley · BAIR Lab
+      location: 美国 · 加州伯克利
+      include_keywords: [intern, fellowship, scholarship, summer, hiring, position, phd, workshop, competition, grant, open, student, call]
+      max_results: 15
+  - slug: media-allenai-rss
+    name: Allen Institute for AI (Ai2) · 顶级开源 AI 机构官方动态与招募
+    platform: AllenAI (Ai2)
+    source_type: rss
+    url: https://allenai.org/rss.xml
+    topic_tags: [ai, opensource, lab, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: Allen Institute for AI (Ai2)
+      location: 美国 · 西雅图 / 远程
+      funding: 顶配研究资助与开源社区奖学金
+      include_keywords: [intern, fellowship, hiring, career, position, phd, summer, grant, scholarship, workshop, challenge, competition, young]
+      max_results: 15
+  - slug: media-mit-tech-review-rss
+    name: MIT Technology Review · 顶级科技媒体（仅筛奖学金/榜单/竞赛机会）
+    platform: MIT Tech Review
+    source_type: rss
+    url: https://www.technologyreview.com/feed/
+    topic_tags: [media, ai, science, global]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: conference
+      include_keywords: [fellowship, scholarship, grant, award, competition, challenge, internship, summer, call for, innovators under 35, conference, summit]
+      max_results: 15
+  - slug: media-lobsters-rss
+    name: Lobsters · 硬核计算机与系统开发者社区（筛开源资助与招聘）
+    platform: Lobsters
+    source_type: rss
+    url: https://lobste.rs/rss
+    topic_tags: [engineering, opensource, community, global]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      include_keywords: [hiring, job, intern, fellowship, grant, scholarship, summer, conference, cfp, competition, open source funding]
+      max_results: 15

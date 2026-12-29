@@ -1,0 +1,239 @@
+name: china-astro-physics-research
+title: 中国大陆天文与物理项目
+description: 升学、夏令营和研究机构招聘。
+domain_hint: china-astro-physics
+sources:
+  - slug: cn-inspire-astro-physics-jobs
+    name: INSPIRE-HEP · 中国国内天文与物理博士/联培/科研岗位
+    platform: INSPIRE-HEP 中国
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, china, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum OR "condensed matter") AND (China OR Beijing OR Shanghai OR Hefei OR Nanjing OR Hangzhou OR Shenzhen OR Guangzhou OR Wuhan)
+      category_hint: phd
+      exclude_china: false
+      only_china: true
+      max_results: 25
+  - slug: cn-inspire-astro-physics-conf
+    name: INSPIRE-HEP · 中国国内举办的天文与物理国际会议/暑期学校
+    platform: INSPIRE-HEP 中国会议
+    source_type: inspire_conf
+    url: https://inspirehep.net/api/conferences
+    topic_tags: [conference, china, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics) AND China
+      category_hint: conference
+      exclude_china: false
+      only_china: true
+      max_results: 20
+  - slug: cn-shao-cas-recruit
+    name: 中国科学院上海天文台 (SHAO) · 人才招聘与科研助理哨兵
+    platform: 中科院上海天文台
+    source_type: page_watch
+    url: https://shao.cas.cn/2020Ver/rczp/
+    topic_tags: [job, phd, china, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: 中国科学院上海天文台 (SHAO) · 科研岗位、特别研究助理与博士后招聘
+      institution: 中国科学院上海天文台 (SHAO)
+      location: 中国 · 上海
+      funding: 中科院事业编制/特别研究助理全额薪酬与科研启动支持
+  - slug: cn-ihep-cas-recruit
+    name: 中国科学院高能物理研究所 (IHEP) · 招生、夏令营与科研招聘
+    platform: 中科院高能所
+    source_type: web_list
+    url: https://ihep.cas.cn/zszp/
+    topic_tags: [phd, summer_intern, job, china, physics, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 中国科学院高能物理研究所 (IHEP)
+      location: 中国 · 北京 / 东莞 / 济南
+      funding: 国家大科学装置全额助研津贴 / 特别研究助理薪酬
+      include_keywords: [招聘, 招生, 夏令营, 博士, 硕士, 博士后, 实习, 联培, 科研助理, 研究生, 启事]
+      max_results: 15
+  - slug: cn-tdli-sjtu-careers
+    name: 上海交通大学李政道研究所 (TDLI) · 天文与物理科研招聘
+    platform: 李政道研究所 TDLI
+    source_type: web_list
+    url: https://tdli.sjtu.edu.cn/EN/careers
+    topic_tags: [phd, job, china, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 上海交通大学李政道研究所 (TDLI)
+      location: 中国 · 上海
+      funding: 国际接轨科研薪资 / 博士生与暑研全额资助
+      include_keywords: [recruit, position, fellow, phd, postdoc, summer, camp, student, research, astrophys, physics, quantum, 招聘, 招生, 夏令营]
+      max_results: 12
+  - slug: cn-tsinghua-astro-watch
+    name: 清华大学天文系 · 招生、夏令营与课题组动态哨兵
+    platform: 清华大学天文系
+    source_type: page_watch
+    url: https://astro.tsinghua.edu.cn/
+    topic_tags: [phd, summer_intern, china, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 清华大学天文系 · 优秀大学生夏令营、博士招生与科研助理动态
+      institution: 清华大学天文系 (DoA)
+      location: 中国 · 北京
+      funding: 清华研究生全额助研奖学金 / 夏令营食宿补贴
+  - slug: cn-ustc-astro-watch
+    name: 中国科学技术大学天文系 · 招生、夏令营与深空巡天动态哨兵
+    platform: 中科大天文系
+    source_type: page_watch
+    url: https://astro.ustc.edu.cn/
+    topic_tags: [phd, summer_intern, china, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 中国科学技术大学天文系 · 墨子巡天望远镜 WFST 与硕博夏令营动态
+      institution: 中国科学技术大学天文学系
+      location: 中国 · 安徽合肥
+      funding: 中科大研究生全额资助 / 暑期学校资助
+  - slug: cn-nju-astro-watch
+    name: 南京大学天文与空间科学学院 · 招生与暑期科研哨兵
+    platform: 南京大学天文学院
+    source_type: page_watch
+    url: https://astronomy.nju.edu.cn/
+    topic_tags: [phd, summer_intern, china, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 南京大学天文与空间科学学院 · 保研夏令营、博士申请与科研岗位动态
+      institution: 南京大学天文与空间科学学院
+      location: 中国 · 江苏南京
+      funding: 南京大学全额研究生奖助体系
+  - slug: cn-sciencenet-astro-phys
+    name: 科学网人才 · 国内高校与科研院所天文/物理招聘广场
+    platform: 科学网人才
+    source_type: web_list
+    url: https://talent.sciencenet.cn/
+    topic_tags: [job, phd, china, astronomy, physics]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 科学网人才（高校与科研院所）
+      location: 中国大陆
+      funding: 事业编制 / 博士后与科研助理年薪（详见公告）
+      include_keywords: [天文, 物理, 量子, 光学, 高能, 宇宙, 空间, 凝聚态, 博士, 博士后, 科研助理, 夏令营, 研究所]
+      max_results: 18
+  - slug: cn-astro-physics-flagship-catalog
+    name: 国内顶尖天文与物理院所旗舰目录（NAOC / 紫金山 / 北大 KIAA / 中科院物理所 / 西湖大学）
+    platform: 国内天文物理旗舰项目
+    source_type: astro_web
+    url: https://shao.cas.cn/2020Ver/rczp/
+    topic_tags: [phd, master, summer_intern, job, china, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: false
+      location: 中国大陆
+      portal_name: 国内顶尖天文与物理科研院所目录
+      default_eligibility: 面向国内高校物理、天文、数学、计算机等相关专业本科/硕士/博士申请者
+      programs:
+        - id: cn-naoc-summer-camp
+          title: 中国科学院国家天文台 (NAOC) · 全国优秀大学生夏令营与 FAST / LAMOST / CSST 硕博联培
+          url: https://nao.cas.cn/
+          category: summer_intern
+          institution: 中国科学院国家天文台 (NAOC)
+          location: 中国 · 北京
+          funding: 免费食宿 + 差旅补贴；直博/硕博录取享国科大与课题组全额助研津贴
+          deadline: 见官网（通常每年 5–6 月开放夏令营，9 月推免与 11 月统考/申请考核）
+          description: 中国天文旗舰国家队，直接依托中国天眼 FAST、郭守敬望远镜 LAMOST 与中国空间站巡天望远镜 CSST，常年招收夏令营营员、联培生与科研助理。
+        - id: cn-pmo-cas-astro
+          title: 中国科学院紫金山天文台 (PMO) · 大学生夏令营、暗物质/高能天文硕博与科研岗
+          url: https://www.pmo.cas.cn/
+          category: summer_intern
+          institution: 中国科学院紫金山天文台 (PMO)
+          location: 中国 · 江苏南京
+          funding: 暑期学校/夏令营全额资助；研究生免学费级奖助与助研津贴
+          deadline: 见官网（每年 5–6 月夏令营、全年接收课题组联培与科研助理）
+          description: 负责悟空号暗物质卫星、夸父一号太阳探测卫星与青海观测站，强项覆盖高能天体物理、毫米波射电与行星科学。
+        - id: cn-kiaa-pku-astro
+          title: 北京大学科维理天文与天体物理研究所 (KIAA) · 国际水准硕博、本科暑研与 RA 岗位
+          url: https://kiaa.pku.edu.cn/
+          category: phd
+          institution: 北京大学科维理天文与天体物理研究所 (KIAA-PKU)
+          location: 中国 · 北京
+          funding: 全额研究生奖助学金 / 带薪科研助理与国际会议差旅支持
+          deadline: 见官网（每年 5–6 月保研夏令营，秋季申请考核制博士，全年接收暑研套磁）
+          description: 亚洲国际化程度最高的天体物理研究所之一，全英文学术氛围，星系、黑洞、引力波、脉冲星与系外行星实力顶尖，海外深造桥梁效应极强。
+        - id: cn-iop-cas-physics
+          title: 中国科学院物理研究所 (IOP) · 凝聚态与量子物理夏令营、直博与联合培养
+          url: https://www.iop.cas.cn/
+          category: summer_intern
+          institution: 中国科学院物理研究所 (IOP-CAS)
+          location: 中国 · 北京 / 怀柔 / 东莞
+          funding: 全额助研津贴（博士月津贴居国内科研院所前列）+ 怀柔综合极端条件装置平台
+          deadline: 见官网（每年 5–6 月夏令营，9 月推免，全年招收本科实习与科研助理）
+          description: 中国凝聚态物理、超导、拓扑物态、量子计算与光物理大本营，本科生可申请「严济慈班」或暑期科研实习提前进组。
+        - id: cn-itp-cas-physics
+          title: 中国科学院理论物理研究所 (ITP) · 理论物理/宇宙学/统计物理夏令营与直博
+          url: https://itp.cas.cn/
+          category: phd
+          institution: 中国科学院理论物理研究所 (ITP-CAS)
+          location: 中国 · 北京
+          funding: 国科大 + ITP 全额奖助体系与国际访问交流资助
+          deadline: 见官网（每年 5–6 月优秀大学生夏令营与秋季推免/申请考核）
+          description: 覆盖粒子物理、量子场论、弦论、引力波宇宙学、量子信息与统计/生物物理，国内理论物理纯度最高的国家级研究所。
+        - id: cn-westlake-physics-phd
+          title: 西湖大学理学院 · 物理与天文全英文全奖博士及本科生暑期科研实习 (SURP)
+          url: https://science.westlake.edu.cn/
+          category: phd
+          institution: 西湖大学理学院 (Westlake University)
+          location: 中国 · 浙江杭州
+          funding: 全额免学费级别奖助 + 高额科研助学金 + 单人间博士宿舍 + 海外交流资助
+          deadline: 见官网（博士分多轮申请考核，通常 11 月 / 3 月；暑研 4–5 月截止）
+          description: 实行欧美式独立 PI 制与英语教学科研环境，凝聚态物理、理论物理、量子计算与天体物理团队海归大牛云集，支持本科直博与全奖科研助理。
+        - id: cn-tdli-summer-phd
+          title: 上海交大李政道研究所 (TDLI) · 天文、粒子物理与量子前沿暑期学校及博士项目
+          url: https://tdli.sjtu.edu.cn/
+          category: phd
+          institution: 上海交通大学李政道研究所 (TDLI)
+          location: 中国 · 上海张江
+          funding: 国际竞争力博士津贴 + 暑期学校食宿全免补贴
+          deadline: 见官网（每年 5–6 月夏令营/暑期学校，秋季申请考核制博士）
+          description: 围绕海铃中微子望远镜、PandaX 暗物质实验、拓扑量子材料与天体物理布局，国际化程度极高。
+        - id: cn-ustc-physics-quantum
+          title: 中科大物理学院 & 合肥微尺度国家研究中心 · 量子信息/凝聚态/天文夏令营与直博
+          url: https://physics.ustc.edu.cn/
+          category: summer_intern
+          institution: 中国科学技术大学物理学院
+          location: 中国 · 安徽合肥
+          funding: 全额助研资助 + 国家实验室专项奖学金
+          deadline: 见官网（每年 5–6 月全国优秀大学生物理/天文夏令营）
+          description: 中国量子信息（潘建伟团队等）、凝聚态超导、等离子体核聚变与墨子巡天望远镜核心重镇，保研与直博名额充足。
+        - id: cn-cas-zhaopin-portal
+          title: 中国科学院招聘网 · 全国中科院院所特别研究助理、科研助理与博士后岗位汇总
+          url: https://job.cas.cn/
+          category: job
+          institution: 中国科学院人事局官方招聘平台
+          location: 中国大陆（北京 / 上海 / 南京 / 合肥 / 深圳等）
+          funding: 中科院特别研究助理（年薪普遍 20–40 万+）与科研助理带薪岗位
+          deadline: 全年滚动更新
+          description: 覆盖国家天文台、上海台、紫金山台、云南台、新疆台、物理所、高能所、理论所等中科院全部院所的官方直招总入口。
+        - id: cn-th-nju-astro-ra
+          title: 清华 / 北大 / 南大 / 复旦 / 上交 · 天文与物理课题组本科 Gap 年科研助理 (RA)
+          url: https://astro.tsinghua.edu.cn/
+          category: job
+          institution: 国内顶尖高校天文与物理院系课题组
+          location: 中国 · 北京 / 上海 / 南京 / 杭州
+          funding: 课题组经费带薪（通常 ¥5,000–¥12,000/月）+ 论文署名与强推机会
+          deadline: 全年滚动（建议春季 3–5 月或秋季 9–11 月直接邮件套磁 PI）
+          description: 非常适合本科毕业 Gap 过渡或低 GPA 逆袭的黄金路径：先在海归 PI 组里做 6–12 个月科研助理出文章，再拿强推冲海外或国内顶尖博士。

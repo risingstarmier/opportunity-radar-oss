@@ -1,0 +1,27 @@
+{
+  "name": "机会雷达 · Opportunity Radar",
+  "short_name": "机会雷达",
+  "description": "聚合学校官网、实验室主页与招聘平台的机会跟进台",
+  "lang": "zh-CN",
+  "start_url": "/?view=simple",
+  "display": "standalone",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

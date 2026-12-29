@@ -1,0 +1,11 @@
+categories:
+  - key: phd
+    label: 全奖博士
+  - key: master
+    label: 全奖硕士
+  - key: summer_intern
+    label: 暑研 / 实习
+  - key: job
+    label: 科研岗位
+  - key: conference
+    label: 国际会议

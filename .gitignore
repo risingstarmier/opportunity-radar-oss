@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.env
+data/
+storage/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+dist/
+build/
+
+# Local configuration, test output and OS metadata
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+Thumbs.db
+coverage/
+playwright-report/

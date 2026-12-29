@@ -1,0 +1,164 @@
+name: uk-ireland-anz-pack
+title: 英国、爱尔兰与澳新
+description: 英国、爱尔兰、澳大利亚和新西兰的高校与企业。
+domain_hint: uk-ie-au-nz
+sources:
+  - slug: dias-ireland-vacancies
+    name: 爱尔兰都柏林高等研究院 DIAS · 天体物理与理论物理官方招聘/博士
+    platform: DIAS Ireland
+    source_type: web_list
+    url: https://www.dias.ie/vacancies/
+    topic_tags: [phd, job, uk-ie, ireland, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Dublin Institute for Advanced Studies (DIAS)
+      location: 爱尔兰 · 都柏林
+      funding: 全额博士奖学金 / 爱尔兰国家科研薪酬（涵盖宇宙物理、太阳物理、高能天体与理论物理）
+      include_keywords: [phd, scholar, postdoc, fellow, research, astro, physics, position, student, intern]
+      max_results: 15
+  - slug: tcd-ireland-physics-watch
+    name: 爱尔兰圣三一大学 Trinity College Dublin · 物理与天文硕博哨兵
+    platform: TCD Ireland
+    source_type: page_watch
+    url: https://www.tcd.ie/physics/research/
+    topic_tags: [phd, master, uk-ie, ireland, physics, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 爱尔兰都柏林圣三一大学 TCD 物理系 · 天体物理/纳米材料/量子物理全奖博士
+      institution: Trinity College Dublin (TCD)
+      location: 爱尔兰 · 都柏林
+      funding: Research Ireland (SFI/IRC) 全额奖学金（免学费 + 年免税津贴约 €22,000–25,000）
+  - slug: inspire-uk-ireland-jobs
+    name: INSPIRE-HEP · 英国与爱尔兰物理/天文全奖博士及科研岗
+    platform: INSPIRE-HEP 英爱
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, uk-ie, uk, ireland, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum OR "condensed matter") AND (UK OR "United Kingdom" OR Cambridge OR Oxford OR London OR Edinburgh OR Manchester OR Durham OR Ireland OR Dublin)
+      category_hint: phd
+      exclude_china: true
+      max_results: 25
+  - slug: auckland-nz-doctoral-watch
+    name: 新西兰奥克兰大学 · 国际博士全额奖学金（物理/天文/CS/AI · 享本土学费）
+    platform: University of Auckland NZ
+    source_type: page_watch
+    url: https://www.auckland.ac.nz/en/study/scholarships-and-awards/scholarship-types/postgraduate-scholarships/doctoral-scholarships.html
+    topic_tags: [phd, au-nz, nz, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 新西兰奥克兰大学国际博士全额奖学金（全免学费 + 年免税生活津贴 NZD 34,500+）
+      institution: University of Auckland
+      location: 新西兰 · 奥克兰
+      funding: 全额奖学金（免学费 + 年免税生活费约 NZD 34,500 + 医保；新西兰所有国际博士享本土极低学费政策）
+  - slug: au-atlassian-careers-watch
+    name: 澳大利亚 Atlassian · 全球研发、AI 工程与校招实习哨兵
+    platform: Atlassian Australia
+    source_type: page_watch
+    url: https://www.atlassian.com/company/careers/all-jobs
+    topic_tags: [job, summer_intern, au-nz, australia, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: Atlassian (悉尼总部 / 远程) · 软件工程、AI 与校招实习官方直招
+      institution: Atlassian
+      location: 澳大利亚 · 悉尼 / 全球远程
+      funding: 澳洲一线顶级科技公司薪酬 + 股票激励 + 签证担保
+  - slug: au-canva-careers-watch
+    name: 澳大利亚 Canva · AI 多模态、计算机与设计工程全球招聘哨兵
+    platform: Canva Australia
+    source_type: page_watch
+    url: https://www.lifeatcanva.com/en/jobs/
+    topic_tags: [job, summer_intern, au-nz, australia, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: Canva (悉尼/墨尔本/伦敦) · AI 算法、工程研发与实习校招官网
+      institution: Canva
+      location: 澳大利亚 · 悉尼 / 墨尔本
+      funding: 澳洲一线独角兽高薪 + 股权 + 实习转正通道
+  - slug: uk-ie-anz-flagship-catalog
+    name: 英爱 & 澳新 · 全奖硕博与科技就业旗舰目录（剑桥/牛津/IC/爱尔兰科技总部/悉尼墨尔本/新西兰博士）
+    platform: 英爱澳新旗舰项目与就业
+    source_type: astro_web
+    url: https://www.dias.ie/vacancies/
+    topic_tags: [phd, master, summer_intern, job, uk-ie, au-nz, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      location: 英国 / 爱尔兰 / 澳大利亚 / 新西兰
+      portal_name: 英国 · 爱尔兰 · 澳大利亚 · 新西兰旗舰目录
+      default_eligibility: 面向全球物理、天文、计算机、人工智能方向国际申请者与求职者
+      programs:
+        - id: uk-gates-cambridge-clarendon
+          title: 英国顶配全奖博士：Gates Cambridge（剑桥）& Oxford Clarendon（牛津）物理/天文/CS/AI
+          url: https://www.gatescambridge.org/
+          category: phd
+          tags: [uk-ie, astronomy, physics, cs, ai]
+          institution: University of Cambridge / University of Oxford
+          location: 英国 · 剑桥 / 牛津
+          funding: 100% 国际顶配全奖（全额国际生学费 + 年免税生活津贴约 £21,000+ + 往返机票与签证费）
+          deadline: "2026-12-03"
+          description: 英国含金量最高的两大无国籍限制全额奖学金，覆盖剑桥天文所 IoA、卡文迪许物理实验室、牛津物理与计算机系。
+        - id: uk-imperial-ucl-edinburgh-ai-phys
+          title: 英国 G5 & 苏格兰 AI/物理博士集群（帝国理工 IC / UCL / 爱丁堡 Informatics & IfA / 图灵所）
+          url: https://www.turing.ac.uk/work-turing/studentships
+          category: phd
+          tags: [uk-ie, astronomy, physics, cs, ai]
+          institution: Imperial College / UCL / University of Edinburgh / Alan Turing Institute
+          location: 英国 · 伦敦 / 爱丁堡
+          funding: UKRI CDT 国际全奖名额（30% 国际配额）+ 校级 President's / DeepMind 奖学金
+          deadline: "2027-01-15"
+          description: 爱丁堡大学拥有欧洲最大 AI 学院 (Informatics) 与皇家天文台 IfA；帝国理工与 UCL 则是英国物理与 AI 博士核心阵地。
+        - id: uk-london-ai-quant-careers
+          title: 英国伦敦 AI 与科技就业集群（Google DeepMind 伦敦 / Wayve / Quant 量化 / 科技大厂）
+          url: https://www.linkedin.com/jobs/search/?location=London%2C%20United%20Kingdom
+          category: job
+          tags: [uk-ie, cs, ai, career]
+          institution: Google DeepMind · Wayve · Synthesia · 伦敦金融科技与量化研究团队
+          location: 英国 · 伦敦 / 剑桥
+          funding: 欧洲最高科技与量化薪资水平 + Skilled Worker / Graduate 签证通道
+          deadline: 全年滚动招聘（秋招 9–12 月）
+          description: 欧洲第一 AI 与量化就业中心，对物理/天文/CS/AI 博士与硕士背景极为青睐。
+        - id: ie-dublin-tech-research-careers
+          title: 爱尔兰都柏林 · 欧美科技巨头欧洲总部就业（Google / Meta / Microsoft / Stripe / Cloudflare 爱尔兰）
+          url: https://www.linkedin.com/jobs/search/?location=Dublin%2C%20Ireland
+          category: job
+          tags: [uk-ie, cs, ai, career]
+          institution: 爱尔兰都柏林科技集群（Google / Meta / Stripe / AWS / Research Ireland）
+          location: 爱尔兰 · 都柏林
+          funding: 欧盟英语区高薪研发 Offer + Critical Skills 关键技能工签（2 年可转永居）
+          deadline: 全年滚动招聘
+          description: 爱尔兰是欧盟唯一核心英语国家及跨国科技巨头欧洲总部所在地，硕博毕业自带 2 年 Stamp 1G 找工签，对 CS/AI 极友好。
+        - id: au-usyd-unimelb-unsw-ai-phys
+          title: 澳大利亚八大物理/天文/AI 全奖博士（悉尼大学 / 墨尔本大学 / UNSW / Monash）
+          url: https://www.sydney.edu.au/scholarships/
+          category: phd
+          tags: [au-nz, astronomy, physics, cs, ai]
+          institution: University of Sydney / University of Melbourne / UNSW / Monash
+          location: 澳大利亚 · 悉尼 / 墨尔本
+          funding: 澳洲政府 RTP / 校级全奖（免全额国际生学费 + 年免税津贴约 AUD 37,000–41,000）
+          deadline: "2026-09-30"
+          description: 悉尼大学量子纳米中心、墨尔本大学天体物理与 AI、UNSW 硅量子计算均为全球第一梯队，全英文且毕业享 PSW 长期工签。
+        - id: nz-canterbury-vic-astro-phys-ai
+          title: 新西兰坎特伯雷大学 (Mount John 天文台) & 维多利亚惠灵顿大学 · 国际博士全奖
+          url: https://www.canterbury.ac.nz/study/getting-started/scholarships
+          category: phd
+          tags: [au-nz, astronomy, physics, cs, ai]
+          institution: University of Canterbury / Victoria University of Wellington
+          location: 新西兰 · 基督城 / 惠灵顿
+          funding: 国际博士一律享本土超低学费政策（约 NZD 7,500/年）+ 校级全奖（免学费 + 年津贴 NZD 28,000–35,000）
+          deadline: 见官网（每年 5 月 / 10 月两轮评审）
+          description: 新西兰对国际博士政策全球最友好之一：全职工作权 + 配偶开放工签 + 毕业 3 年工签，坎特伯雷天文与惠灵顿量子/AI 实力扎实。

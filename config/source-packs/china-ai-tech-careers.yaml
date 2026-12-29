@@ -1,0 +1,210 @@
+name: china-ai-tech-careers
+title: 中国大陆科技实习与校招
+description: 企业招聘、实验室实习和开源项目。
+domain_hint: china-ai-careers
+sources:
+  - slug: ospp-china-summer
+    name: 开源之夏 OSPP · 中国国内带薪开源暑研实习（中科院软件所）
+    platform: 开源之夏 OSPP
+    source_type: web_list
+    url: https://summer-ospp.ac.cn/help/
+    topic_tags: [summer_intern, china, opensource, ai, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: 中国科学院软件研究所 · 开源之夏
+      location: 中国大陆 · 远程
+      funding: 结项奖金 ¥8,000–¥12,000（税前）
+      eligibility: 全球高校在读本科/硕士/博士生（国内高校主力参与，远程灵活）
+  - slug: cn-baai-join-watch
+    name: 北京智源人工智能研究院 (BAAI) · 大模型与具身智能实习/研究岗哨兵
+    platform: 智源研究院 BAAI
+    source_type: pi_watch
+    url: https://www.baai.ac.cn/join-us
+    topic_tags: [summer_intern, job, china, ai, lab]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 北京智源人工智能研究院 (BAAI) · 研究实习生、博士联培与工程师招聘
+      pi_name: 智源研究院 BAAI
+      institution: 北京智源人工智能研究院 (BAAI)
+      location: 中国 · 北京海淀
+      funding: 顶级科研机构高薪实习津贴 / 全职年薪 + 顶会发表支持
+  - slug: cn-deepseek-careers-watch
+    name: DeepSeek 深度求索 · 大模型研究与系统工程官方招聘哨兵
+    platform: DeepSeek
+    source_type: page_watch
+    url: https://www.deepseek.com/
+    topic_tags: [job, summer_intern, china, ai, llm]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: DeepSeek 深度求索 · AGI 研究员、大模型基础设施工程师与实习生招聘
+      institution: DeepSeek 深度求索
+      location: 中国 · 北京 / 杭州
+      funding: 国内顶配薪资待遇（研究/工程高薪实习与全职，看重实战不唯学历）
+  - slug: cn-bytedance-seed-watch
+    name: 字节跳动 ByteDance Seed · 前沿大模型研究团队校招与实习哨兵
+    platform: ByteDance Seed
+    source_type: page_watch
+    url: https://seed.bytedance.com/en/join_us
+    topic_tags: [summer_intern, job, china, ai, llm]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 字节跳动 ByteDance Seed · Top Seed 人才计划、大模型研究实习与全职招聘
+      institution: ByteDance Seed (字节跳动大模型研究团队)
+      location: 中国 · 北京 / 上海 / 深圳 / 新加坡
+      funding: 顶级研究实习津贴 / Top Seed 专项高薪 Offer
+  - slug: cn-alibaba-talent-watch
+    name: 阿里巴巴 / 通义千问 / 达摩院 · 校招、研究型实习生与社招哨兵
+    platform: 阿里巴巴 / 通义
+    source_type: page_watch
+    url: https://talent.alibaba.com/
+    topic_tags: [summer_intern, job, china, ai, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: 阿里巴巴 / 阿里云通义实验室 / 达摩院 · 研究型实习生与校招官网
+      institution: 阿里巴巴集团 · 通义实验室 / 达摩院
+      location: 中国 · 杭州 / 北京 / 上海
+      funding: 大厂高薪实习 + 转正通道 + 算力与顶会论文支持
+  - slug: cn-v2ex-jobs-ai-rss
+    name: V2EX 酷工作 · 国内 AI / 大模型 / Agent / 研发直招精选 (RSS)
+    platform: V2EX 酷工作
+    source_type: rss
+    url: https://www.v2ex.com/feed/tab/jobs.xml
+    topic_tags: [job, summer_intern, china, ai, cs, community]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      location: 中国 · 北京 / 上海 / 杭州 / 深圳 / 远程
+      funding: 技术团队直招薪资（部分支持远程与实习）
+      include_keywords: [ai, llm, agent, 算法, 大模型, 机器学习, 深度学习, 实习, python, rust, 后端, 科研, 研发, 具身, 多模态, infra, cuda]
+      max_results: 25
+  - slug: cn-gaoxiaojob-cs-ai
+    name: 高校人才网 · 国内高校与新型研发机构计算机/AI 科研与教职岗
+    platform: 高校人才网
+    source_type: web_list
+    url: https://www.gaoxiaojob.com/
+    topic_tags: [job, china, ai, cs, phd]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 国内高校与新型研发机构（高校人才网）
+      location: 中国大陆
+      funding: 高校科研岗 / 博士后与科研助理年薪（详见公告）
+      include_keywords: [人工智能, 计算机, 大模型, 算法, 信息, 博士, 研究院, 实验室, 学院, 智能, 软件]
+      max_results: 18
+  - slug: cn-ai-labs-hiring-catalog
+    name: 国内 AI 国家实验室与头部大模型企业校招/实习旗舰目录（上海AI实验室 / 华为 / 腾讯 / Kimi / 智谱等）
+    platform: 国内 AI 旗舰就业目录
+    source_type: astro_web
+    url: https://www.baai.ac.cn/join-us
+    topic_tags: [summer_intern, job, phd, china, ai, cs]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: false
+      location: 中国大陆
+      portal_name: 国内顶尖 AI 实验室与大模型企业直招目录
+      default_eligibility: 面向计算机、人工智能、自动化、数学、物理等专业本科/硕士/博士及开发者
+      programs:
+        - id: cn-pjlab-intern-phd
+          title: 上海人工智能实验室 (Shanghai AI Lab / PJLab) · 实习生、联培博士与全职研究岗
+          url: https://www.shlab.org.cn/
+          category: summer_intern
+          institution: 上海人工智能实验室 (Shanghai AI Lab)
+          location: 中国 · 上海徐汇
+          funding: 顶配实习补贴（含住房补贴与算力）+ 与清华/北大/上交/复旦/中科大等名校联合培养博士名额
+          deadline: 全年滚动招收实习生；联培博士夏令营通常 5–7 月开放
+          description: 打造书生 InternLM / 具身智能 / AI for Science 的国家级 AI 核心实验室，对本科高年级与硕博科研实习生极为友好。
+        - id: cn-pengcheng-lab
+          title: 鹏城实验室 (Pengcheng Lab) · 大模型/算力网络联培硕博与科研实习
+          url: https://www.pcl.ac.cn/
+          category: phd
+          institution: 鹏城实验室
+          location: 中国 · 广东深圳
+          funding: 鹏城云脑顶配算力 + 丰厚联培奖助学金 / 全职事业平台薪资
+          deadline: 全年滚动招聘；联培博士计划每年春季/秋季启动
+          description: 位于深圳南山的国家级网络通信与人工智能实验室，联合北大/清华/哈工大/中大等开展大规模联培博士与实习项目。
+        - id: cn-zhejiang-lab
+          title: 之江实验室 (Zhejiang Lab) · 智能计算与 AI for Science（含天文计算）科研实习与校招
+          url: https://www.zhejianglab.org/
+          category: job
+          institution: 之江实验室
+          location: 中国 · 浙江杭州
+          funding: 高竞争力科研年薪 + 杭州人才补贴 + 实习津贴
+          deadline: 全年滚动接收简历与校招批次
+          description: 聚焦智能计算、三体计算星座、天文计算大装置与基础模型，非常适合 AI + 物理/天文交叉背景的同学。
+        - id: cn-huawei-noah-genius
+          title: 华为诺亚方舟实验室 & 2012 实验室 · 研究实习生、校招与「天才少年」计划
+          url: https://career.huawei.com/
+          category: summer_intern
+          institution: 华为技术有限公司（诺亚方舟 / 2012 实验室）
+          location: 中国 · 深圳 / 北京 / 上海 / 杭州 / 南京
+          funding: 顶配实习与校招薪酬（天才少年最高百万级年薪）
+          deadline: 春招/暑期实习 2–5 月，秋招 7–11 月，诺亚实验室全年滚动收科研实习
+          description: 涵盖大模型、强化学习、具身智能、AI 编译器与底层算子优化，工程与科研双轨并行。
+        - id: cn-tencent-rhinobird-hunyuan
+          title: 腾讯混元大模型 & 「犀牛鸟」精英人才培养计划（科研实习与校招）
+          url: https://join.qq.com/
+          category: summer_intern
+          institution: 腾讯（混元大模型 / AI Lab / 优图实验室）
+          location: 中国 · 深圳 / 北京 / 上海
+          funding: 高额实习月薪 + 租房补贴 + 犀牛鸟科研基金与顶会指导
+          deadline: 犀牛鸟精英计划通常 3–5 月报名；暑期实习与秋招分春秋两季
+          description: 腾讯顶级学术与工程实习通道，犀牛鸟计划每年选拔海内外优秀硕博进入腾讯 AI 团队开展前沿课题研究。
+        - id: cn-baidu-research-paddle
+          title: 百度研究院 & 飞桨 PaddlePaddle · 开源黑客松、大模型实习与校招
+          url: https://talent.baidu.com/
+          category: summer_intern
+          institution: 百度（文心大模型 / 飞桨 / 自动驾驶 Apollo）
+          location: 中国 · 北京 / 上海 / 深圳
+          funding: 大厂高薪实习 + 飞桨开源护航计划现金激励
+          deadline: 全年滚动招收日常实习，春秋两季开放校招与暑期转正实习
+          description: 国内开源深度学习生态与大模型落地主力之一，对有 GitHub 开源贡献与项目实战的同学非常友好。
+        - id: cn-moonshot-kimi-careers
+          title: 月之暗面 Moonshot AI (Kimi) · 算法研究、Agent 与 Infra 实习及校招
+          url: https://www.moonshot.cn/
+          category: job
+          institution: 月之暗面 Moonshot AI
+          location: 中国 · 北京 / 上海
+          funding: 国内一线大模型独角兽顶配薪资 + 期权 + 高额研究实习津贴
+          deadline: 全年滚动接收简历（极度重视代码能力与研究品味）
+          description: 专注长上下文、强化学习推理与 Agent 方向的中国明星大模型团队，科研氛围浓厚、组织扁平。
+        - id: cn-zhipu-glm-careers
+          title: 智谱 AI (Zhipu GLM) · 清华系大模型研究实习生、全职算法与 Agent 工程岗
+          url: https://www.zhipuai.cn/
+          category: job
+          institution: 智谱 AI (Zhipu AI)
+          location: 中国 · 北京 / 上海 / 杭州
+          funding: 高竞争力薪资与实习津贴 + 论文发表支持
+          deadline: 全年滚动招聘日常实习与校招
+          description: 源自清华知识工程实验室的 GLM 大模型与 AutoGLM 智能体主力团队，实习转正率高。
+        - id: cn-minimax-careers
+          title: MiniMax 稀宇科技 · 多模态大模型、语音与 Agent 研发实习及校招
+          url: https://www.minimaxi.com/
+          category: job
+          institution: MiniMax 稀宇科技
+          location: 中国 · 上海 / 北京
+          funding: 一线大模型薪资 + 实习补贴 + 高密度算力资源
+          deadline: 全年滚动招聘
+          description: 在文本、语音、视频多模态基础模型与全球化 AI 产品均处第一梯队，校招与研究实习常年开放。
+        - id: cn-stepfun-modelbest-careers
+          title: 阶跃星辰 / 面壁智能 / 宇树科技等 · 国内大模型与具身智能新锐直招汇总
+          url: https://www.nowcoder.com/jobs/school/jobs
+          category: job
+          institution: 国内前沿 AI 大模型与具身智能独角兽集群
+          location: 中国 · 上海 / 北京 / 杭州 / 深圳
+          funding: 高薪实习与校招 Offer（可通过牛客网/Boss直聘配合「一键剪藏」持续跟踪）
+          deadline: 春秋校招与全年日常实习滚动开放
+          description: 涵盖阶跃星辰（多模态）、面壁智能（端侧高效模型）、宇树/智元（具身机器人）等高成长 AI 赛道核心机会。

@@ -1,0 +1,291 @@
+name: europe-four-regions-pack
+title: 欧洲大陆
+description: 北欧、西欧、中欧和南欧的高校与机构。
+domain_hint: europe-four-regions
+sources:
+  # --- 北欧 (eu-north) ---
+  - slug: nordita-stockholm-jobs
+    name: 北欧理论物理研究所 Nordita · 博士/博后与访问项目（瑞典斯德哥尔摩）
+    platform: Nordita Nordic
+    source_type: web_list
+    url: https://nordita.org/jobs/
+    topic_tags: [phd, job, eu-north, sweden, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Nordita (Nordic Institute for Theoretical Physics)
+      location: 瑞典 · 斯德哥尔摩
+      funding: 北欧雇佣制全额薪资（含全套社保医保与差旅经费）
+      include_keywords: [phd, fellow, postdoc, research, student, summer, visitor, physics, astro, position]
+      max_results: 12
+  - slug: aalto-finland-positions
+    name: 芬兰阿尔托大学 Aalto · 量子物理、计算机与 AI 开放博士/研究岗位
+    platform: Aalto Finland
+    source_type: web_list
+    url: https://www.aalto.fi/en/open-positions
+    topic_tags: [phd, job, summer_intern, eu-north, finland, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Aalto University (芬兰阿尔托大学)
+      location: 芬兰 · 赫尔辛基大区
+      funding: 芬兰带薪雇佣制博士（月薪约 €2,800–3,600）与带薪国际暑研 AScI
+      include_keywords: [doctoral, phd, research, quantum, physics, ai, machine learning, computer, intern, postdoc, summer]
+      max_results: 15
+  - slug: uio-norway-astro-vacancies
+    name: 挪威奥斯陆大学天体物理研究所 ITA · 高薪雇佣制博士与科研岗
+    platform: UiO Norway Astro
+    source_type: web_list
+    url: https://www.mn.uio.no/astro/english/about/vacancies/
+    topic_tags: [phd, job, eu-north, norway, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: University of Oslo · Institute of Theoretical Astrophysics (ITA)
+      location: 挪威 · 奥斯陆
+      funding: 全球最高水平挪威雇佣制博士（年薪约 NOK 530,000+ + 福利）
+      include_keywords: [phd, doctoral, fellow, postdoc, research, astro, solar, cosmology, position]
+      max_results: 12
+  - slug: inspire-eu-north-jobs
+    name: INSPIRE-HEP · 北欧（瑞典/丹麦/挪威/芬兰）物理与天文全奖岗位
+    platform: INSPIRE-HEP 北欧
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, eu-north, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum) AND (Sweden OR Denmark OR Norway OR Finland OR Copenhagen OR Stockholm OR Uppsala OR Lund OR Helsinki OR Oslo)
+      category_hint: phd
+      exclude_china: true
+      max_results: 20
+
+  # --- 西欧 (eu-west) ---
+  - slug: qutech-delft-careers
+    name: 荷兰代尔夫特 TU Delft QuTech · 量子计算与量子物理官方招聘/博士
+    platform: QuTech Delft NL
+    source_type: page_watch
+    url: https://qutech.nl/careers/
+    topic_tags: [phd, job, summer_intern, eu-west, netherlands, physics, cs, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 荷兰 TU Delft QuTech 量子研究所 · 全奖雇佣制博士、工程师与研究岗
+      institution: QuTech · Delft University of Technology (TU Delft)
+      location: 荷兰 · 代尔夫特
+      funding: 荷兰大学正式雇佣合同（博士起薪约 €2,800–3,500/月 + 8% 假期津贴 + 30% 免税优惠）
+  - slug: inria-france-jobs
+    name: 法国国家信息与自动化研究院 Inria · 计算机与 AI 博士/实习/工程师直招
+    platform: Inria France
+    source_type: web_list
+    url: https://jobs.inria.fr/public/classic/en/offres
+    topic_tags: [phd, summer_intern, job, eu-west, france, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Inria (法国国家计算机与人工智能研究院)
+      location: 法国 · 巴黎 / 里昂 / 格勒诺布尔 / 索菲亚
+      funding: 法国国家全额带薪博士合同 / 带薪国际科研实习与全职研发岗
+      include_keywords: [phd, intern, research, ai, machine learning, quantum, vision, llm, system, scientist, engineer]
+      max_results: 18
+  - slug: kuleuven-belgium-phd
+    name: 比利时鲁汶大学 KU Leuven · 全学科雇佣制全奖博士广场
+    platform: KU Leuven Belgium
+    source_type: web_list
+    url: https://www.kuleuven.be/personeel/jobsite/en/phd
+    topic_tags: [phd, eu-west, belgium, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: KU Leuven (比利时荷语鲁汶大学)
+      location: 比利时 · 鲁汶
+      funding: 比利时高额免税博士津贴（净月薪约 €2,500–2,800，含医保与假期）
+      include_keywords: [physics, astronomy, astrophysics, quantum, computer, ai, machine learning, deep learning, robotics, data]
+      max_results: 18
+
+  # --- 中欧 (eu-central) ---
+  - slug: ista-austria-phd-watch
+    name: 奥地利科学技术研究所 ISTA · 全英文全员全奖博士与暑研（物理/天文/CS/AI）
+    platform: ISTA Austria
+    source_type: page_watch
+    url: https://phd.pages.ista.ac.at/
+    topic_tags: [phd, summer_intern, eu-central, austria, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 奥地利 ISTA 科学技术研究所 · 全员全奖英文博士 & ISTernship 带薪暑研
+      institution: Institute of Science and Technology Austria (ISTA)
+      location: 奥地利 · 维也纳近郊
+      funding: 全员 100% 欧洲顶级全额资助（本科可直博！全英文环境 + 高薪合同 + 校内公寓）
+  - slug: aip-potsdam-jobs
+    name: 德国波茨坦天体物理研究所 AIP · 博士、观测仪器与科研岗
+    platform: AIP Potsdam DE
+    source_type: web_list
+    url: https://www.aip.de/en/career/jobs/
+    topic_tags: [phd, job, eu-central, germany, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Leibniz Institute for Astrophysics Potsdam (AIP)
+      location: 德国 · 波茨坦 / 柏林
+      funding: 德国公立科研 TV-L E13 全额带薪合同
+      include_keywords: [phd, doctoral, postdoc, research, scientist, astro, solar, telescope, software, data, student]
+      max_results: 15
+  - slug: eth-zurich-jobs-watch
+    name: 瑞士苏黎世联邦理工 ETH Zurich · 博士、研究与 AI/物理官方招聘广场
+    platform: ETH Zurich CH
+    source_type: page_watch
+    url: https://jobs.ethz.ch/site/index
+    topic_tags: [phd, job, eu-central, switzerland, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: ETH Zurich 苏黎世联邦理工 · 全校博士 (PhD)、研究员与 AI/物理官方招聘总站
+      institution: ETH Zurich (苏黎世联邦理工学院)
+      location: 瑞士 · 苏黎世
+      funding: 瑞士全球顶配博士年薪（CHF 50,000–85,000+）
+  - slug: mpg-imprs-germany-watch
+    name: 德国马普学会 IMPRS · 国际全奖博士研究生院总入口（物理/天文/CS/AI）
+    platform: Max Planck IMPRS
+    source_type: page_watch
+    url: https://www.mpg.de/en/imprs
+    topic_tags: [phd, eu-central, germany, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 德国马普学会 IMPRS 研究生院网络（含马普智能系统 MPI-IS / 天体物理 MPA / 量子 MPQ）
+      institution: Max Planck Society (马普学会)
+      location: 德国 · 慕尼黑 / 图宾根 / 海德堡 / 波恩 / 德累斯顿
+      funding: 德国 TVöD E13 全额雇佣合同 + 0 学费 + 全英文科研
+
+  # --- 南欧 (eu-south) ---
+  - slug: iac-spain-employment
+    name: 西班牙加那利天体物理研究所 IAC · 博士、观测台科研与工程招聘
+    platform: IAC Spain
+    source_type: web_list
+    url: https://www.iac.es/en/employment
+    topic_tags: [phd, job, summer_intern, eu-south, spain, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Instituto de Astrofísica de Canarias (IAC)
+      location: 西班牙 · 加那利群岛特内里费
+      funding: 西班牙全额博士合同 / 顶配大望远镜观测台驻点研究资助
+      include_keywords: [phd, predoctoral, postdoc, fellow, summer, research, astro, telescope, engineer, position]
+      max_results: 15
+  - slug: icfo-spain-jobs
+    name: 西班牙巴塞罗那光子科学研究所 ICFO · 量子物理与光学全奖硕博/暑研
+    platform: ICFO Barcelona
+    source_type: web_list
+    url: https://jobs.icfo.eu/
+    topic_tags: [phd, master, summer_intern, eu-south, spain, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: ICFO (Institute of Photonic Sciences, Barcelona)
+      location: 西班牙 · 巴塞罗那
+      funding: 全额国际奖学金（ICFOstepstone 博士 / 暑研机票与月津贴）
+      include_keywords: [phd, fellowship, student, summer, master, postdoc, quantum, photonics, research, intern]
+      max_results: 15
+  - slug: inspire-eu-south-jobs
+    name: INSPIRE-HEP · 南欧（意大利/西班牙/葡萄牙/希腊）物理与天文全奖岗
+    platform: INSPIRE-HEP 南欧
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, eu-south, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum) AND (Italy OR Spain OR Portugal OR Greece OR Trieste OR Bologna OR Rome OR Barcelona OR Madrid OR Lisbon)
+      category_hint: phd
+      exclude_china: true
+      max_results: 20
+
+  # --- 欧洲大陆四区旗舰科研与就业目录 ---
+  - slug: europe-four-regions-flagship-catalog
+    name: 欧洲四区旗舰项目与科技就业目录（哥本哈根 NBI / 法国 Mistral / 马普 AI / 巴塞罗那超算 / SISSA）
+    platform: 欧洲四区旗舰目录
+    source_type: astro_web
+    url: https://phd.pages.ista.ac.at/
+    topic_tags: [phd, master, summer_intern, job, eu-north, eu-west, eu-central, eu-south, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      location: 欧洲大陆
+      portal_name: 欧洲四区（北欧/西欧/中欧/南欧）科研与就业旗舰目录
+      default_eligibility: 面向全球物理、天文、计算机、人工智能方向国际申请者与求职者
+      programs:
+        - id: eu-north-nbi-dawn-copenhagen
+          title: 丹麦哥本哈根大学尼尔斯·玻尔研究所 (NBI) & Cosmic Dawn Center (DAWN) 全奖博士与暑研
+          url: https://nbi.ku.dk/english/
+          category: phd
+          tags: [eu-north, astronomy, physics]
+          institution: University of Copenhagen · Niels Bohr Institute (NBI / DAWN)
+          location: 丹麦 · 哥本哈根
+          funding: 丹麦高薪雇佣制博士（月税前约 DKK 34,000+ + 养老金与全额差旅）
+          deadline: 见官网（全年随项目放岗，DAWN 暑研通常冬季截止）
+          description: 百年诺奖物理学圣地，量子物理、高能粒子与 JWST 早期宇宙星系观测均处世界之巅。
+        - id: eu-north-kth-aalto-ai-careers
+          title: 北欧 AI/CS 与科技就业生态（Aalto AScI 暑研 / ELLIS AI 博士 / Spotify & Klarna 研发岗）
+          url: https://ellis.eu/phd-postdoc
+          category: job
+          tags: [eu-north, cs, ai, career]
+          institution: ELLIS 欧洲 AI 博士网络 · Aalto / KTH / Spotify / Klarna
+          location: 瑞典斯德哥尔摩 / 芬兰赫尔辛基 / 丹麦哥本哈根
+          funding: 北欧带薪科研实习与高福利全职研发合同（极佳 Work-Life Balance）
+          deadline: ELLIS 联合博士申请通常每年 11 月中旬截止；企业岗全年滚动
+          description: 北欧是欧洲 AI、量子与绿色算力核心区，全英文办公环境对国际学生与工程师极其友好。
+        - id: eu-west-france-ai-cnrs-mistral
+          title: 法国顶级 AI 与基础科研就业集群（Mistral AI 巴黎 / Kyutai / CNRS / 巴黎高师 ENS / 萨克雷）
+          url: https://mistral.ai/careers/
+          category: job
+          tags: [eu-west, astronomy, physics, cs, ai, career]
+          institution: Mistral AI · CNRS · Inria · 巴黎萨克雷大学
+          location: 法国 · 巴黎
+          funding: 欧洲一线大模型独角兽高薪与法国公立全奖博士合同
+          deadline: 全年滚动招聘
+          description: 巴黎已成欧洲大陆最强生成式 AI 中心，汇聚 Mistral AI、Meta FAIR 巴黎、Kyutai 以及 CNRS 顶级物理/天文研究所。
+        - id: eu-west-nl-asml-academictransfer
+          title: 荷兰科研与硬科技就业总入口（AcademicTransfer 全荷博士 + ASML 光刻物理/软件研发）
+          url: https://www.academictransfer.com/en/
+          category: job
+          tags: [eu-west, astronomy, physics, cs, ai, career]
+          institution: AcademicTransfer (全荷兰高校联合平台) · ASML 总部
+          location: 荷兰 · 莱顿 / 阿姆斯特丹 / 埃因霍温
+          funding: 荷兰高薪科研与半导体工程合同（外籍高技能人才享 30% 税收减免政策）
+          deadline: 全年滚动更新
+          description: 荷兰所有大学的物理、天文、AI 博士/博后均在 AcademicTransfer 统一发布；ASML 则是光学/凝聚态物理与 CS 人才高薪大户。
+        - id: eu-central-mpi-is-tum-ai-careers
+          title: 中欧德瑞 AI 与硬核科技高地（马普智能系统所 MPI-IS / 慕尼黑工大 TUM / 苏黎世 Google AI & 工业研发）
+          url: https://imprs.is.mpg.de/
+          category: phd
+          tags: [eu-central, cs, ai, career]
+          institution: Max Planck Institute for Intelligent Systems (MPI-IS) / ETH / TUM / 苏黎世科技集群
+          location: 德国慕尼黑与图宾根 / 瑞士苏黎世
+          funding: 欧洲大陆最高档科研与科技企业薪资（德国 E13 / 瑞士高薪合同）
+          deadline: IMPRS-IS 每年 11 月中旬截止；德瑞科技研发岗全年滚动
+          description: 德国图宾根「AI 谷」、慕尼黑与瑞士苏黎世构成中欧最强 AI/机器人/系统研究与就业走廊。
+        - id: eu-south-bsc-sissa-inaf-ia
+          title: 南欧超算 AI 与天体物理集群（巴塞罗那超算中心 BSC / 意大利 SISSA & INAF / 葡萄牙 IA）
+          url: https://www.bsc.es/join-us/job-opportunities
+          category: phd
+          tags: [eu-south, astronomy, physics, cs, ai, career]
+          institution: Barcelona Supercomputing Center (BSC) · SISSA Trieste · INAF · IA Portugal
+          location: 西班牙巴塞罗那 / 意大利的里雅斯特 / 葡萄牙里斯本与波尔图
+          funding: 欧盟 Marie Curie (MSCA) 与国家级全额博士/科研工程师合同
+          deadline: 全年随项目滚动放岗（SISSA 博士通常 2–3 月及 7–8 月两轮）
+          description: BSC 拥有欧洲旗舰超算 MareNostrum 5，常年招收 AI/HPC 博士与工程师；SISSA 与 INAF 是意大利理论物理与天体物理双雄。

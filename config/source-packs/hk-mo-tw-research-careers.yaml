@@ -1,0 +1,192 @@
+name: hk-mo-tw-research-careers
+title: 香港、澳门与台湾
+description: 硕博招生、科研资助和就业信息。
+domain_hint: hk-mo-tw
+sources:
+  - slug: hkpfs-official-watch
+    name: 香港政府博士研究生奖学金计划 HKPFS · 官方申请哨兵（月薪 HK$28,100+）
+    platform: HKPFS 香港政府全奖
+    source_type: page_watch
+    url: https://cerg1.ugc.edu.hk/hkpfs/index.html
+    topic_tags: [phd, hk-mo-tw, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 香港政府博士研究生奖学金计划 HKPFS（覆盖港八大物理/天文/CS/AI 全奖博士）
+      institution: 香港研究资助局 RGC (HKU / HKUST / CUHK / CityU / PolyU 等)
+      location: 中国香港
+      funding: 顶配政府全奖（年津贴约 HK$337,200 + 每年会议差旅补贴 HK$14,000 + 高校学费减免）
+      eligibility: 全球及中国大陆优秀本科/硕士毕业生（通常每年 12 月 1 日截止初申）
+  - slug: hkust-pg-scholarships
+    name: 香港科技大学 HKUST · 研究生全额奖学金与博士招生（物理/CS/AI）
+    platform: HKUST 港科大
+    source_type: page_watch
+    url: https://fytgs.hkust.edu.hk/admissions/Admission-to-Hong-Kong-Campus/submitting-an-application/scholarships-and-fees
+    topic_tags: [phd, master, hk-mo-tw, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 香港科技大学 HKUST 硕博全额奖学金（PGS 约 HK$18,760/月 + 亚洲顶尖 AI/物理）
+      institution: 香港科技大学 (HKUST)
+      location: 中国香港
+      funding: 全额研究生助学金 PGS（月约 HK$18,760+，含 RedBird 奖学金免学费）
+  - slug: cuhk-gs-scholarships
+    name: 香港中文大学 CUHK · 研究生全奖（物理 / 天体物理 / 计算机与 AI）
+    platform: CUHK 港中文
+    source_type: page_watch
+    url: https://www.gs.cuhk.edu.hk/admissions/scholarships-fees/scholarships
+    topic_tags: [phd, master, hk-mo-tw, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 香港中文大学 CUHK 博士与研究型硕士全额奖学金（含物理/天文/MMLab AI）
+      institution: 香港中文大学 (CUHK)
+      location: 中国香港
+      funding: 全额研究生奖学金（月约 HK$18,700+，叠加 HKPFS 与校级专项资助）
+  - slug: um-macau-doctoral-watch
+    name: 澳门大学 University of Macau · 全奖博士（物理/材料/AI/微电子）
+    platform: 澳门大学 UM
+    source_type: page_watch
+    url: https://grs.um.edu.mo/index.php/prospective-student/doctoral-degrees-programmes/
+    topic_tags: [phd, hk-mo-tw, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 澳门大学 UM 豪江博士奖学金与全额助研博士（澳大微电子/AI/物理）
+      institution: 澳门大学 (University of Macau)
+      location: 中国澳门
+      funding: 澳大豪江博士奖学金（月津贴 MOP 20,000 + 每年 MOP 10,000 差旅补助）或全额助研
+  - slug: asiaa-taiwan-jobs
+    name: 台湾中研院天文及天文物理研究所 ASIAA · 官方科研/暑研/博士与博后招聘
+    platform: 中研院 ASIAA
+    source_type: web_list
+    url: https://www.asiaa.sinica.edu.tw/jobopening/ad.php
+    topic_tags: [phd, summer_intern, job, hk-mo-tw, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 台湾中央研究院天文及天文物理研究所 (ASIAA)
+      location: 中国台湾 · 台北
+      funding: 全额国际薪资 / 暑研机票与生活津贴（深度参与 EHT / ALMA / Subaru 望远镜）
+      include_keywords: [postdoc, phd, student, summer, assistant, engineer, research, fellowship, position, astronomer]
+      max_results: 15
+  - slug: tigp-taiwan-phd-watch
+    name: 台湾中研院 TIGP · 国际研究生全英文全奖博士（物理 / AI / 信息 / 天文）
+    platform: 中研院 TIGP
+    source_type: page_watch
+    url: https://tigp.sinica.edu.tw/
+    topic_tags: [phd, hk-mo-tw, astronomy, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 台湾中研院 TIGP 国际研究生全奖博士（联合台大/清大/阳明交大 · 全英文资助）
+      institution: 台湾中央研究院 TIGP (Academia Sinica)
+      location: 中国台湾 · 台北 / 新竹
+      funding: 全额奖学金（月津贴约 NT$34,000–40,000 + 国际学生宿舍 + 科研经费）
+  - slug: inspire-hk-mo-tw-jobs
+    name: INSPIRE-HEP · 港澳台天文与物理博士/博士后/研究岗
+    platform: INSPIRE-HEP 港澳台
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, hk-mo-tw, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum OR "condensed matter") AND ("Hong Kong" OR HKU OR HKUST OR CUHK OR Taiwan OR Taipei OR Sinica OR Macau)
+      category_hint: phd
+      exclude_china: false
+      only_hk_mo_tw: true
+      max_results: 20
+  - slug: hk-mo-tw-flagship-catalog
+    name: 港澳台顶尖高校科研与科技就业旗舰目录（港大/港科大/港中文/城大理大/澳大/中研院/香港科学园）
+    platform: 港澳台旗舰项目与就业
+    source_type: astro_web
+    url: https://cerg1.ugc.edu.hk/hkpfs/index.html
+    topic_tags: [phd, master, summer_intern, job, hk-mo-tw, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: false
+      location: 中国香港 / 澳门 / 台湾
+      portal_name: 港澳台全学科科研与就业旗舰目录
+      default_eligibility: 面向物理、天文、计算机、人工智能相关专业高校学生与青年开发者
+      programs:
+        - id: hku-physics-astro-cs-phd
+          title: 香港大学 HKU · 物理/天体物理（空间研究实验室 LSR）与计算机/AI 全奖博士及暑研
+          url: https://www.physics.hku.hk/
+          category: phd
+          institution: 香港大学 (The University of Hong Kong)
+          location: 中国香港
+          funding: 全额奖学金 PGS（月约 HK$18,760+）或 HKU Presidential PhD 顶配全奖（年约 HK$40 万+）
+          deadline: "2026-12-01"
+          description: 港大物理系与空间研究实验室 (LSR) 在高能天体、系外行星与量子凝聚态极强，港大计算与数据科学学院在 LLM 与具身 AI 同样居亚洲顶尖。
+        - id: hkust-summer-camp-ai-phys
+          title: 香港科技大学 HKUST · 国际暑期科研实习 (IRIP) 与博士夏令营（AI / CS / 物理）
+          url: https://fytgs.hkust.edu.hk/
+          category: summer_intern
+          institution: 香港科技大学 (HKUST)
+          location: 中国香港
+          funding: 暑期科研资助与免住宿费支持，表现优异者直发全奖博士预录取
+          deadline: 见官网（通常每年春季 2–4 月开放暑研与夏令营报名）
+          description: 港科大在计算机视觉、大模型、机器人及量子凝聚态物理拥有海量顶尖导师，暑研直博转化率极高。
+        - id: cuhk-mmlab-physics-phd
+          title: 香港中文大学 CUHK · 物理天文课题组与多媒体实验室 MMLab（全球顶级 AI）博士/RA
+          url: https://www.phy.cuhk.edu.hk/
+          category: phd
+          institution: 香港中文大学 (CUHK)
+          location: 中国香港
+          funding: 全额奖学金 / 课题组带薪科研助理 RA（月薪约 HK$16,000–25,000）
+          deadline: "2026-12-01"
+          description: 港中文物理系涵盖星系宇宙学与量子材料，CS/IE 的 MMLab 与 AI 实验室则是视觉、多模态与具身智能全球重镇，常年招收 RA 与博士。
+        - id: cityu-polyu-hk-phd
+          title: 香港城市大学 CityU & 香港理工大学 PolyU · 物理/AI/CS 全奖博士与科研助理
+          url: https://www.cityu.edu.hk/sgs/
+          category: phd
+          institution: 香港城市大学 / 香港理工大学
+          location: 中国香港
+          funding: 研究生全额奖学金（月约 HK$18,500–28,000）+ 科研助理岗位全年滚动
+          deadline: 见官网（主轮 12 月 1 日，次轮至次年春季）
+          description: 城大与理大在计算机科学、大模型安全、量子物理与数据科学发表密度极高，奖学金名额充足、对本科背景包容度友好。
+        - id: hk-tech-ai-careers-hub
+          title: 香港科技园 HKSTP / 数码港 / 在港国际投行与 AI 科技企业就业招聘（IANG 签证直通）
+          url: https://hk.jobsdb.com/
+          category: job
+          institution: 香港科技园 HKSTP · 商汤/腾讯/字节/摩根/Jane Street 等在港研发中心
+          location: 中国香港
+          funding: 香港高薪全职与暑期实习（应届算法/研发/Quant 岗年薪普遍 HK$35万–100万+）
+          deadline: 全年滚动（秋招 8–11 月，春招 2–4 月）
+          description: 依托香港 IANG 非本地毕业生留港签证与高端人才通行证，涵盖在港量化交易、AI 实验室、Web3 与科技大厂研发就业。
+        - id: um-must-macau-astro-ai
+          title: 澳门大学 UM & 澳门科技大学 MUST（月球与行星科学国家重点实验室）全奖硕博与 RA
+          url: https://grs.um.edu.mo/
+          category: phd
+          institution: 澳门大学 / 澳门科技大学（行星科学国重）
+          location: 中国澳门
+          funding: 全额奖学金 / 助研月津贴 MOP 12,500–20,000
+          deadline: 见官网（每年 10 月–次年 2 月多批次申请）
+          description: 澳科大拥有全国唯一的「月球与行星科学国家重点实验室」，澳大在人工智能、机器人与微电子方向实力突出，均设高额全奖博士。
+        - id: tw-asiaa-summer-student
+          title: 台湾中研院 ASIAA · 国际大学生天文暑期研究实习 (Summer Student Program)
+          url: https://www.asiaa.sinica.edu.tw/jobopening/ad.php
+          category: summer_intern
+          institution: 台湾中央研究院天文及天文物理研究所 (ASIAA)
+          location: 中国台湾 · 台北
+          funding: 全额暑研资助（往返机票 + 免费宿舍 + 生活津贴）
+          deadline: 见官网（通常每年 2 月截止）
+          description: 亚太极具声望的天文暑期科研项目，直接参与事件视界望远镜 EHT、ALMA、Subaru HSC 与理论计算天体物理研究。
+        - id: tw-semiconductor-ai-careers
+          title: 台湾科技与 AI 研发就业平台（TSMC 台积电研发 / MediaTek 联发科 AI / 中研院资讯所）
+          url: https://www.104.com.tw/
+          category: job
+          institution: 台湾半导体、IC 设计与 AI 研究机构（104人力银行 / 中研院）
+          location: 中国台湾 · 新竹 / 台北
+          funding: 高竞争力研发薪资 + 分红（涵盖芯片物理、EDA、AI 算法与底层系统）
+          deadline: 全年滚动招聘
+          description: 全球半导体制造与芯片设计核心集群，对物理（器件/凝聚态）、计算机体系结构与端侧 AI 人才需求旺盛。

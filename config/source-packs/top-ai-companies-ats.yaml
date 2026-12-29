@@ -1,0 +1,155 @@
+name: top-ai-companies-ats
+title: AI 与科技公司招聘
+description: 通过公司公开招聘系统跟进在招岗位。
+domain_hint: ai-companies
+sources:
+  - slug: ats-anthropic
+    name: Anthropic · 官方研究与实习直招 (Greenhouse)
+    platform: Anthropic
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/anthropic
+    topic_tags: [ai, research, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: anthropic
+      institution: Anthropic
+      category_hint: job
+      funding: 顶级带薪 + 股权激励
+      include_keywords: [research, intern, fellow, scientist, ml, engineer, student, residency]
+      max_results: 25
+  - slug: ats-openai
+    name: OpenAI · 官方研究与实习直招 (Ashby)
+    platform: OpenAI
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/openai
+    topic_tags: [ai, research, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: openai
+      institution: OpenAI
+      category_hint: job
+      funding: 顶级带薪 + 股权激励
+      include_keywords: [research, intern, fellow, residency, scientist, student, ml]
+      max_results: 25
+  - slug: ats-perplexity
+    name: Perplexity AI · 官方工程与研究直招 (Ashby)
+    platform: Perplexity
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/perplexity
+    topic_tags: [ai, search, agent, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: perplexity
+      institution: Perplexity AI
+      category_hint: job
+      funding: 高薪带薪岗位
+      include_keywords: [research, intern, ml, ai, engineer, scientist, search, agent]
+      max_results: 20
+  - slug: ats-cohere
+    name: Cohere · 开源大模型与研究直招 (Ashby)
+    platform: Cohere
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/cohere
+    topic_tags: [ai, llm, research, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: cohere
+      institution: Cohere
+      category_hint: job
+      funding: 高薪带薪 + 远程/多地
+      include_keywords: [research, intern, ml, ai, engineer, scientist, scholar]
+      max_results: 20
+  - slug: ats-scaleai
+    name: Scale AI · 大模型评估、RLHF 与研究实习直招 (Greenhouse)
+    platform: Scale AI
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/scaleai
+    topic_tags: [ai, llm, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: scaleai
+      institution: Scale AI
+      category_hint: summer_intern
+      funding: 硅谷一线高薪 + 实习转正通道
+      include_keywords: [research, intern, ml, ai, engineer, university, new grad, scientist]
+      max_results: 20
+  - slug: ats-databricks
+    name: Databricks · AI 基础设施与实习直招 (Greenhouse)
+    platform: Databricks
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/databricks
+    topic_tags: [ai, data, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: databricks
+      institution: Databricks
+      category_hint: summer_intern
+      funding: 带薪实习 / 全职
+      include_keywords: [intern, university, new grad, research, ml, ai, scientist]
+      max_results: 20
+  - slug: ats-cloudflare
+    name: Cloudflare · 系统架构、边缘 AI 与校招实习直招 (Greenhouse)
+    platform: Cloudflare
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/cloudflare
+    topic_tags: [cs, engineering, ai, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: cloudflare
+      institution: Cloudflare
+      category_hint: summer_intern
+      funding: 全球多地高薪实习 / 校招全职
+      include_keywords: [intern, university, new grad, research, ai, ml, systems, rust, engineer]
+      max_results: 20
+  - slug: ats-figma
+    name: Figma · AI 产品工程、图形学与校招实习直招 (Greenhouse)
+    platform: Figma
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/figma
+    topic_tags: [cs, engineering, ai, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: figma
+      institution: Figma
+      category_hint: summer_intern
+      funding: 顶级带薪实习 / 校招全职
+      include_keywords: [intern, university, new grad, ai, ml, research, software engineer]
+      max_results: 15
+  - slug: ats-linear
+    name: Linear · 产品工程与 AI 岗位直招 (Ashby)
+    platform: Linear
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/linear
+    topic_tags: [engineering, remote, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: linear
+      institution: Linear
+      category_hint: job
+      funding: 全球远程高薪
+      include_keywords: [engineer, ai, intern, product, design, staff]
+      max_results: 15
+  - slug: ats-stripe
+    name: Stripe · 校招实习与 AI 工程直招 (Greenhouse)
+    platform: Stripe
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/stripe
+    topic_tags: [intern, engineering, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: stripe
+      institution: Stripe
+      category_hint: summer_intern
+      funding: 带薪实习 / 全职
+      include_keywords: [intern, new grad, university, ml, ai, research]
+      max_results: 20

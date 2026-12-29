@@ -1,0 +1,141 @@
+name: ai-astro-pi-labs-watch
+title: 天文实验室与导师主页
+description: 关注天文台、实验室和课题组的招募更新。
+domain_hint: astronomy-opportunities
+sources:
+  - slug: pi-flatiron-cca-watch
+    name: Simons Flatiron CCA · 计算天体物理与天文 AI 实验室哨兵
+    platform: Flatiron CCA
+    source_type: pi_watch
+    url: https://www.simonsfoundation.org/flatiron/center-for-computational-astrophysics/
+    topic_tags: [astronomy, lab, pi, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      display_title: Flatiron Institute CCA · 计算天体物理 Pre-Doc / 暑研与研究员哨兵
+      pi_name: Flatiron CCA
+      institution: Simons Foundation · Center for Computational Astrophysics (CCA)
+      location: 美国 · 纽约
+      funding: 顶配全额资助（含 Pre-Doc 津贴、住房支持与计算资源）
+  - slug: pi-leiden-astro-watch
+    name: 荷兰莱顿天文台 Leiden Observatory · 课题组招人哨兵
+    platform: Leiden Observatory
+    source_type: pi_watch
+    url: https://www.universiteitleiden.nl/en/science/astronomy/jobs
+    topic_tags: [astronomy, phd, lab, europe]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 荷兰莱顿天文台 Leiden Observatory · 全奖博士与研究岗实时变动
+      pi_name: Leiden Observatory
+      institution: Leiden University · Leiden Observatory
+      location: 荷兰 · 莱顿
+      funding: 欧洲雇佣制全奖博士（带薪合同 + 养老医保 + 国际差旅经费）
+  - slug: pi-cambridge-ioa-watch
+    name: 剑桥大学天文研究所 Cambridge IoA · 实验室空缺哨兵
+    platform: Cambridge IoA
+    source_type: pi_watch
+    url: https://www.ast.cam.ac.uk/vacancies
+    topic_tags: [astronomy, phd, lab, uk]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 剑桥大学天文研究所 IoA · 课题组空缺与全奖项目监测
+      pi_name: Cambridge IoA
+      institution: University of Cambridge · Institute of Astronomy
+      location: 英国 · 剑桥
+      funding: 带薪研究岗 / 奖学金支持
+  - slug: pi-oxford-physics-watch
+    name: 牛津大学物理与天体物理系 Oxford Physics · 岗位哨兵
+    platform: Oxford Physics
+    source_type: pi_watch
+    url: https://www.physics.ox.ac.uk/about-us/work-us
+    topic_tags: [astronomy, physics, lab, uk]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: 牛津大学物理与天体物理系 · 研究助理与课题组招聘监测
+      pi_name: Oxford Physics
+      institution: University of Oxford · Department of Physics
+      location: 英国 · 牛津
+      funding: 带薪科研岗位 / DPhil 奖学金
+  - slug: pi-epfl-lastro-watch
+    name: 瑞士洛桑联邦理工 EPFL LASTRO · 天体物理实验室哨兵
+    platform: EPFL LASTRO
+    source_type: pi_watch
+    url: https://www.epfl.ch/labs/lastro/
+    topic_tags: [astronomy, phd, lab, europe]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 瑞士 EPFL LASTRO 天体物理实验室 · 课题组招人与套磁哨兵
+      pi_name: EPFL LASTRO
+      institution: EPFL · Laboratory of Astrophysics (LASTRO)
+      location: 瑞士 · 洛桑
+      funding: 瑞士高薪全奖博士合同（年薪约 CHF 55,000+）
+  - slug: pi-caltech-astro-watch
+    name: 加州理工 Caltech Astronomy · 研究生与实验室哨兵
+    platform: Caltech Astro
+    source_type: pi_watch
+    url: https://www.astro.caltech.edu/academics/graduate-program
+    topic_tags: [astronomy, phd, lab, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 加州理工 Caltech 天文系 · 博士招生与课题组名额监测
+      pi_name: Caltech Astronomy
+      institution: California Institute of Technology (Caltech)
+      location: 美国 · 加州帕萨迪纳
+      funding: 全额奖学金 + RA/TA 丰厚津贴
+  - slug: pi-swinburne-cas-watch
+    name: 澳洲斯威本天体物理超算中心 Swinburne CAS · 课题组哨兵
+    platform: Swinburne CAS
+    source_type: pi_watch
+    url: https://www.swinburne.edu.au/research/centres-groups-clinics/centre-for-astrophysics-supercomputing/
+    topic_tags: [astronomy, lab, australia]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 澳大利亚 Swinburne CAS · 计算天体物理与脉冲星实验室招人哨兵
+      pi_name: Swinburne CAS
+      institution: Swinburne University · Centre for Astrophysics & Supercomputing
+      location: 澳大利亚 · 墨尔本
+      funding: 全额奖学金（SUPRA 免学费 + 免税生活津贴）
+  - slug: pi-puc-chile-astro-watch
+    name: 智利天主教大学 PUC Instituto de Astrofísica · 课题组哨兵
+    platform: PUC Chile Astro
+    source_type: pi_watch
+    url: https://astro.uc.cl/en/
+    topic_tags: [astronomy, phd, lab, chile]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 智利天主教大学 PUC 天体物理研究所 · 全奖博士与观测台合作动态
+      pi_name: PUC Chile Astrophysics
+      institution: Pontificia Universidad Católica de Chile (Instituto de Astrofísica)
+      location: 智利 · 圣地亚哥
+      funding: 全额奖学金 + 智利 10% 专属大望远镜观测时间
+  - slug: pi-eso-official-jobs
+    name: ESO 欧洲南方天文台 · 德国与智利科研暑研与科学家岗位（严格过滤行政岗）
+    platform: ESO Careers
+    source_type: web_list
+    url: https://www.eso.org/public/jobs/
+    topic_tags: [astronomy, summer_intern, job, europe, chile]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: European Southern Observatory (ESO)
+      location: 德国加兴 / 智利圣地亚哥
+      funding: 全额带薪实习 / 国际组织免税津贴与搬迁支持
+      include_keywords: [summer, research, astro, physics, fellow, scientist, student, phd, postdoc, telescope, instrument, elt, project]
+      exclude_keywords: [travel assistant, presenter, conditions, administrative, accountant, hr, eiroforum, portal]
+      max_results: 12

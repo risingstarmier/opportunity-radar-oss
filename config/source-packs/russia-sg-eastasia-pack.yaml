@@ -1,0 +1,161 @@
+name: russia-sg-eastasia-pack
+title: 俄罗斯、新加坡与日韩
+description: 大学和研究机构的招生与招聘。
+domain_hint: ru-jp-kr-sg
+sources:
+  - slug: nus-cs-phd-watch
+    name: 新加坡国立大学 NUS · 计算机与 AI 全奖博士招生哨兵
+    platform: NUS 新加坡国立
+    source_type: page_watch
+    url: https://www.comp.nus.edu.sg/programmes/pg/phdcs/
+    topic_tags: [phd, ru-jp-kr-sg, singapore, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 新加坡国立大学 NUS 计算机学院 PhD 全奖招生（含总统奖学金 / 研究奖学金）
+      institution: National University of Singapore (NUS · School of Computing)
+      location: 新加坡
+      funding: 全额奖学金（全免学费 + 月津贴 S$2,700–3,800，通过资格考后上调）
+  - slug: ntu-sg-scholarships-watch
+    name: 新加坡南洋理工大学 NTU · 全奖硕博（物理 / 计算机 / AI）
+    platform: NTU 南洋理工
+    source_type: page_watch
+    url: https://www.ntu.edu.sg/admissions/graduate/financialmatters/scholarships
+    topic_tags: [phd, master, ru-jp-kr-sg, singapore, physics, cs, ai]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 新加坡南洋理工 NTU 研究生全额奖学金（NPGS / RSS，涵盖物理/量子/AI/CS）
+      institution: Nanyang Technological University (NTU Singapore)
+      location: 新加坡
+      funding: 全额奖学金（免全额学费 + 月津贴 S$2,700–3,500 + 会议补助）
+  - slug: inspire-ru-sg-jp-kr-jobs
+    name: INSPIRE-HEP · 俄罗斯/新加坡/日韩物理与天文博士及科研岗
+    platform: INSPIRE-HEP 亚太俄
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, job, ru-jp-kr-sg, astronomy, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (astrophysics OR astronomy OR physics OR quantum OR "condensed matter") AND (Singapore OR Russia OR Moscow OR Japan OR Tokyo OR Korea OR Seoul)
+      category_hint: phd
+      exclude_china: true
+      max_results: 25
+  - slug: ru-sg-jp-kr-flagship-catalog
+    name: 俄罗斯 / 新加坡 / 日韩 · 全奖硕博与科技就业旗舰目录（SINGA / Skoltech / RIKEN / Sea AI Lab）
+    platform: 俄日韩新旗舰项目与就业
+    source_type: astro_web
+    url: https://www.comp.nus.edu.sg/programmes/pg/phdcs/
+    topic_tags: [phd, master, summer_intern, job, ru-jp-kr-sg, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      location: 新加坡 / 俄罗斯 / 日本 / 韩国
+      portal_name: 俄罗斯 · 新加坡 · 日韩全学科科研与就业目录
+      default_eligibility: 面向全球物理、天文、计算机与人工智能申请者及求职者
+      programs:
+        - id: sg-astar-singa-phd
+          title: Singapore A*STAR SINGA · 新加坡国际研究生全额博士奖学金（联合 NUS / NTU / SUTD / SMU）
+          url: https://www.a-star.edu.sg/Scholarships/for-graduate-studies/singapore-international-graduate-award-singa
+          category: phd
+          institution: A*STAR × NUS / NTU / SUTD (新加坡科研局)
+          location: 新加坡
+          funding: 顶配全额奖学金（全免学费 + 月津贴 S$2,700–3,200 + 一次性机票 S$1,500 + 安家费 S$1,000，无服务年限绑定！）
+          deadline: "2026-12-01"
+          description: 亚洲最具性价比的全英文全奖博士项目之一，每年 6 月 / 12 月两轮，涵盖物理、量子计算、计算科学、AI 与工程。
+        - id: sg-cqt-quantum-physics
+          title: Centre for Quantum Technologies (CQT Singapore) · 量子物理与量子信息全奖博士/实习
+          url: https://www.quantumlah.org/
+          category: phd
+          institution: CQT (NUS / NTU 联合国家级量子技术中心)
+          location: 新加坡
+          funding: 全额博士奖学金 / 国际访问学生与暑研津贴
+          deadline: 见官网（全年接收博士申请与访问研究）
+          description: 全球顶级量子计算、量子光学与冷原子物理研究中心，国际师资云集。
+        - id: sg-ai-tech-careers
+          title: 新加坡 AI 与科技巨头研发就业（Sea AI Lab / ByteDance SG / Grab / Google SG / Quant）
+          url: https://www.mycareersfuture.gov.sg/
+          category: job
+          institution: Sea AI Lab · ByteDance SG · Grab · 国际科技巨头亚太总部
+          location: 新加坡
+          funding: 亚太一线高薪 + 低税率（算法/大模型/系统研发年薪普遍 S$9万–25万+）
+          deadline: 全年滚动招聘（含 EP 签证支持与暑期科研实习）
+          description: 东南亚与亚太最强 AI 就业高地，汇聚 Sea AI Lab、字节 Seed 新加坡、阿里巴巴新加坡实验室与欧美大厂亚太研发中心。
+        - id: ru-skoltech-full-ms-phd
+          title: Skoltech 斯科尔科沃理工学院 · 全英文全额奖学金硕士与博士（物理 / 空间 / AI / CS）
+          url: https://www.skoltech.ru/en/
+          category: master
+          institution: Skolkovo Institute of Science and Technology (Skoltech)
+          location: 俄罗斯 · 莫斯科
+          funding: 全员 100% 全额奖学金（全免学费 + 丰厚月奖学金 + 免费医疗保险 + 顶尖实验平台）
+          deadline: 见官网（硕士每年 7 月前多轮滚动，博士每年 5–7 月）
+          description: 与 MIT 联合创办的俄罗斯最国际化研究型大学，100% 全英文授课，在光子物理、空间天体、机器学习与数学物理实力强劲。
+        - id: ru-opendoors-gov-scholarship
+          title: Open Doors Russian Scholarship Project · 俄罗斯政府全额奖学金硕士/博士（含 MIPT / HSE / ITMO）
+          url: https://od.globaluni.ru/en/
+          category: master
+          institution: 俄罗斯科学和高等教育部（联合 MIPT 莫斯科物理技术学院 / HSE / MSU 等）
+          location: 俄罗斯 · 莫斯科 / 圣彼得堡 / 新西伯利亚
+          funding: 俄罗斯联邦全额免学费 + 国家生活助学金（支持英文授课项目）
+          deadline: "2026-12-10"
+          description: 面向全球国际生的在线竞赛制全奖通道，涵盖物理、计算机与数据科学、人工智能，可免试直录 MIPT 等俄系硬核数理名校。
+        - id: ru-yandex-mipt-ai-careers
+          title: Yandex Research & 莫斯科物理技术学院 (MIPT) · AI 研究实习、竞赛与研发岗位
+          url: https://research.yandex.com/
+          category: job
+          institution: Yandex Research / MIPT
+          location: 俄罗斯 · 莫斯科 / 塞尔维亚贝尔格莱德（多地办公）
+          funding: 高薪研发实习与全职岗位（涵盖大模型、自动驾驶与算法优化）
+          deadline: 全年滚动招聘
+          description: 东欧与俄语区顶级 AI 研究机构，在 NeurIPS/ICLR/ICML 持续高产，提供多国远程/驻地实习与全职机会。
+        - id: jp-riken-aip-phys-astro
+          title: 日本理化学研究所 RIKEN (AIP 人工智能中心 / iTHEMS 数理物理天文中心) 实习与研究岗
+          url: https://www.riken.jp/en/careers/
+          category: summer_intern
+          institution: RIKEN (日本国立理化学研究所)
+          location: 日本 · 东京 / 和光 / 神户
+          funding: 全额带薪实习（IPA / JRA 项目提供月薪与差旅）及国际博士后/研究员岗位
+          deadline: 全年滚动开放（各实验室定期放岗）
+          description: 日本国家自然科学最高研究机构，RIKEN AIP 主攻机器学习与 AI，iTHEMS 聚焦天体物理、宇宙学与量子理论物理。
+        - id: jp-kr-ai-tech-careers
+          title: 日韩前沿 AI 研发与工程就业（Preferred Networks / Rakuten AI / Naver AI Lab / Samsung Research）
+          url: https://jrecin.jst.go.jp/seek/SeekTop?ln=1
+          category: job
+          institution: 日本 JREC-IN 科研招聘 · Preferred Networks · Naver AI Lab · 三星研究院
+          location: 日本东京 / 韩国首尔与大田
+          funding: 日韩高薪研发岗与英文岗位（支持外籍工程师/研究员工作签）
+          deadline: 全年滚动招聘
+          description: 覆盖日本官方科研求职总站 JREC-IN 以及日韩一线 AI 独角兽与大厂研究院（支持全英文研发环境）。
+  - slug: jp-jrecin-watch
+    name: 日本官方科研人才招聘总站 JREC-IN（物理 / 天文 / CS / AI）
+    platform: JREC-IN Japan
+    source_type: page_watch
+    url: https://jrecin.jst.go.jp/seek/SeekTop?ln=1
+    topic_tags: [job, phd, ru-jp-kr-sg, japan, astronomy, physics, cs, ai, career]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      display_title: JREC-IN Portal · 日本科学技术振兴机构官方科研/博后/研究员招聘总站
+      institution: JST Japan (日本科学技术振兴机构)
+      location: 日本 · 全国高校与国立研究所
+      funding: 日本公立/国立研究所科研薪资与 JSPS 资助
+  - slug: sg-nus-physics-watch
+    name: 新加坡国立大学 NUS · 物理系硕博与量子/天体科研哨兵
+    platform: NUS Physics
+    source_type: page_watch
+    url: https://www.physics.nus.edu.sg/
+    topic_tags: [phd, master, ru-jp-kr-sg, singapore, physics, astronomy]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      display_title: 新加坡国立大学 NUS 物理系（凝聚态/量子/天体物理）全奖硕博与科研动态
+      institution: National University of Singapore · Department of Physics
+      location: 新加坡
+      funding: NUS 研究生全额奖学金（免学费 + 月津贴）

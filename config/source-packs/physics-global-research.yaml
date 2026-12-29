@@ -1,0 +1,231 @@
+name: physics-global-research
+title: 物理研究与研究生资助
+description: 量子、凝聚态、高能和计算物理项目。
+domain_hint: physics-global
+sources:
+  - slug: inspire-physics-phd
+    name: INSPIRE-HEP · 全球物理全奖博士 (PhD · 高能/量子/凝聚态/理论)
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [phd, physics, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: quantum OR "condensed matter" OR "particle physics" OR "theoretical physics" OR "nuclear physics" OR "string theory"
+      rank: PHD
+      category_hint: phd
+      exclude_china: true
+      max_results: 30
+  - slug: inspire-physics-master
+    name: INSPIRE-HEP · 全球物理硕士与硕博连读项目 (Master)
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [master, physics, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: physics OR quantum OR "condensed matter" OR "particle physics"
+      rank: MASTER
+      category_hint: master
+      exclude_china: true
+      max_results: 15
+  - slug: inspire-physics-summer-fellow
+    name: INSPIRE-HEP · 全球物理暑研、访问学生与青年奖学金
+    platform: INSPIRE-HEP
+    source_type: inspire_jobs
+    url: https://inspirehep.net/api/jobs
+    topic_tags: [summer_intern, fellowship, physics, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: (physics OR quantum OR "condensed matter" OR "particle physics") AND (summer OR internship OR student OR studentship OR fellowship)
+      category_hint: summer_intern
+      exclude_china: true
+      max_results: 25
+  - slug: inspire-physics-conferences
+    name: INSPIRE-HEP · 全球物理国际会议与暑期学校
+    platform: INSPIRE-HEP
+    source_type: inspire_conf
+    url: https://inspirehep.net/api/conferences
+    topic_tags: [conference, physics, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      query: quantum OR "condensed matter" OR "particle physics" OR "theoretical physics"
+      category_hint: conference
+      exclude_china: true
+      max_results: 25
+  - slug: cern-jobs-rss
+    name: CERN 欧洲核子研究中心 · 学生、博士与研究员官方岗位 (RSS)
+    platform: CERN
+    source_type: web_list
+    url: https://careers.cern/alljobs
+    topic_tags: [summer_intern, phd, physics, europe]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: summer_intern
+      institution: CERN (欧洲核子研究中心)
+      location: 瑞士 · 日内瓦
+      funding: 见职位原文
+      include_keywords: [student, fellow, phd, summer, doctoral, research, physics, graduate, postdoc, fellowship, origin, quest]
+      exclude_keywords: [technician, electrical support, mechanical technician, driver, administrative, firefighter, cooling, crane, plumber]
+      max_results: 20
+  - slug: perimeter-training-list
+    name: 加拿大 Perimeter 理论物理研究所 · PSI 全奖硕士与博士培养项目
+    platform: Perimeter Institute
+    source_type: web_list
+    url: https://perimeterinstitute.ca/training
+    topic_tags: [master, phd, physics, canada]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: master
+      institution: Perimeter Institute for Theoretical Physics
+      location: 加拿大 · 滑铁卢
+      funding: 全额奖学金（免学费 + 生活费 + 住宿与差旅）
+      include_keywords: [psi, master, phd, summer, fellowship, program, scholar, undergrad, student, training]
+      max_results: 12
+  - slug: perimeter-careers-list
+    name: 加拿大 Perimeter 研究所 · 研究员与青年学者岗位
+    platform: Perimeter Institute
+    source_type: web_list
+    url: https://perimeterinstitute.ca/careers
+    topic_tags: [job, phd, physics, canada]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: Perimeter Institute for Theoretical Physics
+      location: 加拿大 · 滑铁卢
+      funding: 全额带薪科研合同 / Fellowship
+      include_keywords: [fellow, postdoc, phd, research, scientist, faculty, visitor, summer, student, quantum]
+      max_results: 12
+  - slug: aps-physics-careers
+    name: APS 美国物理学会 · 官方科研与学术岗位广场
+    platform: APS Careers
+    source_type: web_list
+    url: https://careers.aps.org/jobs/
+    topic_tags: [job, phd, physics, usa]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: American Physical Society (APS)
+      location: 美国 / 全球
+      funding: 带薪科研岗位 / 博士后与博士助研资助
+      include_keywords: [phd, student, fellow, postdoc, research, quantum, condensed, physics, intern, scientist]
+      max_results: 18
+  - slug: iop-physics-world-jobs
+    name: IOP Physics World Jobs · 欧洲与英国物理博士及科研岗
+    platform: Physics World
+    source_type: web_list
+    url: https://www.physicsworldjobs.com/
+    topic_tags: [phd, job, physics, europe, uk]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: phd
+      institution: Institute of Physics (IOP)
+      location: 英国 / 欧洲 / 全球
+      funding: 博士全奖 / 带薪研究岗
+      include_keywords: [phd, studentship, fellow, postdoc, research, quantum, physics, intern, scientist, condensed]
+      max_results: 18
+  - slug: global-physics-flagship-programs
+    name: 全球物理旗舰全奖硕博与暑研清单（CERN / Perimeter / ICTP / 马普 IMPRS / DESY / ETH）
+    platform: 全球物理旗舰项目
+    source_type: astro_web
+    url: https://perimeterinstitute.ca/training
+    topic_tags: [phd, master, summer_intern, physics, europe, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      mode: program_catalog
+      exclude_china: true
+      portal_name: 全球顶级物理全奖与暑研清单
+      default_eligibility: 面向物理、量子信息、凝聚态、高能物理与计算物理相关专业国际申请者
+      programs:
+        - id: cern-summer-student
+          title: CERN Summer Student Programme (Non-Member & Member States)
+          url: https://careers.cern/alljobs
+          category: summer_intern
+          institution: CERN (欧洲核子研究中心)
+          location: 瑞士 · 日内瓦
+          funding: 国际全额资助（约 CHF 93/天免税生活补贴 + 往返机票 + 医疗保险）
+          deadline: "2027-01-31"
+          eligibility: 面向全球已完成至少 3 年物理/计算/工程本科或硕士课程的在读生（含中国等非成员国通道）。
+          description: 全球知名度最高的物理暑期科研项目之一，8–13 周直接进入日内瓦 LHC 实验组或理论物理部参与前沿研究与专题讲座。
+        - id: cern-doctoral-student
+          title: CERN Doctoral Student Programme (Joint PhD Funding)
+          url: https://careers.cern/alljobs
+          category: phd
+          institution: CERN (欧洲核子研究中心)
+          location: 瑞士 · 日内瓦
+          funding: 顶配免税月津贴约 CHF 3,800+（长达 36 个月）+ 差旅与医保
+          deadline: 见官网（每年 3 月 / 7 月 / 11 月多轮评审）
+          eligibility: 面向已在大学注册的物理/工程/计算机博士生，可在 CERN 开展长达 3 年的博士论文研究。
+          description: 粒子物理、探测器仪器、计算物理与加速器科学方向极具含金量的联合博士资助通道。
+        - id: perimeter-psi-master
+          title: Perimeter Scholars International (PSI) Full-Scholarship Master's in Theoretical Physics
+          url: https://perimeterinstitute.ca/training/perimeter-scholars-international
+          disabled: true  # HTTP 404, 2026-12-29
+          category: master
+          institution: Perimeter Institute & University of Waterloo
+          location: 加拿大 · 滑铁卢
+          funding: 全员 100% 全额奖学金（免全部学费 + 免费公寓住宿 + 餐饮津贴 + 往返机票 + 医疗保险）
+          deadline: "2027-02-01"
+          eligibility: 面向全球优秀物理/数学本科毕业生，无需 GRE，录取即获全额资助，每年招收约 30 名全球顶尖理论物理学生。
+          description: 为期 10 个月的高强度理论物理硕士项目，覆盖量子引力、弦论、量子信息、凝聚态与宇宙学，毕业去向直通全球顶尖名校 PhD。
+        - id: ictp-postgrad-diploma
+          title: ICTP Trieste Postgraduate Diploma Programme (High Energy / Condensed Matter / Quantitative Life / Earth)
+          url: https://www.ictp.it/opportunity/postgraduate-diploma-programme
+          disabled: true  # HTTP 404, 2026-12-29
+          category: master
+          institution: Abdus Salam International Centre for Theoretical Physics (ICTP)
+          location: 意大利 · 的里雅斯特
+          funding: 全额奖学金（月生活津贴 + 往返机票 + 免费住宿 + 学费全免）
+          deadline: "2027-02-28"
+          eligibility: 重点面向发展中国家优秀物理与数学本科/硕士毕业生，作为冲刺欧美顶尖博士的黄金跳板。
+          description: 联合国教科文组织与国际原子能机构支持的传奇理论物理中心，提供高能物理、凝聚态与计算物理一年制全奖预博培养。
+        - id: mpg-imprs-physics-phd
+          title: Max Planck Schools & IMPRS Fully Funded PhD in Physics / Quantum / Photonics
+          url: https://www.mpg.de/en/imprs
+          category: phd
+          institution: Max Planck Society (马普学会 IMPRS 研究生院网络)
+          location: 德国 · 慕尼黑 / 德累斯顿 / 斯图加特 / 哥廷根
+          funding: 德国公立科研合同（TVöD E13 全奖年薪约 €30,000–€36,000 + 全险 + 0 学费）
+          deadline: 见官网（各 IMPRS 研究所每年 11 月–次年 2 月集中截止）
+          eligibility: 面向全球物理/材料/光学硕士毕业生，全英文科研环境无需德语，覆盖量子光学(MPQ)、固体物理(FKF)、复杂系统(PKS)等。
+          description: 德国最高水平的物理博士培养体系，采用正式劳动合同制，科研自由度与仪器平台均为世界顶配。
+        - id: desy-summer-student
+          title: DESY Summer Student Programme (Particle / Astroparticle / Photon Science)
+          url: https://summerstudents.desy.de/
+          category: summer_intern
+          institution: DESY (德国电子同步加速器研究所)
+          location: 德国 · 汉堡 / 泽滕
+          funding: 全额资助（约 €1,400/月免税津贴 + 免费宿舍 + 国际往返差旅补贴）
+          deadline: "2027-01-31"
+          eligibility: 面向全球已完成 3 年以上物理、自然科学或计算科学学习的本科/硕士生，国际生友好。
+          description: 德国顶配粒子物理、光子科学与自由电子激光大装置暑期科研项目（每年 7–9 月，共 7–8 周）。
+        - id: eth-zurich-esop-physics
+          title: ETH Zurich Excellence Scholarship & Opportunity Programme (ESOP) — MSc Physics
+          url: https://ethz.ch/students/en/studies/financial/scholarships/excellencescholarship.html
+          category: master
+          institution: ETH Zurich (苏黎世联邦理工学院)
+          location: 瑞士 · 苏黎世
+          funding: 全额奖学金（免全额学费 + 每学期 CHF 12,000 生活与学习补贴）
+          deadline: "2026-11-30"
+          eligibility: 面向全球排名前 10% 的优秀物理本科毕业生申请 ETH 英文硕士项目，同步提交研究计划即可参评。
+          description: 欧洲大陆第一理工名校物理硕士最高奖学金，涵盖量子工程、理论物理、凝聚态与高能实验。
+        - id: epfl-excellence-summer-physics
+          title: EPFL Excellence Research Internship Program (Physics / Quantum / Engineering)
+          url: https://www.epfl.ch/education/international/en/coming-to-epfl/research-internships/
+          category: summer_intern
+          institution: EPFL (瑞士洛桑联邦理工学院)
+          location: 瑞士 · 洛桑
+          funding: 带薪实习津贴（约 CHF 1,600–1,800/月）+ 部分国际差旅支持
+          deadline: "2027-01-31"
+          eligibility: 面向全球在读本科生与硕士生，可在 EPFL 量子物理、等离子体核聚变、凝聚态与计算物理实验室开展 8–12 周暑研。
+          description: 瑞士法语区顶尖理工名校官方暑研项目，直接进入教授课题组并具备极高的直博转化率。
