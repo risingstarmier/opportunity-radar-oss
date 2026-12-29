@@ -1,10 +1,10 @@
 # 机会雷达 · Opportunity Radar
 
-[English](README.en.md) · [安装指南](docs/getting-started.md) · [来源清单](docs/sources.md) · [28 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
+[English](README.en.md) · [安装指南](docs/getting-started.md) · [来源清单](docs/sources.md) · [95 秒上手视频](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
 
 找暑研时，你可能在实验室主页看到招募，在另一个网站找到资助说明，最后把截止日期记在手机上。机会雷达把这些线索放进一个可以搜索、收藏和跟进的本地看板。
 
-![简约版示例，左侧选项目，右侧核对申请条件](docs/images/desk.png)
+[![点击下载 95 秒中文上手演示](docs/images/tutorial.png)](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
 
 ## 第一次用，先找一个项目
 

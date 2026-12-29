@@ -1,10 +1,10 @@
 # Opportunity Radar
 
-[简体中文](README.md) · [Watch the 28-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4) · [Source audit](docs/sources.md)
+[简体中文](README.md) · [95-second video guide](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4) · [Source audit](docs/sources.md)
 
 Track research internships, funded degrees, fellowships and jobs on your own computer. Search across listings, check eligibility against the original announcement and keep a shortlist with application status. The interface is primarily in Chinese.
 
-![Example project list and eligibility details](docs/images/desk.png)
+[![Download the 95-second walkthrough in Mandarin](docs/images/tutorial.png)](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4)
 
 ## Run locally
 
