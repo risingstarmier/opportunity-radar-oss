@@ -80,7 +80,7 @@ export function App() {
   };
   const [toast, setToast] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile">("llm");
+  const [settingsTab, setSettingsTab] = useState<"home" | "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile">("llm");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
@@ -236,7 +236,7 @@ export function App() {
     }
   }, [wizardAutoChecked, briefingQ.isSuccess, sourcesQ.isSuccess, sourcesQ.data, briefingQ.data]);
 
-  const openSettings = (initialTab: "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile" = "llm") => {
+  const openSettings = (initialTab: "home" | "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile" = "llm") => {
     setSettingsTab(initialTab);
     setSettingsOpen(true);
   };
@@ -282,7 +282,7 @@ export function App() {
       {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
       <div hidden={!isReadonlyVisitor && (!reading || tab !== "board")}>
         <ReadingDesk onSearch={()=>setCmdkOpen(true)} voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
-          onJobs={openJobs} onClassic={() => switchView(false)} onSettings={() => openSettings("profile")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
+          onJobs={openJobs} onClassic={() => switchView(false)} onSettings={() => openSettings("home")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
           onLinks={()=>setLinks(true)} onAsk={openAssistant} externalId={reading ? externalSelectedId : null}
           clearExternal={()=>setExternalSelectedId(null)}
           externalSearch={reading ? externalBoardSearch : null}
@@ -328,7 +328,7 @@ export function App() {
             <button
               type="button"
               className="icon-btn settings-trigger"
-              onClick={() => openSettings("llm")}
+              onClick={() => openSettings("home")}
               title="偏好、模型与通知"
             >
               {healthStatus !== "healthy" && <span className="status-dot off" title="请检查数据与备份"/>}

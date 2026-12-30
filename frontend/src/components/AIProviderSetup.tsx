@@ -187,8 +187,8 @@ export function AIProviderSetup({ llm, compact = false, submitLabel = "保存 AI
   return (
     <div className="ai-setup-stack">
       <p className="muted" style={{overflowWrap: "anywhere"}}>
-        模型请求会发送到 {baseUrl || "所选服务"}，可能包含机会正文、筛选条件和提问，费用由服务商收取。
-        私人备注和历史对话由「我的偏好」中的授权开关控制。密钥保存在本机数据库及备份中。
+        模型会收到提问、相关公告和筛选条件，服务商可能收费。
+        备注与历史对话按授权发送，密钥随本机数据备份。<br/>请求地址：{baseUrl || "所选服务"}
       </p>
       {/* Step 1: Pick Provider (China vs Global/Local) */}
       <div className="field-block">
@@ -210,7 +210,7 @@ export function AIProviderSetup({ llm, compact = false, submitLabel = "保存 AI
               className={`subtab-btn ${groupTab === "global" ? "active" : ""}`}
               onClick={() => setGroupTab("global")}
             >
-              海外平台 & 本地 Ollama
+              海外与本地
             </button>
           </div>
         </div>

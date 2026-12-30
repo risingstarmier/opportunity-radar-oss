@@ -2,6 +2,19 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 1.7.1 · 2026-12-31
+
+桌面端在左侧切换设置，手机端从分类列表进入。常用偏好、模型服务与数据维护各归一组。
+
+- 「日常使用」集中管理偏好与同步、简报与通知、手机访问。
+- 「智能服务」提供 AI 模型和语音设置。「系统」包含应用集成、数据与备份。
+- 切换设置分类时保留当前窗口中的输入。关闭窗口前，请在对应页面保存。支持键盘导航、Esc 关闭和深色模式。
+- [中文主页](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.1/README.md)和 [English README](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.1/README.en.md) 增加了场景示例、订阅流程、部署与隐私说明。
+
+[观看 27 秒竖屏演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装与升级](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.1/docs/getting-started.md)
+
+**English** — Version 1.7.1 reorganizes desktop and mobile settings, adds keyboard navigation and updates the bilingual setup and workflow guides. Back up your local database before upgrading. The MP4 shows the Chinese interface with sample data.
+
 ## 1.7.0 · 2026-12-31
 
 科研与就业可以分开浏览，收藏和申请进度在两边共享。

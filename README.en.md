@@ -1,74 +1,142 @@
-<p align="center">
-  <img src="frontend/public/icon-192.png" width="76" alt="">
-</p>
+<p align="center"><img src="frontend/public/icon-192.png" width="76" alt="Opportunity Radar icon"></p>
 
-<h1 align="center">Opportunity Radar</h1>
+# Opportunity Radar · 机会雷达
 
-<p align="center">A local dashboard for research internships, scholarships, graduate programs and jobs.</p>
+**Opportunity Radar (OR) is an open-source, local-first research opportunity finder, job alert reader and application tracker.** Follow public university notices, lab websites, company career pages and RSS feeds from your own computer. Compare funded PhD positions, scholarships, summer research internships and industry jobs, then track applications and export deadlines to your calendar.
 
-<p align="center">
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.7.0" src="docs/images/badges/release.svg"></a>
-  <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
-  <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
-  <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
-</p>
+[简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
 
-<p align="center">
-  <a href="README.md">简体中文</a> ·
-  <a href="docs/getting-started.md">Setup</a> ·
-  <a href="docs/GUIDE.md">User guide</a> ·
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.5.0/opportunity-radar.mp4">95-second demo</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+[![Release 1.7.1](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.7.1) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
-**Opportunity Radar** brings university announcements, lab websites and job boards into one searchable list. Compare eligibility, funding and deadlines, then track each application. The interface is primarily in Chinese. Core features work without an AI key.
+The interface and most linked guides are in Simplified Chinese. This page includes the exact Chinese labels for the main controls. Browsing, filtering and saving opportunities work without a model API key or an OR account.
 
-![The reading desk shows a research internship in Okinawa alongside a list of opportunities](docs/images/discovery.png)
+![Research dashboard with subject filters, funding details and academic opportunities](docs/images/research171.jpg)
 
-## Quick start
+## Which board should I use?
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.7.0.zip) and extract the archive.
-2. From the project folder, double-click `scripts\start-windows.bat` on Windows. On macOS, Linux or WSL, run `bash scripts/start-mac-linux.sh` in a terminal.
-3. The first launch downloads dependencies. Keep the terminal open and visit [the local dashboard](http://127.0.0.1:8010/). Press Ctrl+C to stop.
+| Goal | Where to look | Check before applying |
+| --- | --- | --- |
+| Summer research, exchange programs and academic internships | Research (科研版) → 暑研 / 实习 | Eligible year of study, dates, travel and housing support |
+| Funded master's or PhD positions, fellowships and scholarships | Filter academic opportunities by degree, location and funding | Tuition, stipend, international eligibility and separate scholarship deadlines |
+| Postdoctoral and research assistant jobs | Follow university departments, institutes and individual lab pages | Contract duration, research fit, references and submission details |
+| AI internships, graduate recruitment or remote jobs | Jobs (就业版) → 实习 or 招聘 | Currency, salary period, work authorization and on-site requirements |
+| Open-source programs, startup accelerators and conference grants | Subscribe to the program's public page and search by name | Application windows, travel eligibility and limits on reimbursement |
 
-Skip model setup if you prefer. Start with one region and one topic, then review the websites before adding them. [Deployment and updates, in Chinese](docs/getting-started.md)
+For example, you can follow astronomy labs abroad while looking for machine learning internships in Shanghai. Each board keeps separate recommendation preferences and source selection drafts. Both use the same installed sources and application history. Switch boards without copying notes or maintaining a second spreadsheet.
 
-## From discovery to submission
+![Jobs dashboard with company, location, compensation, job category and application filters](docs/images/jobs171.jpg)
 
-| Task | Where to start |
+## Install on Windows, macOS, Linux or WSL
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). Reopen the terminal. The first run needs an internet connection to install dependencies and build the web app.
+2. [Download the v1.7.1 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
+3. Start the service using the instructions below. Open [the local dashboard](http://127.0.0.1:8010/) once the server is ready.
+
+| Platform | Start the app |
 | --- | --- |
-| Follow a website | Under **来源** (Sources), select a pack or paste a feed, a job listing page or a lab URL. Save login-only sites under **快捷链接** (Shortcuts). |
-| Verify a listing | Search **发现** (Discover) by project, institution or location. Select **查看官网** to confirm funding, deadlines and eligibility. |
-| Track applications | Bookmark a project. In **申请** (Applications), choose **准备中** (Preparing) or **已投递** (Submitted). Switch to **完整版** for advanced filters, the star chart and calendar export. |
-| Schedule a digest | Open **设置 → 推送与定时**. The computer must be awake and the service running at the scheduled time. |
+| Windows | Double-click `scripts\start-windows.bat` or run `.\scripts\start-windows.bat` in PowerShell |
+| macOS or Linux | Run `bash scripts/start-mac-linux.sh` in the project directory |
+| WSL 2 | Install dependencies inside Linux, run the same Bash command and open the dashboard in your Windows browser |
 
-| Regions and topics | Source packs |
-| :---: | :---: |
-| [![Regions and topics](docs/images/regions17.jpg)](docs/images/regions17.jpg) | [![Source packs](docs/images/packs17.jpg)](docs/images/packs17.jpg) |
+For a Git checkout, run the following commands, then use the launcher for your platform.
 
-| Filters and calendar export | Opportunities by source |
-| :---: | :---: |
-| [![Filters and calendar export](docs/images/board.png)](docs/images/board.png) | [![Opportunities by source](docs/images/stars.png)](docs/images/stars.png) |
+```sh
+git clone https://github.com/risingstarmier/opportunity-radar-oss.git
+cd opportunity-radar-oss
+```
 
-Research and Jobs share saved opportunities and applications. Each board keeps its own recommendations and source selection. Research starts with astronomy and AI. Jobs starts with careers, internships and AI.
+Leave the terminal open for scheduled tasks. Closing the browser leaves the server running. Press Ctrl+C in the terminal to stop it. If port 8010 is in use, set `RADAR_PORT` to another available port before launching. Check [service health](http://127.0.0.1:8010/api/v1/health) if the default page does not open.
 
-Open **来源 → 初始组合** to choose cities or regions, adjust topics per region and review individual sites. Choose from 154 configurations in 15 packs or build a custom group. Select **只保留未添加的网站** to keep manual edits. Some configurations use the same URL. See the [source audit](docs/sources.md).
+**Updating an installation?** Back up your data first. A new folder starts with a separate database by default. Follow the [upgrade guide](docs/getting-started.md#更新并保留数据) and avoid running two instances against the same database.
 
-### Mobile access
+## Build a personal watchlist
 
-Open **手机** on your computer to set up access on a trusted network or export an offline HTML file. Guests have read-only access by default. Set a PIN and pair your phone to edit application status. Offline copies reflect the time of export.
+1. Open **来源 → 初始组合** (Sources → Starter selection). Choose cities, broader regions, nationwide or remote sources, Hong Kong, Macao, Taiwan or international regions. Selecting a specific mainland city removes the blanket mainland selection.
+2. Pick topics independently for each region. For example, choose AI in Beijing, physics in Wuhan and astronomy in the UK and Ireland. Use **编辑名单** to edit a list or add a topic.
+3. Review individual websites. A source selected through multiple groups is counted once. Choose **只保留未添加的网站** to add new sites while preserving manual settings. Reapplying bundled settings can overwrite edits and enable a paused source.
+4. Select **添加并同步** (Add and sync). Check **我的来源** for the last sync and individual errors. If there are no results, check the original site and your filters before changing the source.
+5. Use **新建组合** to save a custom group. Temporary selections are stored in the current browser.
 
-| Project details | Application status | Offline reader |
-| :---: | :---: | :---: |
-| ![Project details](docs/images/detail.png) | ![Application status](docs/images/applications.png) | ![Offline reader](docs/images/offline.png) |
+| Choose locations and topics | Browse curated source packs |
+| --- | --- |
+| [![Combining Beijing, Shanghai, Guangzhou and Shenzhen](docs/images/regions17.jpg)](docs/images/regions17.jpg) | [![Source packs for labs, employers and universities](docs/images/packs17.jpg)](docs/images/packs17.jpg) |
 
-Screenshots use sample records. The star chart uses an expanded simulation. Mobile views were captured in a narrow browser viewport.
+### Supported sources and coverage
 
-## Data and privacy
+The bundled library includes **15 packs with 154 configurations across 129 distinct landing URLs**. Multiple configurations can query the same site. An institution's listed region may differ from a particular job's location.
 
-This single-user app listens on the local computer by default. Do not expose it directly to the internet. Databases and backups may contain credentials. Optional model, voice and notification providers may receive content.
+| Source | How to add it |
+| --- | --- |
+| Department notices, public job listings, RSS and Atom feeds | Paste the URL under **添加来源**, select **识别网址** and review the preview |
+| A professor's homepage or a program page | Where available, choose **单页更新** to monitor changes |
+| Greenhouse, Lever and Ashby recruiting boards | Check existing packs or try the public careers URL |
+| A login-only page or social media post | Use **快捷链接** to save a shortcut or add an individual announcement manually. Respect platform access rules |
+| Your own configuration file | Import source settings and review the URLs before syncing. A full database backup is a separate operation |
 
-[Privacy](docs/privacy.md) · [Security reports](SECURITY.md) · [Backup and restore](docs/GUIDE.md#备份与恢复)
+In the most recent [source audit](docs/sources.md), 121 URLs returned HTTP 200, five restricted access and three had connection or gateway errors. A successful response does not guarantee that a collector can read the page or that a position is still open. See the [source definitions](config/source-packs/) to inspect individual collectors.
+
+## Search, shortlist and track applications
+
+- **Search.** Press Ctrl+K or ⌘K to search across loaded opportunities and actions. Try an institution, a city or a research area. Use the board search to refine the current view.
+- **Compare.** Choose **简约版** for a reading layout or **完整版** for cards, platform filters, funding views and maps. Browse recommendations in batches. Ranking reflects your preferences and cannot predict an admission or hiring decision.
+- **Verify.** Open a detail panel, review the requirements and follow **查看官网** to the original announcement. Rolling positions can close early. Confirm deadlines, eligibility, funding and pay with the institution.
+- **Track.** Bookmark an opportunity. In **我的申请** (My applications), move it from **已收藏** (Saved) to **准备中** (Preparing) or **已投递** (Submitted). Write down your next action. Submit the application through the original provider.
+- **Plan.** Use **导出日历** to download an ICS file. Entries without a definite deadline are skipped. A downloaded file does not update when a website changes.
+
+| Reading layout | Source constellation |
+| --- | --- |
+| ![Read a listing next to its eligibility and funding information](docs/images/discovery.png) | ![Explore the distribution of opportunities across sources](docs/images/stars.png) |
+
+## Settings, daily digests and mobile access
+
+Open **设置**. Use the sidebar on a computer or the grouped list on a phone. Save changes within each section. The dark mode switch is at the bottom of the menu.
+
+![Settings on desktop with preferences, notifications, mobile access, AI services and backup tools](docs/images/desktop171.jpg)
+
+| Control | What it does |
+| --- | --- |
+| 偏好与同步 | Set your career stage, interests, region, lower-priority keywords and refresh interval |
+| 简报与通知 | Choose email, WeCom, DingTalk, Feishu or another delivery channel. Verify the recipient before sending a test. Enable scheduling to get a daily digest. The default time is 08:00 on the host computer |
+| 手机访问 | Pair a phone on a trusted network, configure access or export an offline snapshot |
+| AI 模型 | Optionally connect DeepSeek, a compatible API or local Ollama. Test the connection before summarizing listings or asking questions |
+| 语音 | Configure dictation and spoken answers. Browser speech services may use the network |
+| 应用集成 | Copy RSS feeds, calendar subscriptions or Model Context Protocol (MCP) configuration for other applications |
+| 数据与备份 | Review service status and create a backup before an upgrade, migration or bulk cleanup |
+
+| Details | Application progress | Offline view |
+| --- | --- | --- |
+| ![Opportunity detail on a narrow screen](docs/images/detail.png) | ![Application status on mobile](docs/images/applications.png) | ![Offline mobile snapshot](docs/images/offline.png) |
+
+Screenshots and the video use example data. Mobile views were captured in a narrow browser. The constellation includes simulated entries. Listings and compensation shown in examples are illustrative.
+
+## Privacy and troubleshooting
+
+**Can I work offline?** You can read saved data locally. Initial installation, fetching websites, remote AI and message delivery need a connection. Scheduled jobs require an awake computer and a running service.
+
+**Where does the data live?** The default SQLite database is `data/opportunity_radar.db`. Backups may contain preferences, notes, applications and provider keys. Keep databases, pairing codes and exports private.
+
+**What leaves my computer?** Syncing contacts selected websites. A remote model may receive questions, relevant listings and filters. Review permissions for notes and chat history. Third-party AI, speech and notification providers may charge fees.
+
+**Can I use my phone away from home?** The service listens locally by default. Pair on a trusted network or take an offline snapshot. Read-only visitors can still see listings and application status. Avoid exposing the service directly to the public internet.
+
+**Why is my board empty?** Clear search terms and filters, check that sources are enabled and inspect their last sync. A site may change its structure or restrict automated requests. Save a manual shortcut until the collector is working again. See [troubleshooting](docs/troubleshooting.md).
+
+## Architecture and self-hosting
+
+Python 3.11+, FastAPI, SQLAlchemy and SQLite handle ingestion, storage, queries and scheduling. React 19, TypeScript, Vite and TanStack Query power the interface. The CLI, REST API and MCP integration share the Python business logic. Native launchers and [Docker Compose](docs/getting-started.md#docker-compose) are available. The native launcher is the simplest way to configure sources on a personal computer.
+
+```mermaid
+flowchart LR
+  A[Public sites and feeds] --> B[Collect and deduplicate]
+  B --> C[(Local SQLite)]
+  C --> D[Research and job boards]
+  D --> E[Bookmarks and applications]
+  C --> F[Daily digest and calendar]
+  C -. Optional .-> G[Model provider]
+  G -. Summaries .-> C
+```
+
+[Data and privacy](docs/privacy.md) · [Private security reports](SECURITY.md) · [Backup and restore](docs/GUIDE.md#备份与恢复)
 
 ## Development and feedback
 
