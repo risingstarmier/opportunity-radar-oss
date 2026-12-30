@@ -6,8 +6,8 @@ export type DeadlineTone = "urgent" | "soon" | "later" | "rolling" | "unknown" |
 export type RegionGroup = "cn" | "na" | "eu" | "uk" | "apac" | "latam" | "mea" | "other";
 
 export const CAT_META: Record<string, { label: string; cls: string }> = {
-  phd: { label: "全奖博士", cls: "opp-cat phd" },
-  master: { label: "全奖硕士", cls: "opp-cat master" },
+  phd: { label: "博士", cls: "opp-cat phd" },
+  master: { label: "硕士", cls: "opp-cat master" },
   summer_intern: { label: "暑研 / 实习", cls: "opp-cat summer" },
   job: { label: "科研岗位", cls: "opp-cat job" },
   conference: { label: "国际会议", cls: "opp-cat conf" },
@@ -40,7 +40,7 @@ export const FUNDING_META: Record<
   FundingKey,
   { label: string; short: string; cls: string; color: string }
 > = {
-  full: { label: "全奖 / 奖学金", short: "全奖", cls: "funding-full", color: "#0f766e" },
+  full: { label: "奖学金与学费资助", short: "奖学金", cls: "funding-full", color: "#0f766e" },
   salary: { label: "带薪 / 津贴", short: "带薪", cls: "funding-salary", color: "#0369a1" },
   travel: { label: "差旅 / 住宿支持", short: "差旅", cls: "funding-travel", color: "#b45309" },
   self_funded: { label: "自费 / 无资助", short: "自费", cls: "funding-self", color: "#b91c1c" },
@@ -146,11 +146,13 @@ export function regionGroup(key: string): RegionGroup {
 }
 
 export function fundingKey(funding: string | undefined, tierHint?: string): FundingKey {
+  if (/无资助|自费|unfunded|unpaid/i.test(funding || "")) return "self_funded";
+  if (/未明确|待确认|待核实|以官网为准|不保证|未说明|未披露|无奖学金|not guaranteed/i.test(funding || "")) return "unknown";
   if (tierHint && ["full", "salary", "travel", "self_funded", "unknown"].includes(tierHint)) {
     if (tierHint !== "unknown") return tierHint as FundingKey;
   }
   const text = String(funding || "").toLowerCase();
-  if (/全奖|全额|奖学金|fellowship|tuition|免学费|学费全免/.test(text)) return "full";
+  if (/全奖|全额|奖学金|奖助学金|fellowship|tuition waiver|免学费|学费全免/.test(text)) return "full";
   if (/带薪|薪资|工资|salary|stipend|月薪|年薪|津贴|补助|生活津贴/.test(text)) return "salary";
   if (/差旅|住宿|travel|机票|visa support/.test(text)) return "travel";
   if (/自费|无资助|unfunded|unpaid/.test(text)) return "self_funded";

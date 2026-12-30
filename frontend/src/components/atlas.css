@@ -1,0 +1,54 @@
+.atlas .atlas-tabs, .atlas .atlas-picked {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px;
+  margin:14px 0; font-size:13px;
+}
+.atlas .atlas-tabs {background:var(--bg); border:1px solid var(--border); padding:4px; border-radius:15px; width:fit-content; max-width:100%}
+.atlas-tabs button,.atlas-picked button {
+  border:0; font:inherit; font-weight:550; cursor:pointer; background:transparent;
+  color:var(--text); padding:8px 15px; border-radius:11px;
+  transition:background .16s,color .16s;
+}
+.atlas-tabs button[aria-pressed=true] {background:var(--card,#fff);color:var(--accent-text);box-shadow:0 1px 5px #00172e20}
+.atlas-picked button {background:var(--accent-soft); color:var(--accent-text);padding:6px 10px}
+.atlas-picked strong {margin-right:8px}
+.atlas-picked .source-link {background:none;color:var(--muted)}
+.app-shell .atlas .region-bundle-grid {display:grid; grid-template-columns:repeat(5,minmax(0,1fr))!important; gap:8px}
+.app-shell .atlas .region-bundle-tile.bw-tile {
+  display:flex; align-items:stretch; padding:0; height:auto; min-height:0; min-width:0;
+  border:1px solid var(--border); border-radius:14px; background:transparent; color:var(--text);
+  transition:background .16s,border-color .16s;
+}
+.app-shell .atlas .bw-tile.active {border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text)}
+.atlas .bw-tile .rbt-main {align-items:stretch; justify-content:center; padding:13px}
+.atlas .bw-tile .rbt-top {display:flex;justify-content:space-between;align-items:center;gap:3px}
+.atlas .bw-tile .rbt-title {display:block; font-size:14px; font-weight:650;white-space:normal;line-height:1.45}
+.atlas-total {display:inline-flex; gap:4px;align-items:center; font-size:12px;opacity:.8}
+.atlas .rbt-main small,.atlas .atlas-host {display:block;color:var(--muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.atlas .bw-tile .rbt-act {width:36px;height:36px}
+@media(hover:hover) {
+ .app-shell .atlas .bw-tile:hover {border-color:var(--accent)}
+ .atlas-tabs button:hover,.atlas-picked button:hover {color:var(--accent)}
+}
+@media(max-width:900px) {
+ .app-shell .atlas .region-bundle-grid {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:600px) {
+ .app-shell .atlas .region-bundle-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .atlas .atlas-tabs {width:100%;gap:1px}
+ .atlas-tabs button {flex:auto;padding:10px 4px;font-size:12px}
+ .atlas .bw-tile .rbt-main {padding:12px 10px}
+ .atlas-picked button {padding:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .atlas *, .atlas *::before,.atlas *::after {animation:none!important;transition:none!important}
+}
+.atlas .bw-topic-chip,.atlas .composer-preset-chip {font-size:13px;min-height:32px;padding:6px 11px}
+.atlas .bw-selected-panel .bw-sel-block {padding:12px}
+.atlas .bw-sel-title {font-size:14px}
+.atlas .atlas-tabs button[aria-pressed=true] {background:var(--surface);color:var(--accent-text)}
+.china-province-label {font-size:11px}
+@media(max-width:600px){
+ .atlas .bw-topic-chip,.atlas .composer-preset-chip,.atlas .source-link {min-height:38px}
+ .atlas .site-line {flex-wrap:wrap}
+ .atlas .site-line input[type=search] {flex-basis:100%}
+}

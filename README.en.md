@@ -7,7 +7,7 @@
 <p align="center">A local dashboard for research internships, scholarships, graduate programs and jobs.</p>
 
 <p align="center">
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.6.0" src="docs/images/badges/release.svg"></a>
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.7.0" src="docs/images/badges/release.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
   <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
@@ -27,7 +27,7 @@
 
 ## Quick start
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.6.0.zip) and extract the archive.
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). [Download the stable release](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.7.0.zip) and extract the archive.
 2. From the project folder, double-click `scripts\start-windows.bat` on Windows. On macOS, Linux or WSL, run `bash scripts/start-mac-linux.sh` in a terminal.
 3. The first launch downloads dependencies. Keep the terminal open and visit [the local dashboard](http://127.0.0.1:8010/). Press Ctrl+C to stop.
 
@@ -44,13 +44,15 @@ Skip model setup if you prefer. Start with one region and one topic, then review
 
 | Regions and topics | Source packs |
 | :---: | :---: |
-| [![Regions and topics](docs/images/regions.png)](docs/images/regions.png) | [![Source packs](docs/images/packs.png)](docs/images/packs.png) |
+| [![Regions and topics](docs/images/regions17.jpg)](docs/images/regions17.jpg) | [![Source packs](docs/images/packs17.jpg)](docs/images/packs17.jpg) |
 
 | Filters and calendar export | Opportunities by source |
 | :---: | :---: |
 | [![Filters and calendar export](docs/images/board.png)](docs/images/board.png) | [![Opportunities by source](docs/images/stars.png)](docs/images/stars.png) |
 
-The 14 bundled packs cover astronomy, physics, computing, AI and employment. Some of the 132 configurations share endpoints or use curated directories. See the [source audit](docs/sources.md) for details.
+Research and Jobs share saved opportunities and applications. Each board keeps its own recommendations and source selection. Research starts with astronomy and AI. Jobs starts with careers, internships and AI.
+
+Open **来源 → 初始组合** to choose cities or regions, adjust topics per region and review individual sites. Choose from 154 configurations in 15 packs or build a custom group. Select **只保留未添加的网站** to keep manual edits. Some configurations use the same URL. See the [source audit](docs/sources.md).
 
 ### Mobile access
 

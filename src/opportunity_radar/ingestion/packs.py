@@ -21,6 +21,7 @@ BUILTIN_PACK_NAMES = frozenset(
         "astronomy-apac-mena-south",
         "ai-astro-pi-labs-watch",
         "physics-global-research",
+        "cn-academic-careers",
         "china-astro-physics-research",
         "ai-tech-opportunities",
         "top-ai-companies-ats",
@@ -243,7 +244,7 @@ STARTER_BUNDLES: list[dict[str, Any]] = [
         "id": "china-ai-careers",
         "emoji": "⚡",
         "title": "国内 AI / 互联网实习、校招与就业大礼包",
-        "subtitle": "开源之夏 OSPP + 智源/DeepSeek/字节Seed/阿里通义/上海AI实验室/华为/腾讯/Kimi/智谱 + V2EX/高校人才网",
+        "subtitle": "开源之夏 OSPP + 智源/DeepSeek/字节Seed/阿里通义/上海AI实验室/Kimi/智谱/MiniMax/宇树 + V2EX/奇绩创坛 + 中科院/清华/北大科研目录",
         "badge": "国内就业 · 轻快开箱",
         "audience": "适合专注国内 AI 算法/研发实习、秋招春招、科研院所与 Boss直聘/牛客/实习僧协同求职的同学",
         "region_mode": "china_only",
@@ -266,7 +267,7 @@ def _classify_source_regions_and_tracks(entry: dict[str, Any], pack_name: str) -
         if rid in tags:
             regions.add(rid)
 
-    if pack_name in {"china-astro-physics-research", "china-ai-tech-careers"}:
+    if pack_name in {"china-astro-physics-research", "china-ai-tech-careers", "cn-academic-careers"}:
         regions.add("cn-mainland")
     elif pack_name == "hk-mo-tw-research-careers":
         regions.add("hk-mo-tw")
@@ -307,7 +308,7 @@ def _classify_source_regions_and_tracks(entry: dict[str, Any], pack_name: str) -
     tracks: set[str] = set()
     if tags & {"astronomy", "eso", "astro"} or pack_name in {"astronomy-opportunities", "astronomy-apac-mena-south", "ai-astro-pi-labs-watch"}:
         tracks.add("astronomy")
-    if tags & {"physics", "science"} or pack_name == "physics-global-research":
+    if tags & {"physics"} or ("science" in tags and pack_name != "tech-science-social-media") or pack_name == "physics-global-research":
         tracks.add("physics")
     if tags & {"cs", "opensource", "engineering", "hackathon", "competition"} or pack_name in {"ai-tech-opportunities", "top-ai-companies-ats"}:
         tracks.add("cs")
@@ -324,6 +325,19 @@ def _classify_source_regions_and_tracks(entry: dict[str, Any], pack_name: str) -
         tracks.add("astronomy" if "astro" in pack_name else "ai")
 
     return regions, tracks
+
+
+def source_tracks_for(src: Any, pack_name: str | None = None) -> list[str]:
+    """Expose deterministic track ids (astronomy/physics/cs/ai/career) for a DB Source."""
+    entry = {
+        "slug": str(getattr(src, "slug", "") or ""),
+        "name": str(getattr(src, "name", "") or ""),
+        "topic_tags": list(getattr(src, "topic_tags", None) or []),
+        "config": dict(getattr(src, "config", None) or {}),
+    }
+    effective_pack = str(pack_name if pack_name is not None else (getattr(src, "pack_name", "") or ""))
+    _regions, tracks = _classify_source_regions_and_tracks(entry, effective_pack)
+    return [str(t["id"]) for t in TRACK_DEFS if str(t["id"]) in tracks]
 
 
 def _collect_all_builtin_entries(packs_dir: Path | None = None) -> list[tuple[str, dict[str, Any], set[str], set[str]]]:

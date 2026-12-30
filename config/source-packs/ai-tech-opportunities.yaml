@@ -274,3 +274,49 @@ sources:
           funding: 行业顶配实习薪资 + 全球顶尖 GPU 集群科研资源
           deadline: 全年滚动招收（暑期档建议 10 月–1 月尽早投递）
           description: 覆盖具身智能、生成式视频/3D、深度学习编译器与科学计算加速，科研落地转化极强。
+  - slug: global-we-work-remotely-ai-rss
+    name: We Work Remotely · 海外 AI / ML / 数据远程岗位精选 (RSS)
+    platform: We Work Remotely
+    source_type: rss
+    url: https://weworkremotely.com/remote-jobs.rss
+    topic_tags: [job, ai, ml, remote, global]
+    reliability_tier: tier2_curated
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      location: 海外 · 远程
+      funding: 海外远程薪资（详见原文）
+      title_keywords: [machine learning, ai/ml, " ai ", llm, agent, data scientist, deep learning, artificial intelligence, ml engineer, ml platform]
+      exclude_keywords: [mainframe, assembler, sales, marketing, support, recruiter, designer, product manager, customer success]
+      max_results: 12
+  - slug: kaggle-competitions-watch
+    name: Kaggle · 全球 AI 与数据科学竞赛
+    platform: Kaggle
+    source_type: page_watch
+    url: https://www.kaggle.com/competitions
+    topic_tags: [competition, ai, data, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: competition
+      display_title: Kaggle · 全球 AI 与数据科学竞赛（奖金 / 社区排行 / 组队）
+      institution: Kaggle (Google)
+      location: 全球 · 线上
+      funding: 奖金与社区声望（详见各赛题）
+      eligibility: 全球开发者与高校学生均可参赛
+  - slug: yc-apply-venture-watch
+    name: Y Combinator · 创业加速器与 Startup School 申请
+    platform: Y Combinator
+    source_type: page_watch
+    url: https://www.ycombinator.com/apply
+    topic_tags: [venture, startup, ai, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      employment_kind: venture
+      display_title: Y Combinator · Startup School 与创业加速器申请（全球早期创业团队）
+      institution: Y Combinator
+      location: 美国 · 旧金山 / 全球远程
+      funding: 种子投资与创业辅导（详见官网）
+      eligibility: 面向全球早期创业团队与创始人，AI / 软件 / 硬科技方向均可申请

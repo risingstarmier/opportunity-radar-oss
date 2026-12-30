@@ -21,6 +21,7 @@ class SyncInProgressError(RuntimeError):
 
 from ..collectors.base import build_collector
 from ..collectors.web_generic import is_junk_opportunity_entry
+from ..employment import infer_employment_kind
 from ..models import Opportunity, Source, SyncRun
 from ..normalization import (
     RawOpportunity,
@@ -402,6 +403,15 @@ def _sync_source(
                 "category": category,
                 "subfield": sf_key,
                 "subfield_label": sf_label,
+                "employment_meta": {
+                    "kind": infer_employment_kind(
+                        category=category,
+                        title=item.title or "",
+                        summary=item.summary or "",
+                        tags=list(item.tags or source.topic_tags or []),
+                        config_kind=str((source.config or {}).get("employment_kind") or ""),
+                    )
+                },
                 "platform": platform_label,
                 "institution": (item.institution or "")[:500],
                 "location": (item.location or "待确认")[:256],
@@ -439,6 +449,8 @@ def _sync_source(
                 keep_ai = bool(existing.zh_title and existing.enriched_hash == ch)
                 for key, value in fields.items():
                     if key == "active" and is_hidden:
+                        continue
+                    if key == "employment_meta" and (existing.employment_meta or keep_ai):
                         continue
                     if keep_ai and key in {
                         "category",

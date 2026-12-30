@@ -36,9 +36,10 @@ interface Props {
   items: BriefingArticle[];
   onClose: () => void;
   onSelectOpportunity: (id: number) => void;
-  onNavigateTab: (tab: "board" | "fireflies" | "sources") => void;
+  onNavigateTab: (tab: "applications" | "board" | "fireflies" | "sources") => void;
   onOpenAssistant: (initialQuestion?: string) => void;
   onOpenDailyReport: () => void;
+  onWelcome: () => void;
   onOpenWizard: () => void;
   onOpenTips?: () => void;
   onOpenSettings: (tab: "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile") => void;
@@ -55,7 +56,7 @@ export function CommandPalette({
   onNavigateTab,
   onOpenAssistant,
   onOpenDailyReport,
-  onOpenWizard,
+  onWelcome, onOpenWizard,
   onOpenTips,
   onOpenSettings,
   onToggleTheme,
@@ -73,6 +74,7 @@ export function CommandPalette({
 
   const actions: CommandAction[] = useMemo(
     () => [
+      { id:"applications", label:"我的申请",hint:"收藏与投递",icon:LayoutGrid,run:()=>onNavigateTab("applications") },
       { id: "daily", label: "打开今日简报", hint: "来源与更新", icon: Newspaper, run: onOpenDailyReport },
       { id: "assistant", label: "打开助理", hint: "问答与朗读", icon: Sparkles, run: onOpenAssistant },
       { id: "mobile", label: "手机访问与扫码", hint: "局域网 / 5G 隧道 / 离线快照", icon: Plug, run: () => onOpenSettings("mobile") },
@@ -83,10 +85,11 @@ export function CommandPalette({
       { id: "sources", label: "管理来源", hint: "网站与订阅", icon: Rss, run: () => onNavigateTab("sources") },
       { id: "tips", label: "常见问题", hint: "使用帮助", icon: BookOpen, run: () => onOpenTips?.() },
       { id: "board", label: "返回机会看板", hint: "浏览与筛选", icon: LayoutGrid, run: () => onNavigateTab("board") },
+      { id: "welcome", label: "新手引导", hint:"配置科研与就业推荐", icon:Compass, run:onWelcome },
       { id: "wizard", label: "调整关注方向", hint: "地区与主题", icon: Compass, run: onOpenWizard },
-      { id: "theme", label: theme === "light" ? "切换到深色模式" : "切换到浅色模式", hint: "Apple HIG 主题", icon: theme === "light" ? Moon : Sun, run: onToggleTheme },
+      { id: "theme", label: theme === "light" ? "切换到深色模式" : "切换到浅色模式", hint: "外观", icon: theme === "light" ? Moon : Sun, run: onToggleTheme },
     ],
-    [onOpenDailyReport, onOpenAssistant, onOpenSettings, onNavigateTab, onOpenWizard, onOpenTips, onToggleTheme, theme],
+    [onOpenDailyReport, onOpenAssistant, onOpenSettings, onNavigateTab, onWelcome, onOpenWizard, onOpenTips, onToggleTheme, theme],
   );
 
   const filteredActions = useMemo(() => {
@@ -114,23 +117,25 @@ export function CommandPalette({
   }, [query, onOpenAssistant]);
 
   const effectiveActions = useMemo(() => {
-    return askAssistantAction ? [askAssistantAction, ...filteredActions] : filteredActions;
+    return askAssistantAction ? [...filteredActions, askAssistantAction] : filteredActions;
   }, [askAssistantAction, filteredActions]);
 
   const flatList = useMemo(() => {
     return [
-      ...effectiveActions.map((a) => ({ kind: "action" as const, key: `act-${a.id}`, action: a })),
       ...filteredOpps.map((o) => ({ kind: "opp" as const, key: `opp-${o.id}`, opp: o })),
+      ...effectiveActions.map((a) => ({ kind: "action" as const, key: `act-${a.id}`, action: a })),
     ];
   }, [effectiveActions, filteredOpps]);
 
   useEffect(() => {
     setActiveIdx(0);
   }, [query]);
+  useEffect(()=>{if(open)document.querySelector(".cmdk-row.active")?.scrollIntoView({block:"nearest"})},[open,activeIdx,query]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
@@ -164,43 +169,18 @@ export function CommandPalette({
             className="cmdk-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索项目、方向或操作"
+            placeholder="搜索科研、就业或功能"
           />
           <Dictation voice={voice} mode="search" onText={setQuery} onToast={onToast} label="语音搜索"/>
           <kbd className="cmdk-kbd">ESC</kbd>
         </div>
 
         <div className="cmdk-body">
-          {effectiveActions.length > 0 && (
-            <div className="cmdk-section">
-              <div className="cmdk-sec-label">快捷指令</div>
-              {effectiveActions.map((a, idx) => {
-                const Icon = a.icon;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={`cmdk-row ${activeIdx === idx ? "active" : ""}`}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={() => {
-                      onClose();
-                      a.run();
-                    }}
-                  >
-                    <Icon size={14} className="cmdk-icon" />
-                    <span className="cmdk-label">{a.label}</span>
-                    <span className="cmdk-hint">{a.hint}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {filteredOpps.length > 0 && (
             <div className="cmdk-section">
               <div className="cmdk-sec-label">直达机会（{filteredOpps.length}）</div>
               {filteredOpps.map((o, idx) => {
-                const flatPos = effectiveActions.length + idx;
+                const flatPos = idx;
                 return (
                   <button
                     key={o.id}
@@ -224,6 +204,31 @@ export function CommandPalette({
             </div>
           )}
 
+          {effectiveActions.length > 0 && (
+            <div className="cmdk-section">
+              <div className="cmdk-sec-label">快捷指令</div>
+              {effectiveActions.map((a, idx) => {
+                const Icon = a.icon;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`cmdk-row ${activeIdx === filteredOpps.length + idx ? "active" : ""}`}
+                    onMouseEnter={() => setActiveIdx(filteredOpps.length + idx)}
+                    onClick={() => {
+                      onClose();
+                      a.run();
+                    }}
+                  >
+                    <Icon size={14} className="cmdk-icon" />
+                    <span className="cmdk-label">{a.label}</span>
+                    <span className="cmdk-hint">{a.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {flatList.length === 0 && (
             <div className="muted" style={{ padding: "24px 12px", textAlign: "center", fontSize: 13 }}>
               未找到匹配「{query}」的指令或机会
@@ -234,7 +239,7 @@ export function CommandPalette({
         <div className="cmdk-footer">
           <span>↑↓ 选择</span>
           <span>↵ 确认</span>
-          <span>⌘K / Ctrl+K 随时呼出全局命令台</span>
+          <span>⌘ K / Ctrl K</span>
         </div>
       </div>
     </div>

@@ -1,7 +1,9 @@
+import { useTaste,personalize } from "./Taste";
+import { useDiscovery } from "./Discovery";
 import { Dictation } from "./Dictation";
 import type { SmartSearchResponse, VoiceSettingsPublic } from "../types";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Bookmark, ChevronLeft, Compass, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { api } from "../api";
 import type { BriefingArticle, UserOpportunityStatus } from "../types";
@@ -11,6 +13,7 @@ import { BrandMark } from "./BrandMark";
 import "./reading.css";
 
 type Props = {
+  onSearch:()=>void;
   voice?: VoiceSettingsPublic;
   hasApiKey?: boolean;
   items: BriefingArticle[];
@@ -24,6 +27,7 @@ type Props = {
   clearExternalSearch?: () => void;
   onDiscoverGoal?: (goal: string) => void;
   onClassic: () => void;
+  onJobs: (id?: number) => void;
   onSources: () => void;
   onSetup: () => void;
   onSettings: () => void;
@@ -66,9 +70,13 @@ export function ReadingDesk(props: Props) {
     props.clearExternalSearch?.();
   }, [props.externalSearch, props.clearExternalSearch]);
 
+  const applications = useQuery({
+    queryKey:["briefing","applications"], queryFn:api.applications,
+    enabled: tracked && !props.remoteBadge, staleTime:0,
+  });
   const basePool = useMemo(
-    () => props.items.filter((item) => !tracked || ["saved", "preparing", "applied"].includes(status(item))),
-    [props.items, tracked],
+    () => tracked && !props.remoteBadge ? applications.data?.items ?? [] : props.items.filter((item) => !tracked || ["saved", "preparing", "applied"].includes(status(item))),
+    [props.items, tracked, applications.data, props.remoteBadge],
   );
 
   const localSmart = useMemo(() => smartFilterAndRankArticles(basePool, search), [basePool, search]);
@@ -118,6 +126,8 @@ export function ReadingDesk(props: Props) {
 
   const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
 
+  const research=useTaste("research"), employment=useTaste("employment");
+  const jobMode=localStorage.getItem("or-board-mode")==="employment";
   const shown = useMemo(() => {
     let list: BriefingArticle[];
     if (activeAi && activeAi.mode === "ai_semantic") {
@@ -133,9 +143,13 @@ export function ReadingDesk(props: Props) {
       };
       list = [...list].sort((a, b) => day(a) - day(b));
     }
+    if(!props.remoteBadge && !tracked && !search.trim() && sort==="match"){
+      return jobMode?personalize(list,"employment",employment).items:personalize(list,"research",research).items;
+    }
     return list;
-  }, [activeAi, basePool, localSmart.items, sort]);
-  const selected = shown.find(a => a.id === focus) || shown[0];
+  }, [activeAi,basePool,localSmart.items,sort,tracked,search,research,employment,jobMode,props.remoteBadge]);
+  const feed = useDiscovery(shown,6,!tracked && !search.trim() && sort==="match",!detail || window.innerWidth>760,focus);
+  const selected = feed.rows.find(a => a.id === focus) || feed.rows[0];
   const opp = selected?.opportunity;
   const source = safeExternalHref(opp?.apply_url || selected?.url);
   const mutate = useMutation({
@@ -147,7 +161,7 @@ export function ReadingDesk(props: Props) {
     },
     onError: (e: Error) => props.onToast(e.message || "未能保存，请重试。"),
   });
-  const navigate = (value: boolean) => {setTracked(value); setSearch(""); setDetail(false);};
+  const navigate = (value: boolean) => {setTracked(value); setFocus(null); setSearch(""); setDetail(false);};
   return <div className="reader">
     <header>
       <strong><BrandMark size={26}/>机会雷达</strong>
@@ -156,8 +170,9 @@ export function ReadingDesk(props: Props) {
         <button aria-pressed={tracked} onClick={() => navigate(true)}>申请</button>
         {!props.remoteBadge && <button onClick={props.onSources}>来源</button>}
       </nav>
-      <div>{props.remoteBadge ? (props.remoteBadge.hasPin ? <button onClick={props.remoteBadge.onUnlock}>只读 · 解锁</button> : <span className="muted" style={{fontSize:13,alignSelf:"center"}}>只读浏览</span>) : (props.onMobile && <button onClick={props.onMobile}>手机</button>)}{!props.remoteBadge && <button onClick={props.onLinks}>快捷链接</button>}
+      <div>{!props.remoteBadge && <button onClick={props.onSearch} aria-label="全局搜索">搜索</button>}{props.remoteBadge ? (props.remoteBadge.hasPin ? <button onClick={props.remoteBadge.onUnlock}>只读 · 解锁</button> : <span className="muted" style={{fontSize:13,alignSelf:"center"}}>只读浏览</span>) : (props.onMobile && <button onClick={props.onMobile}>手机</button>)}{!props.remoteBadge && <button onClick={props.onLinks}>快捷链接</button>}
         {!props.remoteBadge && <button onClick={props.onSettings}><SlidersHorizontal size={16}/>偏好</button>}
+        {!props.remoteBadge && <button className="reader-jobs" onClick={() => props.onJobs()}>就业版</button>}
         {!props.remoteBadge && <button className="mode-toggle" onClick={props.onClassic}>完整版</button>}</div>
     </header>
     <main className={detail && selected ? "selected" : ""}>
@@ -264,7 +279,8 @@ export function ReadingDesk(props: Props) {
             </div>
           </div>
         )}
-        {shown.map(item => {
+        {feed.controls()}
+        {feed.rows.map(item => {
           const aiReason = activeAi?.reasons_by_id?.[String(item.id)];
           return <button key={item.id} className="reading-row" aria-current={item === selected}
             onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
@@ -275,8 +291,9 @@ export function ReadingDesk(props: Props) {
               {item.opportunity?.recent_change && <span>记录有变化</span>}{status(item) !== "new" && <span>{labels[status(item)]}</span>}</span>
           </button>;
         })}
+        {feed.controls(true)}
         {!shown.length && <div className="reading-empty" role="status">
-          {props.loading ? "正在读取…" : props.error ? "无法连接服务，请检查启动状态。" :
+          {props.loading || (tracked && applications.isLoading) ? "正在读取…" : props.error || (tracked && applications.isError) ? "无法连接服务，请检查启动状态。" :
             search ? "没有符合条件的项目。" : tracked ? "还没有收藏的项目。" : props.remoteBadge ? "还没有机会，请先在电脑上添加来源。" : "还没有机会。"}
           {!props.loading && !props.error && (!props.remoteBadge || search || tracked) && <button onClick={search ? () => setSearch("") :
             tracked ? () => navigate(false) : props.onSetup}>{search ? "清除搜索" : tracked ? "去发现" : "选择方向"}</button>}
@@ -284,14 +301,17 @@ export function ReadingDesk(props: Props) {
       </section>
       {selected && opp && <article key={selected.id}>
         <button className="reading-back" onClick={() => {setDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".reading-row[aria-current=true]")?.focus());}}><ChevronLeft size={16}/>返回列表</button>
-        <span>{opp.platform || selected.source} · {opp.category_label}</span>
+        <span>{opp.platform || selected.source} · {opp.category === "job" ? "岗位" : opp.category_label}</span>
         <h2>{title(selected)}</h2>
         <p>{opp.zh_oneliner || selected.summary}</p>
         <dl>
           <dt>机构</dt><dd>{opp.institution}</dd>
           <dt>截止日期</dt><dd>{formatDeadline(opp.deadline).text.replace(/^截止 /,"")}</dd>
           <dt>申请条件</dt><dd>{opp.eligibility || "见原文"}</dd>
-          <dt>资助</dt><dd>{opp.funding || "见原文"}</dd>
+          {opp.category === "job" || opp.employment?.kind === "internship" ? <>
+            <dt>薪资</dt><dd>{opp.employment?.salary || opp.funding || "见原文"}</dd>
+            {opp.employment?.work_mode && <><dt>工作方式</dt><dd>{opp.employment.work_mode}</dd></>}
+          </> : <><dt>资助</dt><dd>{opp.funding || "见原文"}</dd></>}
         </dl>
         {opp.recent_change && <div className="change-note"><strong>采集记录有变化，请核对官网</strong>
           {opp.recent_change.lines.map(line=><div key={line}>{line}</div>)}</div>}
@@ -312,6 +332,8 @@ export function ReadingDesk(props: Props) {
               </select>}
           {source !== "#" && <a href={source} target="_blank" rel="noopener noreferrer">查看官网 <ArrowUpRight size={14}/></a>}
           {!props.remoteBadge && <button onClick={()=>props.onAsk(selected)}>问助理</button>}
+          {!props.remoteBadge && ["job", "summer_intern", "competition"].includes(opp.category) &&
+            <button onClick={() => props.onJobs(selected.id)}>就业详情</button>}
         </footer>
       </article>}
     </main>

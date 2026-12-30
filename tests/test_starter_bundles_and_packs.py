@@ -54,17 +54,17 @@ def bundles_env(tmp_path: Path):
         eng.dispose()
 
 
-def test_all_fourteen_builtin_packs_unique_slugs_and_catalogs():
+def test_all_builtin_packs_unique_slugs_and_catalogs():
     packs = list_source_packs()
     by_name = {p["name"]: p for p in packs}
-    assert len(BUILTIN_PACK_NAMES) == 14
+    assert len(BUILTIN_PACK_NAMES) == 15
 
     seen_slugs: dict[str, str] = {}
     for pname in BUILTIN_PACK_NAMES:
         assert pname in by_name, f"Missing built-in pack: {pname}"
         pack = by_name[pname]
         assert pack["builtin"] is True
-        assert pack["sources_count"] >= 6
+        assert pack["sources_count"] >= (5 if pname == "cn-academic-careers" else 6)
         for src in pack["sources"]:
             slug = str(src["slug"]).strip()
             assert slug not in seen_slugs, f"Duplicate slug {slug} in {pname} and {seen_slugs[slug]}"

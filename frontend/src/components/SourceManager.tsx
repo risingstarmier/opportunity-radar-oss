@@ -33,6 +33,9 @@ import { HelpTip } from "./HelpTip";
 import { RegionalBundleComposer } from "./RegionalBundleComposer";
 
 interface Props {
+  initialSlug?: string;
+  focus?: "research" | "employment" | null;
+  onReturn: () => void;
   initialDiscoverGoal?: string | null;
   onClearInitialGoal?: () => void;
   onOpenClip?: (initialUrl?: string) => void;
@@ -52,6 +55,23 @@ const LIFECYCLE_CLASS: Record<string, string> = {
   PAUSED: "chip warn",
   ARCHIVED: "chip",
 };
+
+const TRACK_LABEL: Record<string, string> = {
+  ai: "人工智能",
+  cs: "计算机",
+  physics: "物理",
+  astronomy: "天文",
+  career: "就业 / 实习",
+};
+
+const TRACK_OPTIONS: Array<{ id: string; label: string }> = [
+  { id: "all", label: "全部" },
+  { id: "ai", label: "人工智能" },
+  { id: "cs", label: "计算机" },
+  { id: "physics", label: "物理" },
+  { id: "astronomy", label: "天文" },
+  { id: "career", label: "就业 / 实习" },
+];
 
 const HEALTH_BADGE: Record<string, { label: string; cls: string }> = {
   excellent: { label: "信噪比优秀", cls: "chip ok" },
@@ -105,15 +125,20 @@ function slugify(input: string): string {
     .slice(0, 48);
 }
 
-export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenClip, onToast }: Props) {
+export function SourceManager({ focus, initialSlug, onReturn, initialDiscoverGoal, onClearInitialGoal, onOpenClip, onToast }: Props) {
   const qc = useQueryClient();
   const sourcesQ = useQuery({ queryKey: ["sources"], queryFn: api.sources });
   const packsQ = useQuery({ queryKey: ["source-packs"], queryFn: api.sourcePacks });
   const settingsQ = useQuery({ queryKey: ["settings"], queryFn: api.settings });
 
-  const [section, setSection] = useState("mine");
+  const params = new URLSearchParams(window.location.search);
+  const jobs = focus ? focus === "employment" : params.has("mode")
+    ? params.get("mode") === "jobs"
+    : localStorage.getItem("or-board-mode") === "employment";
+  const [section, setSection] = useState(focus && !initialSlug ? "packs" :
+    params.get("section") === "starter" && !initialSlug ? "starter" : "mine");
   const [scope,setScope] = useState("全部");
-  const [packGroup,setPackGroup] = useState("全部");
+  const [packGroup,setPackGroup] = useState(focus === "employment" ? "就业" : focus === "research" ? "科研" : "全部");
   const [packQuery,setPackQuery] = useState("");
   const [include,setInclude] = useState("");
   const [exclude,setExclude] = useState("");
@@ -129,7 +154,8 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
   const [socialPlatform, setSocialPlatform] = useState<"bluesky" | "reddit" | "rsshub_xhs" | "rsshub_bili" | "rsshub_zhihu" | "rsshub_x">("bluesky");
   const [socialTarget, setSocialTarget] = useState("");
   const [rsshubBase, setRsshubBase] = useState("");
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(initialSlug || "");
+  const [trackFilter, setTrackFilter] = useState("all");
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [expandedPack, setExpandedPack] = useState<string | null>(null);
   const [packAddUrl, setPackAddUrl] = useState("");
@@ -447,6 +473,16 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
     onError: (e: Error) => onToast(e.message),
   });
 
+  const bulkMut = useMutation({
+    mutationFn: (payload: { action: "pause" | "enable" | "uninstall"; tracks?: string[] }) =>
+      api.bulkSources(payload),
+    onSuccess: (res) => {
+      onToast(res.message + (res.backup ? `（备份：${res.backup}）` : ""));
+      invalidate();
+    },
+    onError: (e: Error) => onToast(e.message),
+  });
+
   const editMut = useMutation({
     mutationFn: (slugVal: string) =>
       api.updateSource(slugVal, {
@@ -574,34 +610,60 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
     return sources.filter(s=>{
       const active = s.enabled && ["ACTIVE","PROBATION"].includes(s.lifecycle_status);
       const needsAttention = !!s.last_error || ["noisy","error"].includes(s.signal_health || "");
+      if (trackFilter !== "all" && !(s.tracks || []).includes(trackFilter)) return false;
       if ((scope==="已启用" && !active) || (scope==="已暂停" && active) ||
           (scope==="需检查" && !needsAttention) || (scope==="暂无结果" && s.doc_count>0)) return false;
       return [s.name,s.slug,s.platform,s.source_type,s.pack_name,s.url,SOURCE_TYPE_LABELS[s.source_type]]
         .some(v=>String(v || "").toLowerCase().includes(q));
     });
-  }, [sources, filter, scope]);
+  }, [sources, filter, scope, trackFilter]);
 
   const groups:Record<string,string> = {
     "ai-astro-pi-labs-watch":"天文与物理","astronomy-apac-mena-south":"天文与物理",
     "astronomy-opportunities":"天文与物理","china-astro-physics-research":"天文与物理",
     "physics-global-research":"天文与物理","ai-tech-opportunities":"计算机与 AI",
-    "china-ai-tech-careers":"计算机与 AI","top-ai-companies-ats":"计算机与 AI",
+    "cn-academic-careers":"高校与院所","china-ai-tech-careers":"计算机与 AI","top-ai-companies-ats":"计算机与 AI",
     "tech-science-social-media":"媒体与期刊",
   };
   const packs = (packsQ.data ?? []).map(p=>({...p,group:p.builtin===false?"自定义":groups[p.name]||"地区综合"}));
+  const employmentPacks = ["cn-academic-careers", "china-ai-tech-careers", "top-ai-companies-ats", "ai-tech-opportunities", "tech-science-social-media"];
+  const researchPacks = ["高校与院所", "天文与物理", "地区综合", "媒体与期刊"];
   const visiblePacks = packs.filter(p=>(packGroup==="全部" || packGroup===p.group ||
+      (packGroup==="就业" && employmentPacks.includes(p.name)) ||
+      (packGroup==="科研" && (researchPacks.includes(p.group) || p.name==="ai-tech-opportunities")) ||
       (packGroup==="已添加" && !!p.installed_count)) &&
       [p.title,p.description,...p.sources.map(s=>s.name)].join(" ").toLowerCase().includes(packQuery.trim().toLowerCase()))
-    .sort((a,b)=>a.group.localeCompare(b.group,"zh") || a.title.localeCompare(b.title,"zh"));
+    .sort((a,b) => packGroup === "就业"
+      ? employmentPacks.indexOf(a.name) - employmentPacks.indexOf(b.name)
+      : a.group.localeCompare(b.group,"zh") || a.title.localeCompare(b.title,"zh"));
   const activeCount = sources.filter(
     (s) => s.enabled && ["ACTIVE", "PROBATION"].includes(s.lifecycle_status),
   ).length;
   const docsCount = sources.reduce((sum, s) => sum + s.doc_count, 0);
+  const trackCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: sources.length };
+    for (const track of TRACK_OPTIONS) {
+      if (track.id === "all") continue;
+      counts[track.id] = sources.filter((s) => (s.tracks || []).includes(track.id)).length;
+    }
+    return counts;
+  }, [sources]);
+  const bulkScoped = useMemo(
+    () => (trackFilter === "all" ? sources : sources.filter((s) => (s.tracks || []).includes(trackFilter))),
+    [sources, trackFilter],
+  );
+  const bulkActiveCount = bulkScoped.filter(
+    (s) => s.enabled && ["ACTIVE", "PROBATION"].includes(s.lifecycle_status),
+  ).length;
+  const bulkPausedCount = bulkScoped.filter((s) => s.lifecycle_status === "PAUSED").length;
+  const bulkScopeLabel = trackFilter === "all" ? "全部来源" : `${TRACK_LABEL[trackFilter] || trackFilter}类`;
+  const bulkTrackPayload = trackFilter === "all" ? undefined : [trackFilter];
 
   return (
     <div className="source-manager">
+      {focus && <button className="source-return" onClick={onReturn}>← 返回{focus==="employment" ? "就业" : "科研"}看板</button>}
       <div className="source-heading">
-        <h1>来源</h1><span className="muted">{activeCount} 个启用 · {docsCount} 条机会</span>
+        <h1>来源</h1><span className="muted">{activeCount} 个启用 · 累计收录 {docsCount} 条</span>
       </div>
       <div className="source-tabs" role="group" aria-label="来源管理">
         {[["mine","我的来源"],["add","添加来源"],["starter","初始组合"],["packs","来源包"]].map(([key,label])=>
@@ -671,7 +733,7 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
             <li><strong>高校 / 学院 / 研究所官网</strong>：直接贴招生公告栏或 Open Positions 列表页，识别后在下方填写「包含关键词」过滤无关通知。</li>
             <li><strong>地区官方申请门户</strong>：公开通知栏可直接添加监控；需实名登录填报的系统（如 CSC、研招网）点右上角存入「快捷链接」。</li>
             <li><strong>名企公开招聘系统</strong>：切到「公司、课题组和社交平台」，选 Greenhouse / Ashby / Lever 填入企业代号直连官方接口。</li>
-            <li><strong>大 PI / 课题组个人主页</strong>：在「导师主页」贴入教授实验室页面，同步时自动监测新增招人段落。</li>
+            <li><strong>课题组主页</strong>　粘贴实验室主页，选择「导师主页」跟踪招募信息。</li>
             <li><strong>社交媒体与宣传媒体</strong>：支持 Bluesky / Reddit 直连及小红书、知乎、B站 RSSHub 桥接；也可在「查找来源」调用模型 API 按关键词搜集候选站，或在「配置导出 / 导入」一键共享 YAML 信源配方。</li>
           </ul>
         </details>
@@ -1235,9 +1297,11 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
       {/* Beginner-Friendly 12-Region x 5-Track Starter Bundle Composer */}
       </div>
       <div hidden={section !== "starter"}>
-      <p className="guide-line">初始组合是可修改的起点。选择地区和方向后点「添加来源」，默认保留已有来源。可在「我的来源」逐个调整，也可在「来源包」新建其他方向。</p>
+      <p className="guide-line">从地区开始，为每个地区选择领域。最后核对网站，取消勾选不会删除已添加的来源。</p>
       <RegionalBundleComposer
-        existingSourcesCount={sources.length}
+        key={jobs ? "employment" : "research"}
+        initialTracks={jobs ? ["career", "ai"] : ["astronomy", "ai"]}
+        installed={sources.map(s=>s.slug)} existingSourcesCount={sources.length}
         onApplied={invalidate}
         onToast={onToast}
       />
@@ -1315,11 +1379,11 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
           </div>
         )}
 
-        <p className="guide-line">先查看包内网站，确认后再安装。自定义包可以按自己的方向收集网址。修改包内名单后，点「更新同步」应用变动。</p>
+        <p className="guide-line">两版共用来源。先查看网站名单，再安装。单个网站可在「我的来源」暂停或同步。</p>
         <input type="search" className="input" placeholder="搜索来源包或机构" aria-label="搜索来源包或机构" value={packQuery} onChange={e=>setPackQuery(e.target.value)}/>
         <div className="source-options">
-          {["全部","天文与物理","计算机与 AI","地区综合","媒体与期刊","自定义","已添加"].map(g=>
-            <button className={"subtab-btn "+(packGroup===g?"active":"")} key={g} onClick={()=>setPackGroup(g)}>{g}</button>)}
+          {["全部","就业","科研","高校与院所","天文与物理","计算机与 AI","地区综合","媒体与期刊","自定义","已添加"].map(g=>
+            <button aria-pressed={packGroup===g} className={"subtab-btn "+(packGroup===g?"active":"")} key={g} onClick={()=>setPackGroup(g)}>{g}</button>)}
         </div>
         {!visiblePacks.length && <p className="muted">{packsQ.isLoading?"读取中…":"此分类下暂无匹配的来源包。"}</p>}
         <div className="pack-grid">
@@ -1351,7 +1415,7 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
                       setPackAddUrl("");
                     }}
                   >
-                    <Settings2 size={12} /> {isOpen ? "收起包内来源" : `管理包内来源 (${pack.sources_count})`}
+                    <Settings2 size={12} /> {isOpen ? "收起包内来源" : `查看网站 (${pack.sources_count})`}
                   </button>
                   <div style={{ display: "flex", gap: 6 }}>
                     {installed ? (
@@ -1490,7 +1554,7 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
               <Search size={14} />
               <input
                 className="input"
-                name="source-filter"
+                type="search" name="source-filter"
                 aria-label="搜索来源"
                 placeholder="搜索名称 / 平台 / 类型"
                 value={filter}
@@ -1542,9 +1606,74 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
         )}
 
         <div className="source-options">
+          <select aria-label="来源方向" className="job-select" value={trackFilter} onChange={e=>setTrackFilter(e.target.value)}>
+            {TRACK_OPTIONS.map(t=><option key={t.id} value={t.id}>{t.id==="all"?"全部方向":t.label} ({trackCounts[t.id]})</option>)}
+          </select>
           {["全部","已启用","已暂停","需检查","暂无结果"].map(k=>
-            <button key={k} className={"subtab-btn "+(scope===k?"active":"")} onClick={()=>setScope(k)}>{k}</button>)}
+            <button key={k} className={"subtab-btn "+(scope===k?"active":"")} aria-pressed={scope===k} onClick={()=>setScope(k)}>{k}{k==="需检查" && " · "+sources.filter(s=>(trackFilter==="all" || s.tracks?.includes(trackFilter)) && (s.last_error || ["noisy","error"].includes(s.signal_health || ""))).length}</button>)}
         </div>
+        {trackFilter !== "all" && <button className="source-link" onClick={() => setTrackFilter("all")}>当前类别 · {bulkScopeLabel} ×</button>}
+        <details className="source-bulk-tools">
+          <summary>批量管理 · {bulkScopeLabel} ({bulkScoped.length})</summary>
+          <p className="muted">批量操作按类别生效，搜索词和状态筛选不缩小操作范围。</p>
+        <div className="source-bulk-panel" role="group" aria-label="按类别批量管理来源">
+          <div className="source-bulk-row">
+            <span className="source-bulk-label">按类别</span>
+            {TRACK_OPTIONS.map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                className={`subtab-btn ${trackFilter === track.id ? "active" : ""}`}
+                onClick={() => setTrackFilter(track.id)}
+              >
+                {track.label} ({trackCounts[track.id] ?? 0})
+              </button>
+            ))}
+          </div>
+          <div className="source-bulk-row">
+            <span className="source-bulk-hint">
+              {bulkScopeLabel} · {bulkScoped.length} 个来源（{bulkActiveCount} 启用 / {bulkPausedCount} 暂停）
+            </span>
+            <div className="source-bulk-actions">
+              <button
+                type="button"
+                className="btn sm"
+                disabled={bulkMut.isPending || bulkActiveCount === 0}
+                onClick={() => bulkMut.mutate({ action: "pause", tracks: bulkTrackPayload })}
+                title="暂停所选范围内所有启用来源（可随时重新启用，不删除数据）"
+              >
+                <PauseCircle size={13} /> {trackFilter === "all" ? "全部停用" : `停用${bulkScopeLabel}`}
+              </button>
+              <button
+                type="button"
+                className="btn sm"
+                disabled={bulkMut.isPending || bulkPausedCount === 0}
+                onClick={() => bulkMut.mutate({ action: "enable", tracks: bulkTrackPayload })}
+                title="重新启用所选范围内处于暂停状态的来源"
+              >
+                <PlayCircle size={13} /> 启用已暂停
+              </button>
+              <button
+                type="button"
+                className="btn sm danger"
+                disabled={bulkMut.isPending || bulkScoped.length === 0}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `确定卸载${bulkScopeLabel}（${bulkScoped.length} 个来源）？\n将同时移除这些来源的关联机会记录；卸载前会自动备份数据库，可在设置中恢复备份。`,
+                    )
+                  ) {
+                    bulkMut.mutate({ action: "uninstall", tracks: bulkTrackPayload });
+                  }
+                }}
+                title="删除所选范围内全部来源及其关联机会（先自动备份）"
+              >
+                <Trash2 size={13} /> {trackFilter === "all" ? "全部卸载" : `卸载${bulkScopeLabel}`}
+              </button>
+            </div>
+          </div>
+        </div>
+        </details>
         <details className="guide-line"><summary>如何添加、同步和修复来源？</summary>
           <ol><li>单个网站选「添加来源」。批量添加可选「初始组合」或「来源包」。</li>
           <li>点「同步」检查一个网站，或用「同步全部」更新启用的来源。没有新结果时，先核对官网和关键词。</li>
@@ -1562,6 +1691,15 @@ export function SourceManager({ initialDiscoverGoal, onClearInitialGoal, onOpenC
                     <div className="muted source-card-sub">
                       {src.platform} · {SOURCE_TYPE_LABELS[src.source_type] || src.source_type}
                     </div>
+                    {(src.tracks || []).length > 0 && (
+                      <div className="source-track-row">
+                        {(src.tracks || []).map((track) => (
+                          <span key={track} className="source-track-chip">
+                            {TRACK_LABEL[track] || track}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <span className={LIFECYCLE_CLASS[src.lifecycle_status] ?? "chip"}>
                     {LIFECYCLE_LABEL[src.lifecycle_status] ?? src.lifecycle_status}

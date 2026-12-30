@@ -1,10 +1,13 @@
 import type {
+  BriefingArticle,
   AdvisorDigest,
   AssistantChatResponse,
   AssistantMessage,
   BriefingResponse,
   BriefingScriptResponse,
   BundleMatrixResponse,
+  BundleRegionCreatePayload,
+  BundleRegionUpdatePayload,
   ClipResponse,
   ComposeBundleResponse,
   DailyReportItem,
@@ -59,8 +62,24 @@ async function req<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+function normalizeCategory(a: BriefingArticle) {
+  const o = a.opportunity;
+  if (!o) return;
+  const label = o.category === "phd" ? "博士" : o.category === "master" ? "硕士" : o.category === "job" ? "岗位" : null;
+  if (label) a.label = o.category_label = label;
+}
+
 export const api = {
-  briefing: () => req<BriefingResponse>("/api/v1/briefing"),
+  applications: async () => {
+    const result = await req<{items: (BriefingArticle & {paused: boolean})[]}>("/api/v1/applications");
+    result.items.forEach(normalizeCategory);
+    return result;
+  },
+  briefing: async () => {
+    const result = await req<BriefingResponse>("/api/v1/briefing");
+    result.opportunities?.forEach(normalizeCategory);
+    return result;
+  },
   settings: () => req<SettingsResponse>("/api/v1/settings"),
   updateProfile: (payload: Partial<RadarProfile>) =>
     req<RadarProfile>("/api/v1/settings/profile", {
@@ -320,6 +339,7 @@ export const api = {
     url: string;
     topic_tags?: string[];
     config?: Record<string, unknown>;
+    lifecycle_status?: string;
   }) =>
     req<SourceItem>("/api/v1/sources", {
       method: "POST",
@@ -342,6 +362,22 @@ export const api = {
     }),
   deleteSource: (slug: string) =>
     req<{ deleted: string }>(`/api/v1/sources/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+  bulkSources: (payload: {
+    action: "pause" | "enable" | "uninstall";
+    tracks?: string[];
+    slugs?: string[];
+  }) =>
+    req<{
+      ok: boolean;
+      action: string;
+      affected: number;
+      deleted: string[];
+      backup: string | null;
+      message: string;
+    }>("/api/v1/sources/bulk", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   probeSource: (url: string, preferMode: "auto" | "web_list" | "page_watch" | "pi_watch" = "auto") =>
     req<ProbeResponse>("/api/v1/sources/probe", {
       method: "POST",
@@ -428,6 +464,37 @@ export const api = {
         body: JSON.stringify(payload),
       },
     ),
+  applyBundleSelection: (payload: {
+    source_slugs: string[];
+    regions: string[];
+    topics: string[];
+    apply_profile?: boolean;
+    replace_existing?: boolean;
+  }) =>
+    req<ComposeBundleResponse>("/api/v1/starter-bundles/apply-selection", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  createBundleRegion: (payload: BundleRegionCreatePayload) =>
+    req<{ ok: boolean; region_id: string }>("/api/v1/starter-bundles/regions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateBundleRegion: (regionId: string, payload: BundleRegionUpdatePayload) =>
+    req<{ ok: boolean; region_id: string; deleted?: boolean }>(
+      `/api/v1/starter-bundles/regions/${encodeURIComponent(regionId)}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
+  deleteBundleRegion: (regionId: string) =>
+    req<{ ok: boolean; region_id: string; deleted?: boolean }>(
+      `/api/v1/starter-bundles/regions/${encodeURIComponent(regionId)}`,
+      { method: "DELETE" },
+    ),
+  resetBundleCustomizations: () =>
+    req<{ ok: boolean }>("/api/v1/starter-bundles/customizations/reset", { method: "POST" }),
   sourcePacks: () => req<SourcePackItem[]>("/api/v1/source-packs"),
   createSourcePack: (payload: {
     name: string;

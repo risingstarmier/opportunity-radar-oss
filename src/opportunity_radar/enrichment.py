@@ -20,6 +20,8 @@ def _env_int(name: str, default: int, lo: int, hi: int) -> int:
     return max(lo, min(hi, value))
 
 
+from .employment import FIELD_LIMITS as EMPLOYMENT_FIELD_LIMITS
+from .employment import normalize_employment_meta
 from .llm import LLMClient, LLMResponse, extract_json_object
 from .models import Opportunity, Source
 from .normalization import (
@@ -85,7 +87,16 @@ def _build_system_prompt(profile: dict[str, Any], categories: list[dict[str, str
         "8. `red_flags` 列出硬性劝退条件（最多 3 个短标签，如 '仅限博士后'、'仅限本国公民/PR'、'需在校注册(Gap不可)'、'自费无资助'、'已截止'），没有则 []。\n"
         "9. `evidence_quote` 摘录原文中最能证明资助/门槛/红旗的 1 句短原话（≤110字），原文无具体说明可留空。\n"
         "10. **严格内容质检**：如果页面只是校园班车、校园生活介绍、雇佣条款、学生档案、行政/差旅助理、讲解员或与关注方向完全无关的专业（例如关注天文时出现机械工程/电气工程/市场营销），务必标记 `fit_label='irrelevant', fit_score=1.5`！\n"
-        "11. 只输出严格合法 JSON：\n"
+        "11. **就业信息提炼（求职者最关心：薪资、福利、成长回报、工作强度与确定性）**：为每条输出 `employment_meta` 对象，所有字段只能用原文/官方详情中明确出现的信息，严禁按公司名气、城市、职级推算或补全面议数字。\n"
+        "   - `kind` 必填，从 internship(实习机会) / recruitment(招聘机会) / venture(创业机会) / project(项目机会) / other(其他：学术招生、会议等) 中选一个；创业孵化/加速器/创始人计划归 venture，开源项目/黑客松/竞赛/科研合作项目归 project。\n"
+        "   - `salary`（薪资）：原文明确写出的薪资范围/月薪/年薪/日薪/时薪/总包/实习津贴/奖金/股权，保留币种、周期与税前税后；原文只写“面议/Competitive/有竞争力”可如实写，未提则空字符串。\n"
+        "   - `treatment`（待遇/成长回报）：转正机会、期权/股权激励、算力资源、导师指导、论文/顶会支持、培训发展、晋升通道、项目资源等非现金回报；未提则空字符串。\n"
+        "   - `benefits`（福利）：五险一金/补充医疗/体检、餐补/食堂/房补/免费住宿、班车、带薪年假、节日福利、签证赞助、搬迁补贴等；未提则空字符串。\n"
+        "   - `work_hours`（工作时长）：双休/大小周、每周到岗天数、每日工作小时、弹性上下班、加班说明等；未提则空字符串。\n"
+        "   - `duration`（持续时间）：实习周期（如 3-6 个月）、每周/暑期批次、合同期限、项目周期、入职时间等；未提则空字符串。\n"
+        "   - `work_mode`（工作方式）：远程/混合/现场/需到岗及地点限制；未提则空字符串。\n"
+        "   - 每个字段用简洁中文短句（≤60字，可保留原文英文数字），缺信息一律填空字符串 \"\"，不要写“未提及/未知/面议(猜测)”等占位词；phd/master/conference 等非就业条目 kind 填 other，其余字段仅在原文明确提到薪酬/福利时填写。\n"
+        "12. 只输出严格合法 JSON：\n"
         '{"items": [{"id": 1, "category": "phd", "subfield": "astro-ph.CO", '
         '"zh_title": "中文标题", "zh_oneliner": "一句话大白话", '
         '"institution": "规范机构名", "location": "国家 · 城市/地区（中文）", '
@@ -95,7 +106,9 @@ def _build_system_prompt(profile: dict[str, Any], categories: list[dict[str, str
         '"stage_tags": ["master"], "red_flags": [], '
         '"fit_label": "high"|"medium"|"low"|"irrelevant", "fit_score": 8.5, '
         '"fit_reason": "结合用户画像的一句匹配理由", '
-        '"evidence_quote": "原文短摘录", "action_checklist": ["建议1", "建议2"]}]}'
+        '"evidence_quote": "原文短摘录", "action_checklist": ["建议1", "建议2"], '
+        '"employment_meta": {"kind": "internship", "salary": "", "treatment": "", '
+        '"benefits": "", "work_hours": "", "duration": "", "work_mode": ""}}]}'
     )
 
 
@@ -276,6 +289,7 @@ def _enrich_opportunities_impl(
                 f"- id={o.id} | cat={o.category} | platform={o.platform} | "
                 f"title={o.title[:180]} | inst={o.institution[:100]} | loc={o.location[:80]} | "
                 f"dl={o.deadline or '未知'} | funding={o.funding[:100]} | "
+                f"tags={','.join(str(t) for t in (o.tags or [])[:8])} | "
                 f"summary={(o.summary or '')[:420]}{detail_part}"
             )
         return [
@@ -290,7 +304,7 @@ def _enrich_opportunities_impl(
 
     def _call_messages(messages: list[dict[str, str]], n_items: int) -> LLMResponse:
         # Larger batches get extra output headroom so the JSON response is not truncated.
-        max_tokens = 4096 + 512 * max(0, n_items - 8)
+        max_tokens = 5120 + 640 * max(0, n_items - 8)
         return client.chat(
             messages,
             json_mode=True,
@@ -374,6 +388,19 @@ def _enrich_opportunities_impl(
             opp.action_checklist = [
                 str(a).strip()[:90] for a in (row.get("action_checklist") or []) if str(a).strip()
             ][:3]
+            raw_meta = row.get("employment_meta")
+            if isinstance(raw_meta, dict):
+                cleaned_meta = normalize_employment_meta(raw_meta)
+                merged_meta = dict(opp.employment_meta or {})
+                if cleaned_meta.get("kind"):
+                    merged_meta["kind"] = cleaned_meta["kind"]
+                for key in EMPLOYMENT_FIELD_LIMITS:
+                    if key in raw_meta:
+                        if key in cleaned_meta:
+                            merged_meta[key] = cleaned_meta[key]
+                        else:
+                            merged_meta.pop(key, None)
+                opp.employment_meta = merged_meta
             opp.enriched_hash = opp.content_hash
             opp.enriched_at = now
             applied += 1

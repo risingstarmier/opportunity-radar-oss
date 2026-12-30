@@ -40,7 +40,7 @@ _SKIP_HREF_RE = re.compile(
     r"/bus[-_]?service|/student[-_]?profiles|/campus[-_]?life|/housing|/facilities|/faq/?$|"
     r"/sitemap|/directory|/alumni|/donate|/giving|/library|/accessibility|/conditions/?$|"
     r"/current[-_]?employees|/work[-_]?experience|/news[-_]?events|/prog/thesis/|/selectBoardList|"
-    r"twitter\.com|x\.com|facebook\.com|instagram\.com|youtube\.com|linkedin\.com/share)",
+    r"(?<![a-z0-9])(?:twitter|x|facebook|instagram|youtube|linkedin)\.com)",
     re.IGNORECASE,
 )
 

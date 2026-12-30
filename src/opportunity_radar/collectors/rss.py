@@ -19,6 +19,8 @@ class RSSCollector(BaseCollector):
     def collect(self, source: Source, *, since: datetime) -> list[RawOpportunity]:
         cfg = source.config or {}
         keywords = [str(k).strip().lower() for k in cfg.get("include_keywords", []) if str(k).strip()]
+        title_keywords = [str(k).strip().lower() for k in cfg.get("title_keywords", []) if str(k).strip()]
+        exclude_keywords = [str(k).strip().lower() for k in cfg.get("exclude_keywords", []) if str(k).strip()]
         category_hint = normalize_category(str(cfg.get("category_hint") or "summer_intern"))
         exclude_china = bool(cfg.get("exclude_china", False))
         resp = fetch_url(source.url, timeout=25)
@@ -30,7 +32,13 @@ class RSSCollector(BaseCollector):
             if not link or not title:
                 continue
             summary = strip_html(entry.get("summary") or entry.get("description"), max_chars=1500)
-            if keywords and not any(k in f"{title} {summary}".lower() for k in keywords):
+            title_low = title.lower()
+            blob_low = f"{title} {summary}".lower()
+            if title_keywords and not any(k in title_low for k in title_keywords):
+                continue
+            if keywords and not any(k in blob_low for k in keywords):
+                continue
+            if exclude_keywords and any(k in blob_low for k in exclude_keywords):
                 continue
             if exclude_china and is_china_location(text_blob=f"{title} {summary}"):
                 continue

@@ -79,7 +79,7 @@ class GreenhouseCollector(BaseCollector):
             depts = [str(d.get("name") or "") for d in (job.get("departments") or []) if isinstance(d, dict)]
             dept_str = ", ".join(d for d in depts if d)[:100]
             content = strip_html(job.get("content"), max_chars=1800)
-            blob = f"{title} {loc} {dept_str} {content[:500]}"
+            blob = f"{title} {loc} {dept_str}"
             if not _passes_kw_filter(blob, include_kws, exclude_kws):
                 continue
             cat = _infer_ats_category(title, cat_default)
@@ -136,7 +136,7 @@ class LeverCollector(BaseCollector):
             team = strip_html(cats.get("team") or cats.get("department"), max_chars=100)
             commitment = strip_html(cats.get("commitment"), max_chars=60)
             desc = strip_html(job.get("descriptionPlain") or job.get("description"), max_chars=1500)
-            blob = f"{title} {loc} {team} {commitment} {desc[:500]}"
+            blob = f"{title} {loc} {team} {commitment}"
             if not _passes_kw_filter(blob, include_kws, exclude_kws):
                 continue
             cat = _infer_ats_category(f"{title} {commitment}", cat_default)
@@ -182,7 +182,14 @@ class AshbyCollector(BaseCollector):
         cat_default = normalize_category(str(cfg.get("category_hint") or "job"), default="job")
         company = str(cfg.get("institution") or source.platform or token.title()).strip()
 
-        payload = json.loads(fetch_url(api_url, timeout=20.0, max_bytes=16 * 1024 * 1024).text)
+        payload = json.loads(
+            fetch_url(
+                api_url,
+                params={"includeCompensation": "true"},
+                timeout=20.0,
+                max_bytes=16 * 1024 * 1024,
+            ).text
+        )
         jobs = payload.get("jobs") or []
         items: list[RawOpportunity] = []
         for job in jobs:
@@ -195,28 +202,48 @@ class AshbyCollector(BaseCollector):
             loc = strip_html(job.get("location") or ("Remote" if job.get("isRemote") else ""), max_chars=120) or "待确认"
             dept = strip_html(job.get("department") or job.get("team"), max_chars=100)
             emp_type = strip_html(job.get("employmentType"), max_chars=60)
+            workplace = strip_html(job.get("workplaceType"), max_chars=40)
+            comp_obj = job.get("compensation") if isinstance(job.get("compensation"), dict) else {}
+            comp_summary = strip_html(
+                comp_obj.get("compensationTierSummary")
+                or comp_obj.get("scrapeableCompensationSalarySummary"),
+                max_chars=200,
+            )
             desc = strip_html(job.get("descriptionPlain") or job.get("descriptionHtml"), max_chars=1500)
-            blob = f"{title} {loc} {dept} {emp_type} {desc[:500]}"
+            blob = f"{title} {loc} {dept} {emp_type} {workplace}"
             if not _passes_kw_filter(blob, include_kws, exclude_kws):
                 continue
             cat = _infer_ats_category(f"{title} {emp_type}", cat_default)
             pub = parse_datetime(job.get("publishedAt")) or datetime.now(UTC)
+            funding = comp_summary or str(cfg.get("funding") or "带薪岗位 / 详见官网")
+            summary_lines = [f"公司：{company} | 部门：{dept or '综合'} | 地点：{loc}"]
+            if workplace:
+                summary_lines.append(f"工作方式：{workplace}")
+            if comp_summary:
+                summary_lines.append(f"薪酬：{comp_summary}")
+            summary_lines.append(desc[:1200])
             items.append(
                 RawOpportunity(
                     external_id=f"ashby-{token}-{job.get('id')}",
                     url=link,
                     title=f"{title} — {company}",
-                    summary=f"公司：{company} | 部门：{dept or '综合'} | 地点：{loc}\n{desc[:1200]}",
+                    summary="\n".join(summary_lines),
                     category=cat,
                     institution=company,
                     location=loc,
-                    funding=str(cfg.get("funding") or "带薪岗位 / 详见官网"),
+                    funding=funding,
                     deadline="滚动 / 见官网",
                     apply_url=link,
                     eligibility=f"官方 Ashby 直招（{dept or company}）",
                     published_at=pub,
                     tags=list(dict.fromkeys([cat, "ats", "ashby", *list(source.topic_tags or [])])),
-                    raw={"collector": "ashby", "company": token, "department": dept},
+                    raw={
+                        "collector": "ashby",
+                        "company": token,
+                        "department": dept,
+                        "workplace_type": workplace,
+                        "compensation": comp_summary,
+                    },
                 )
             )
             if len(items) >= max_results:

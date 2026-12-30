@@ -121,6 +121,8 @@ class Opportunity(Base):
     heat_reasons: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     subfield: Mapped[str] = mapped_column(String(32), nullable=False, default="")
     subfield_label: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    # Employment-mode structured extraction: kind/salary/treatment/benefits/work_hours/duration/work_mode
+    employment_meta: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
 
     source: Mapped[Source] = relationship(back_populates="opportunities")
 

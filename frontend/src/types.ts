@@ -1,5 +1,18 @@
 export type UserOpportunityStatus = "new" | "saved" | "preparing" | "applied" | "hidden";
 
+export type EmploymentKind = "internship" | "recruitment" | "venture" | "project" | "other";
+
+export interface EmploymentInfo {
+  kind: EmploymentKind | string;
+  kind_label?: string;
+  salary?: string;
+  treatment?: string;
+  benefits?: string;
+  work_hours?: string;
+  duration?: string;
+  work_mode?: string;
+}
+
 export interface OpportunityInfo {
   category: string;
   category_label: string;
@@ -25,6 +38,7 @@ export interface OpportunityInfo {
   fit_label?: "high" | "medium" | "low" | "irrelevant" | string;
   fit_reason?: string;
   evidence_quote?: string;
+  employment?: EmploymentInfo;
   is_enriched?: boolean;
   detail_fetched?: boolean;
   detail_chars?: number;
@@ -490,6 +504,7 @@ export interface SourceItem {
   source_type: string;
   url: string;
   topic_tags: string[];
+  tracks?: string[];
   reliability_tier: string;
   difficulty_tier: string;
   config: Record<string, unknown>;
@@ -632,11 +647,109 @@ export interface StarterBundleItem {
   sample_sources?: string[];
 }
 
+export interface BundleTopicItem {
+  id: string;
+  emoji: string;
+  label: string;
+  desc?: string;
+  builtin: boolean;
+  source_slugs: string[];
+  default_source_slugs?: string[];
+  source_count: number;
+  is_custom_list?: boolean;
+  hidden?: boolean;
+}
+
+export interface BundleRegionBlock {
+  id: string;
+  emoji: string;
+  title: string;
+  board: "cn" | "overseas";
+  group: string;
+  kind?: string;
+  countries: string;
+  subtitle: string;
+  builtin: boolean;
+  region_mode: "global" | "overseas_only" | "china_only";
+  source_count: number;
+  installed_count: number;
+  customized?: boolean;
+  topics: BundleTopicItem[];
+}
+
+export interface BundleBoardSection {
+  id: string;
+  title: string;
+  region_ids: string[];
+}
+
+export interface BundleBoard {
+  id: "cn" | "overseas";
+  emoji: string;
+  title: string;
+  sections: BundleBoardSection[];
+}
+
+export interface BundleCatalogItem {
+  slug: string;
+  name: string;
+  platform: string;
+  url: string;
+  pack_name: string;
+  location: string;
+  tracks: string[];
+  regions: string[];
+  china_geo: string[];
+  installed: boolean;
+  builtin: boolean;
+}
+
+export interface DeletedBundleRegion {
+  id: string;
+  emoji: string;
+  title: string;
+  board: "cn" | "overseas";
+}
+
+export interface BundleRegionTopicPayload {
+  id?: string;
+  label: string;
+  emoji?: string;
+  desc?: string;
+  source_slugs: string[];
+}
+
+export interface BundleRegionUpdatePayload {
+  title?: string;
+  emoji?: string;
+  countries?: string;
+  subtitle?: string;
+  hidden?: boolean;
+  hidden_topics?: string[];
+  topic_lists?: Record<string, string[] | null>;
+  extra_topics?: BundleRegionTopicPayload[];
+  topics?: BundleRegionTopicPayload[];
+}
+
+export interface BundleRegionCreatePayload {
+  board: "cn" | "overseas";
+  title: string;
+  emoji?: string;
+  countries?: string;
+  subtitle?: string;
+  topics: BundleRegionTopicPayload[];
+}
+
 export interface BundleMatrixResponse {
   regions: StarterBundleItem[];
   tracks: BundleTrackDef[];
   total_curated_sources: number;
   global_hub_sources: number;
+  blocks?: BundleRegionBlock[];
+  boards?: BundleBoard[];
+  catalog?: BundleCatalogItem[];
+  deleted_regions?: DeletedBundleRegion[];
+  has_customizations?: boolean;
 }
 
 export interface ComposeBundleResponse {

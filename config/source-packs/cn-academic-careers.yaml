@@ -1,0 +1,85 @@
+name: cn-academic-careers
+title: 中国大陆高校与科研院所招聘
+description: 广州、成都、武汉、西安和哈尔滨的高校及科研院所。按机构所在地归类，实际工作地点以每条公告为准。
+domain_hint: research-careers
+sources:
+  - slug: cn-sysu-careers
+    name: 中山大学 · 人才招聘
+    platform: 中山大学
+    source_type: web_list
+    url: 'https://rcb.sysu.edu.cn/zp'
+    topic_tags: [cn-mainland, job, academic]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 中山大学
+      location: 中国 · 广州
+      href_regex: '/article/'
+      include_keywords: [招聘, 诚聘, 岗位, 引才, 博士后, 招募]
+      exclude_keywords: [拟聘, 公示, 笔试成绩, 面试名单]
+      max_results: 16
+  - slug: cn-uestc-careers
+    name: 电子科技大学 · 招聘启事
+    platform: 电子科技大学
+    source_type: web_list
+    url: 'https://www.jobs.uestc.edu.cn/index/zpqs.htm'
+    topic_tags: [cn-mainland, job, academic]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 电子科技大学
+      location: 中国 · 成都
+      href_regex: '/info/'
+      include_keywords: [招聘, 诚聘, 岗位, 引才, 博士后, 招募]
+      exclude_keywords: [拟聘, 公示, 笔试成绩, 面试名单]
+      max_results: 16
+  - slug: cn-apm-careers
+    name: 中科院精密测量院 · 科研与博士后招聘
+    platform: 中科院精密测量院
+    source_type: web_list
+    url: 'https://apm.cas.cn/rczp_160450/'
+    topic_tags: [cn-mainland, job, academic, physics]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 中科院精密测量院
+      location: 中国 · 武汉
+      href_regex: '/rczp_160450/[0-9]'
+      include_keywords: [招聘, 诚聘, 岗位, 引才, 博士后, 招募]
+      exclude_keywords: [拟聘, 公示, 笔试成绩, 面试名单]
+      max_results: 16
+  - slug: cn-xjtu-careers
+    name: 西安交通大学 · 教师及科研人员招聘
+    platform: 西安交通大学
+    source_type: web_list
+    url: 'https://hr.xjtu.edu.cn/zoxxlbye.jsp?urltype=tree.TreeTempUrl&wbtreeid=1018'
+    topic_tags: [cn-mainland, job, academic]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 西安交通大学
+      location: 中国 · 西安
+      href_regex: '/info/1018/'
+      include_keywords: [招聘, 诚聘, 岗位, 引才, 博士后, 招募]
+      exclude_keywords: [拟聘, 公示, 笔试成绩, 面试名单]
+      max_results: 16
+  - slug: cn-hit-careers
+    name: 哈尔滨工业大学 · 博士后招聘
+    platform: 哈尔滨工业大学
+    source_type: web_list
+    url: 'https://rsc.hit.edu.cn/'
+    topic_tags: [cn-mainland, job, academic]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      category_hint: job
+      institution: 哈尔滨工业大学
+      location: 中国 · 哈尔滨
+      href_regex: '/article/'
+      include_keywords: [招聘, 诚聘, 岗位, 引才, 博士后, 招募]
+      exclude_keywords: [拟聘, 公示, 笔试成绩, 面试名单]
+      max_results: 16

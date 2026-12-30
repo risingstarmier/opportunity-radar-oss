@@ -32,6 +32,7 @@ from ..db import SessionLocal, get_db, init_db
 from ..deep_crawl import deep_enrich_single_opportunity, deep_enrich_top_opportunities
 from ..demo import seed_demo_opportunities
 from ..discovery import clip_opportunity, discover_sources
+from ..employment import build_employment_view
 from ..enrichment import count_pending_enrichment, enrich_opportunities
 from ..heat import compute_opportunity_heat, recompute_heat_tiers
 from ..http import validate_url_syntax_and_host
@@ -46,7 +47,16 @@ from ..ingestion.packs import (
     list_source_packs,
     list_starter_bundles,
     remove_source_from_pack,
+    source_tracks_for,
     uninstall_source_pack,
+)
+from ..ingestion.bundle_workspace import (
+    apply_bundle_selection,
+    build_bundle_workspace,
+    create_bundle_region,
+    delete_bundle_region,
+    reset_bundle_customizations,
+    update_bundle_region,
 )
 from ..ingestion.probe import probe_source_url
 from ..ingestion.sync import SyncInProgressError, dedupe_existing_opportunities, run_sync
@@ -257,6 +267,43 @@ class ComposeBundleRequest(BaseModel):
     dry_run: bool = False
 
 
+class BundleRegionTopicPayload(BaseModel):
+    id: str | None = None
+    label: str = ""
+    emoji: str | None = None
+    desc: str | None = None
+    source_slugs: list[str] = Field(default_factory=list)
+
+
+class BundleRegionUpdateRequest(BaseModel):
+    title: str | None = None
+    emoji: str | None = None
+    countries: str | None = None
+    subtitle: str | None = None
+    hidden: bool | None = None
+    hidden_topics: list[str] | None = None
+    topic_lists: dict[str, list[str] | None] | None = None
+    extra_topics: list[BundleRegionTopicPayload] | None = None
+    topics: list[BundleRegionTopicPayload] | None = None
+
+
+class BundleRegionCreateRequest(BaseModel):
+    board: str = "cn"
+    title: str = ""
+    emoji: str | None = None
+    countries: str | None = None
+    subtitle: str | None = None
+    topics: list[BundleRegionTopicPayload] = Field(default_factory=list)
+
+
+class ApplySelectionRequest(BaseModel):
+    source_slugs: list[str] = Field(default_factory=list)
+    regions: list[str] = Field(default_factory=list)
+    topics: list[str] = Field(default_factory=list)
+    apply_profile: bool = True
+    replace_existing: bool = False
+
+
 class CreatePackRequest(BaseModel):
     name: str = Field(default="", max_length=64)
     title: str = Field(min_length=1, max_length=120)
@@ -461,6 +508,7 @@ class CategoriesUpdateRequest(BaseModel):
 class EnrichRequest(BaseModel):
     limit: int | None = Field(default=None, ge=1, le=200)
     force: bool = False
+    target_ids: list[int] | None = Field(default=None, max_length=200)
 
 class ClipRequest(BaseModel):
     url: str = ""
@@ -492,6 +540,12 @@ class BatchSourcesRequest(BaseModel):
     items: list[BatchSourceItem]
 
 
+class BulkSourcesRequest(BaseModel):
+    action: Literal["pause", "enable", "uninstall"]
+    tracks: list[str] = Field(default_factory=list, max_length=12)
+    slugs: list[str] = Field(default_factory=list, max_length=500)
+
+
 class ExternalLinkCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     platform: str = ""
@@ -521,6 +575,7 @@ def _source_dict(src: Source, count: int | None = None) -> dict[str, Any]:
         "source_type": src.source_type,
         "url": src.url,
         "topic_tags": list(src.topic_tags or []),
+        "tracks": source_tracks_for(src),
         "reliability_tier": src.reliability_tier,
         "difficulty_tier": src.difficulty_tier,
         "config": dict(src.config or {}),
@@ -636,6 +691,7 @@ def _opportunity_item(
             "fit_label": opp.fit_label or "",
             "fit_reason": opp.fit_reason or "",
             "evidence_quote": opp.evidence_quote or "",
+            "employment": build_employment_view(opp),
             "is_enriched": is_enriched,
             "detail_fetched": bool(opp.detail_text and len(opp.detail_text) >= 40),
             "detail_chars": len(opp.detail_text or ""),
@@ -1139,6 +1195,28 @@ def repair_source_api(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@app.get("/api/v1/applications")
+def applications(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+    """Keep personal applications independent of discovery ranking and source filters."""
+    if not is_mobile_authenticated(request, db):
+        raise HTTPException(status_code=403, detail="请先解锁")
+    labels = {c["key"]: c["label"] for c in get_effective_categories(db)}
+    rows = db.scalars(
+        select(Opportunity)
+        .join(Opportunity.source)
+        .options(contains_eager(Opportunity.source))
+        .where(Opportunity.user_status.in_(["saved", "preparing", "applied"]))
+        .order_by(Opportunity.id.desc())
+    )
+    items = []
+    for row in rows:
+        item = _opportunity_item(row, row.source.slug, labels)
+        item["paused"] = not (row.active and row.source.enabled and
+                              row.source.lifecycle_status in ("ACTIVE", "PROBATION"))
+        items.append(item)
+    return {"items": items}
+
+
 @app.get("/api/v1/opportunities")
 def opportunities(
     request: Request,
@@ -1169,7 +1247,9 @@ def refresh_advisor_api(db: Session = Depends(get_db)) -> dict[str, Any]:  # noq
 def enrich_opportunities_api(
     payload: EnrichRequest, db: Session = Depends(get_db)  # noqa: B008
 ) -> dict[str, Any]:
-    return enrich_opportunities(db, limit=payload.limit, force=payload.force)
+    return enrich_opportunities(
+        db, limit=payload.limit, force=payload.force, target_ids=payload.target_ids
+    )
 
 
 @app.post("/api/v1/opportunities/deep-enrich")
@@ -1571,6 +1651,78 @@ def delete_source(slug: str, db: Session = Depends(get_db)) -> dict[str, Any]:  
     return {"deleted": slug}
 
 
+@app.post("/api/v1/sources/bulk")
+def bulk_sources(payload: BulkSourcesRequest, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+    rows = db.execute(select(Source)).scalars().all()
+    wanted_tracks = {t.strip().lower() for t in payload.tracks if t.strip()}
+    wanted_slugs = {s.strip() for s in payload.slugs if s.strip()}
+    targets: list[Source] = []
+    for src in rows:
+        if wanted_slugs and src.slug not in wanted_slugs:
+            continue
+        if wanted_tracks and not (set(source_tracks_for(src)) & wanted_tracks):
+            continue
+        targets.append(src)
+    if not targets:
+        return {
+            "ok": True,
+            "action": payload.action,
+            "affected": 0,
+            "deleted": [],
+            "backup": None,
+            "message": "没有匹配的信源",
+        }
+    if payload.action == "pause":
+        affected = 0
+        for src in targets:
+            if src.lifecycle_status == "ARCHIVED":
+                continue
+            if src.lifecycle_status != "PAUSED" or src.enabled:
+                src.lifecycle_status = "PAUSED"
+                src.enabled = False
+                affected += 1
+        db.commit()
+        return {
+            "ok": True,
+            "action": "pause",
+            "affected": affected,
+            "deleted": [],
+            "backup": None,
+            "message": f"已停用 {affected} 个信源",
+        }
+    if payload.action == "enable":
+        affected = 0
+        for src in targets:
+            if src.lifecycle_status == "PAUSED":
+                src.lifecycle_status = "ACTIVE"
+                src.enabled = True
+                affected += 1
+        db.commit()
+        return {
+            "ok": True,
+            "action": "enable",
+            "affected": affected,
+            "deleted": [],
+            "backup": None,
+            "message": f"已重新启用 {affected} 个已暂停信源",
+        }
+    backup = create_db_backup("pre-bulk-uninstall", db=db)
+    if not backup.get("ok") or not backup.get("filename"):
+        raise HTTPException(status_code=422, detail="备份失败，未执行批量卸载。请检查数据目录权限与剩余空间。")
+    deleted = [src.slug for src in targets]
+    for src in targets:
+        db.delete(src)
+    db.commit()
+    return {
+        "ok": True,
+        "action": "uninstall",
+        "affected": len(deleted),
+        "deleted": deleted,
+        "backup": backup.get("filename"),
+        "message": f"已卸载 {len(deleted)} 个信源（卸载前已自动备份）",
+    }
+
+
 @app.post("/api/v1/sources/probe")
 def probe(payload: ProbeRequest) -> dict[str, Any]:
     return probe_source_url(payload.url, prefer_mode=payload.prefer_mode).to_dict()
@@ -1693,7 +1845,63 @@ def starter_bundles_api(db: Session = Depends(get_db)) -> list[dict[str, Any]]: 
 
 @app.get("/api/v1/starter-bundles/matrix")
 def starter_bundles_matrix_api(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
-    return get_bundle_matrix(session=db)
+    matrix = get_bundle_matrix(session=db)
+    matrix.update(build_bundle_workspace(db))
+    return matrix
+
+
+@app.post("/api/v1/starter-bundles/apply-selection")
+def apply_bundle_selection_api(
+    payload: ApplySelectionRequest, db: Session = Depends(get_db)  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return apply_bundle_selection(
+            db,
+            source_slugs=payload.source_slugs,
+            regions=payload.regions,
+            topics=payload.topics,
+            apply_profile=payload.apply_profile,
+            replace_existing=payload.replace_existing,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/starter-bundles/regions")
+def create_bundle_region_api(
+    payload: BundleRegionCreateRequest, db: Session = Depends(get_db)  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return create_bundle_region(db, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.put("/api/v1/starter-bundles/regions/{region_id}")
+def update_bundle_region_api(
+    region_id: str,
+    payload: BundleRegionUpdateRequest,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return update_bundle_region(db, region_id, payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.delete("/api/v1/starter-bundles/regions/{region_id}")
+def delete_bundle_region_api(
+    region_id: str, db: Session = Depends(get_db)  # noqa: B008
+) -> dict[str, Any]:
+    try:
+        return delete_bundle_region(db, region_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/starter-bundles/customizations/reset")
+def reset_bundle_customizations_api(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+    return reset_bundle_customizations(db)
 
 
 @app.post("/api/v1/starter-bundles/compose")

@@ -1,3 +1,7 @@
+import { Detail } from "./Detail";
+import { useTaste, personalize } from "./Taste";
+import { BoardHeader } from "./BoardHeader";
+import "./boards.css";
 import { Dictation } from "./Dictation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,22 +12,16 @@ import {
   Building2,
   CalendarClock,
   CalendarPlus,
-  CheckCircle2,
-  ClipboardPaste,
-  Coins,
+  ChevronDown,
   Columns2,
   Compass,
   ExternalLink,
-  EyeOff,
   Flame,
   Globe,
-  GraduationCap,
   Grid2X2,
   LayoutGrid,
   Map as MapIcon,
   MapPin,
-  MessageSquare,
-  Quote,
   RefreshCw,
   ScanSearch,
   Search,
@@ -34,6 +32,7 @@ import {
 import { api } from "../api";
 import type { AdvisorDigest, BriefingArticle, RadarProfile, SmartSearchResponse, TaskProgressItem, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
 import { AdvisorBento } from "./AdvisorBento";
+import { EmploymentBoard, belongsToJobs } from "./EmploymentBoard";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
 import { smartFilterAndRankArticles } from "../lib/smartSearch";
@@ -42,7 +41,6 @@ import {
   FUNDING_ORDER,
   MAP_H,
   MAP_W,
-  STAGE_LABELS,
   WORLD_LANDS,
   categoryMetaFor,
   formatDeadline,
@@ -58,7 +56,7 @@ import {
 } from "../lib/opportunity";
 
 interface Props {
-  domainName: string;
+  onSources: (mode: "research" | "employment", slug?: string) => void;
   voice?: VoiceSettingsPublic;
   items: BriefingArticle[];
   loading?: boolean;
@@ -92,10 +90,19 @@ const REGION_BADGE_TEXT: Record<string, string> = {
 const STATUS_META: Record<UserOpportunityStatus, { label: string; cls: string }> = {
   new: { label: "未标记", cls: "chip" },
   saved: { label: "已收藏", cls: "chip accent" },
-  preparing: { label: "准备材料", cls: "chip warn" },
+  preparing: { label: "准备中", cls: "chip warn" },
   applied: { label: "已投递", cls: "chip ok" },
   hidden: { label: "已隐藏", cls: "chip" },
 };
+
+function academicOrder(a: BriefingArticle) {
+  const category = a.opportunity?.category || a.type;
+  if (category === "phd" || category === "master") return 0;
+  if (/大学|学院|天文台|博士后|university|postdoc/i.test([a.opportunity?.institution, a.title, a.opportunity?.zh_title, a.zh_title].join(" "))) return 1;
+  if (category === "summer_intern") return 2;
+  if (category === "conference") return 3;
+  return 4;
+}
 
 function statusOf(art: BriefingArticle): UserOpportunityStatus {
   return (art.opportunity?.user_status || art.user_status || "new") as UserOpportunityStatus;
@@ -132,6 +139,13 @@ function OpportunityCard({
 
   return (
     <article
+      role="button" tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
       className={`bento-card ${isLead ? "lead" : ""} ${compact ? "compact" : ""} ${
         opp?.fit_label === "high" ? "high-fit-card" : ""
       } fade-in`}
@@ -142,7 +156,7 @@ function OpportunityCard({
         {/* De-noised 3-anchor top bar */}
         <div className="row-between" style={{ gap: 6, marginBottom: 8 }}>
           <div className="opp-card-tags" style={{ marginBottom: 0 }}>
-            <span className={cm.cls}>{opp?.category_label || cm.label}</span>
+            <span className={cm.cls}>{catKey === "job" ? "岗位" : opp?.category_label || cm.label}</span>
             {(opp?.subfield_label || art.subfield_label) && (
               <span
                 className="opp-tag subfield-pill"
@@ -164,8 +178,8 @@ function OpportunityCard({
               e.stopPropagation();
               onQuickSave(art);
             }}
-            title={isTracked ? "取消收藏" : "收藏"}
-            aria-label="收藏项目"
+            title={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏"}
+            aria-label={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏项目"}
           >
             <Bookmark size={13} fill={isTracked ? "currentColor" : "none"} />
           </button>
@@ -183,7 +197,7 @@ function OpportunityCard({
           {!compact && (
             <>
               <span>·</span>
-              <span className={`meta-funding ${FUNDING_META[funding].cls}`}>
+              <span title={opp?.funding} className={`meta-funding ${FUNDING_META[funding].cls}`}>
                 {FUNDING_META[funding].short}
               </span>
             </>
@@ -192,9 +206,9 @@ function OpportunityCard({
 
         {redFlags.length > 0 && !compact && (
           <div className="redflag-row">
-            {redFlags.slice(0, 2).map((flag) => (
-              <span key={flag} className="redflag-pill">
-                <AlertTriangle size={10} /> {flag}
+            {redFlags.slice(0, 1).map((flag) => (
+              <span key={flag} title={redFlags.join(" · ")} className="redflag-pill">
+                <AlertTriangle size={10} /> {flag}{redFlags.length>1 && ` · 另有 ${redFlags.length-1} 项`}
               </span>
             ))}
           </div>
@@ -244,7 +258,7 @@ function CardGrid({
   const compact = density === "four";
   const [page,setPage] = useState(0);
   const grid = useRef<HTMLDivElement>(null);
-  const size = compact ? 24 : 12;
+  const size = compact ? 12 : 8;
   const pages = Math.ceil(items.length / size);
   const current = Math.min(page, Math.max(0,pages-1));
   const signature = items.map(x=>x.id).join(",");
@@ -280,7 +294,7 @@ function CardGrid({
 }
 
 export function OpportunityBoard({
-  domainName,
+  onSources,
   voice,
   items,
   loading = false,
@@ -300,6 +314,12 @@ export function OpportunityBoard({
   onToast,
 }: Props) {
   const qc = useQueryClient();
+  const [boardMode, setBoardMode] = useState<"research" | "employment">(() => {
+    const modeParam = new URLSearchParams(window.location.search).get("mode");
+    if (modeParam === "jobs" || modeParam === "employment") return "employment";
+    if (modeParam === "research") return "research";
+    return window.localStorage.getItem("or-board-mode") === "employment" ? "employment" : "research";
+  });
   const [cat, setCat] = useState<CatFilter>("all");
   const [subfield, setSubfield] = useState<string>("all");
   const [funnel, setFunnel] = useState<FunnelFilter>("all");
@@ -314,21 +334,22 @@ export function OpportunityBoard({
   const [selectedPlatform, setSelectedPlatform] = useState<string>("all");
   const [selectedFunding, setSelectedFunding] = useState<string>("all");
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
+  const [employmentDetail, setEmploymentDetail] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [memoDraft, setMemoDraft] = useState("");
+  const taste=useTaste("research");
   const [aiSearch, setAiSearch] = useState<SmartSearchResponse | null>(null);
   const [aiSearching, setAiSearching] = useState(false);
   const [useLexicalOverride, setUseLexicalOverride] = useState(false);
   const searchSeq = useRef(0);
 
   useEffect(() => {
-    if (!externalSearch) return;
+    if (boardMode !== "research" || !externalSearch) return;
     setSearch(externalSearch);
     setCat("all");
     setSubfield("all");
     setFunnel("all");
     onClearExternalSearch?.();
-  }, [externalSearch, onClearExternalSearch]);
+  }, [boardMode, externalSearch, onClearExternalSearch]);
 
   const selected = useMemo(
     () => (selectedId === null ? null : items.find((i) => i.id === selectedId) ?? null),
@@ -336,24 +357,11 @@ export function OpportunityBoard({
   );
 
   useEffect(() => {
-    if (externalSelectedId !== null && externalSelectedId !== undefined) {
+    if (boardMode === "research" && externalSelectedId !== null && externalSelectedId !== undefined) {
       setSelectedId(externalSelectedId);
       onClearExternalSelected?.();
     }
-  }, [externalSelectedId, onClearExternalSelected]);
-
-  useEffect(() => {
-    setMemoDraft(selected?.opportunity?.user_note || selected?.user_note || "");
-  }, [selected?.id]);
-
-  useEffect(() => {
-    if (!selected) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedId(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selected]);
+  }, [boardMode, externalSelectedId, onClearExternalSelected]);
 
   const [refreshFollow, setRefreshFollow] = useState(false);
   const refreshStartRef = useRef(0);
@@ -493,6 +501,10 @@ export function OpportunityBoard({
 
   const handleQuickSave = (art: BriefingArticle) => {
     const cur = statusOf(art);
+    if (cur === "preparing" || cur === "applied") {
+      setSelectedId(art.id);
+      return;
+    }
     const next = cur === "new" ? "saved" : "new";
     statusMut.mutate({ id: art.id, user_status: next });
   };
@@ -502,8 +514,8 @@ export function OpportunityBoard({
       categories && categories.length > 0
         ? categories
         : [
-            { key: "phd", label: "全奖博士" },
-            { key: "master", label: "全奖硕士" },
+            { key: "phd", label: "博士" },
+            { key: "master", label: "硕士" },
             { key: "summer_intern", label: "暑研 / 实习" },
             { key: "job", label: "科研岗位" },
             { key: "conference", label: "国际会议" },
@@ -511,10 +523,18 @@ export function OpportunityBoard({
     [categories],
   );
 
-  const visiblePool = useMemo(
-    () => items.filter((it) => it.opportunity?.fit_label !== "irrelevant"),
-    [items],
-  );
+  const [showAdvice, setShowAdvice] = useState(false);
+  const [includeJobs, setIncludeJobs] = useState(false);
+  const visiblePool = useMemo(() => items.filter((it) => {
+    if (it.opportunity?.fit_label === "irrelevant") return false;
+    const category = it.opportunity?.category || it.type;
+    if (includeJobs || !["job", "summer_intern", "competition"].includes(category)) return true;
+    const tags = it.tags || [];
+    const title = it.opportunity?.zh_title || it.zh_title || it.title;
+    return /研究|科研|暑研|博士后|天文|物理|实验室|学术|课题组|research|postdoc|fellowship|scientist|academic/i.test(title)
+      || tags.some(tag => ["physics", "astronomy", "postdoc", "academic", "lab"].includes(tag.toLowerCase()))
+      || (category === "summer_intern" && tags.includes("research"));
+  }), [items, includeJobs]);
 
   const funnelCounts = useMemo(() => {
     const c = { saved: 0, preparing: 0, applied: 0 };
@@ -635,6 +655,7 @@ export function OpportunityBoard({
 
   const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
 
+  const personal=useMemo(()=>personalize(visiblePool,"research",taste),[visiblePool,taste]);
   const baseFiltered = useMemo(() => {
     let list: BriefingArticle[];
     if (search.trim() && activeAi && activeAi.mode === "ai_semantic") {
@@ -658,8 +679,12 @@ export function OpportunityBoard({
       });
       return topLimit > 0 ? sorted.slice(0, topLimit) : sorted;
     }
+    if (!search.trim() && !includeJobs && cat === "all" && !topLimit) {
+      list = [...list].sort((a,b) => academicOrder(a) - academicOrder(b));
+    }
+    if(!search.trim() && funnel==="all") list=personalize(list,"research",taste).items;
     return topLimit > 0 ? list.slice(0, topLimit) : list;
-  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit]);
+  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit, includeJobs, cat,taste,funnel]);
 
   const platformGroups = useMemo(() => {
     const groups = new Map<string, BriefingArticle[]>();
@@ -768,41 +793,140 @@ export function OpportunityBoard({
     }
   };
 
-  return (
-    <div className="apple-stack">
-      <div className="board-intro"><ProfileRibbon profile={profile} onToast={onToast} />
-      <AdvisorBento
-        advisor={advisor}
-        hasApiKey={hasApiKey}
-        onSelectOpportunity={(id) => setSelectedId(id)}
-        onOpenSettings={onOpenSettings}
-        onToast={onToast}
-      />
+  const externalItem = items.find(a=>a.id===externalSelectedId);
+  const academicTarget = externalItem && !belongsToJobs(externalItem);
+  useEffect(()=>{
+    if(boardMode === "employment" && academicTarget) changeBoardMode("research");
+  },[boardMode,academicTarget]);
+  const changeBoardMode = (mode: "research" | "employment") => {
+    if (mode === boardMode) return;
+    setBoardMode(mode);
+    setEmploymentDetail(null);
+    window.scrollTo(0, 0);
+    window.localStorage.setItem("or-board-mode", mode);
+    const url = new URL(window.location.href);
+    url.searchParams.set("mode", mode === "employment" ? "jobs" : "research");
+    window.history.replaceState({}, "", url);
+    setSelectedId(null);
+  };
+
+  return <>
+      <div hidden={boardMode !== "employment"}>
+        <div className="apple-stack radar-workspace">
+        <EmploymentBoard active={boardMode === "employment"}
+          onChange={changeBoardMode}
+          onSources={(slug) => onSources("employment", slug)}
+          onExportCalendar={(id)=>void exportCalendar(id)}
+          exporting={exporting}
+          voice={voice}
+          items={items}
+          loading={loading}
+          profile={profile}
+          hasApiKey={hasApiKey}
+          pendingEnrichment={pendingEnrichment}
+          externalSelectedId={boardMode === "employment" && !academicTarget ? employmentDetail ?? externalSelectedId : null}
+          onClearExternalSelected={() => {
+            setEmploymentDetail(null);
+            onClearExternalSelected?.();
+          }}
+          externalSearch={boardMode === "employment" ? externalSearch : null}
+          onClearExternalSearch={onClearExternalSearch}
+          onAskAssistant={onAskAssistant}
+          onOpenSettings={onOpenSettings}
+          onOpenClip={onOpenClip}
+          onToast={onToast}
+        />
+        </div>
       </div>
-      <section className="editorial-masthead fade-in">
+    {boardMode === "research" && <div className="apple-stack radar-workspace">
+      <BoardHeader mode="research" onChange={changeBoardMode} count={visiblePool.length}
+        onSources={() => onSources("research")} onAdd={() => onOpenClip?.("")}
+        busy={refreshMut.isPending || refreshFollow} onRefresh={() => refreshMut.mutate()}
+        search={(
+          <div className="opp-search-group">
+            <div className="opp-quick-search">
+              <Search size={13} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && search.trim() && hasApiKey) {
+                    e.preventDefault();
+                    void runAiSemanticSearch(search);
+                  }
+                }}
+                aria-label="搜索科研机会" placeholder="搜索学校、研究方向或资助"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="opp-search-clear"
+                  aria-label="清空搜索"
+                  onClick={() => {
+                    setSearch("");
+                    setAiSearch(null);
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+            {hasApiKey && search.trim().length >= 2 && (
+              <button
+                type="button"
+                className="btn sm primary"
+                disabled={aiSearching}
+                onClick={() => void runAiSemanticSearch(search)}
+                title="调用已配置的模型理解语义并精准筛选"
+              >
+                <Sparkles size={12} className={aiSearching ? "spin" : ""} />
+                {aiSearching ? "思考中…" : "AI 搜"}
+              </button>
+            )}
+            <Dictation
+              voice={voice}
+              mode="search"
+              label="语音搜索机会"
+              onText={(spoken) => {
+                setSearch(spoken);
+                if (hasApiKey && spoken.trim().length >= 2) {
+                  void runAiSemanticSearch(spoken);
+                }
+              }}
+              onToast={onToast}
+            />
+          </div>
+
+        )}
+      />
+      <section className="editorial-masthead research-controls">
         <div className="masthead-meta">
           <button
             type="button"
             className="issue-badge clickable-badge"
             onClick={() => onOpenSettings?.("profile")}
-            title="点击切换地区范围与个人偏好"
+            title="设置地区偏好"
           >
             <Globe size={13} /> {regionText}
           </button>
           <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            机会 <strong>{visiblePool.length}</strong> 条
-            <HelpTip title="看板范围" items={[{ text: "按所选地区与已启用来源汇总；导出日历仅包含收藏和准备中有明确截止日期的项目。" }]} />
+            <button type="button" className="research-scope" aria-pressed={includeJobs}
+              onClick={() => { setIncludeJobs(!includeJobs); setCat("all"); setSubfield("all"); }}>
+              {includeJobs ? "含全部岗位" : "科研优先"} <ChevronDown size={13} />
+            </button>
+            <HelpTip title="看板范围" items={[{ text: "默认显示学位、会议和科研相关岗位。学位与高校项目优先展示。点「科研优先」可查看全部岗位。日历包含两版中已收藏或准备中的有效截止日。" }]} />
           </span>
           <div className="board-actions">
-            <button type="button" className="btn sm" onClick={() => onOpenClip?.("")}>
-              <ClipboardPaste size={13} /> 添加机会
+            <details className="tool-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}>
+              <summary className="btn sm">更多操作</summary><div onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>
+            <button type="button" className="btn sm" onClick={() => setShowAdvice(!showAdvice)} aria-expanded={showAdvice}>
+              查看推荐分析
             </button>
             <button type="button" className="btn sm" disabled={exporting}
               onClick={() => void exportCalendar()} title="导出收藏和准备中尚未截止的项目">
               <CalendarPlus size={13} /> 导出日历
             </button>
-            <details className="tool-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}>
-              <summary className="btn sm">更多操作</summary><div onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>
+
             <button
               type="button"
               className="btn sm"
@@ -847,21 +971,20 @@ export function OpportunityBoard({
                     : "摘要已更新"}
             </button>
             </div></details>
-            <button
-              type="button"
-              className="btn sm"
-              disabled={refreshMut.isPending || refreshFollow}
-              onClick={() => refreshMut.mutate()}
-            >
-              <RefreshCw size={13} className={refreshMut.isPending || refreshFollow ? "spin" : ""} />
-              {refreshMut.isPending ? "提交中…" : refreshFollow ? "同步中…" : "刷新来源"}
-            </button>
           </div>
         </div>
 
-        <h1 className="masthead-headline" style={{ fontSize: 22 }}>
-          {domainName}
-        </h1>
+        {showAdvice && (
+        <div className="board-intro"><ProfileRibbon profile={profile} onToast={onToast} />
+      <AdvisorBento
+        advisor={advisor}
+        hasApiKey={hasApiKey}
+        onSelectOpportunity={(id) => setSelectedId(id)}
+        onOpenSettings={onOpenSettings}
+        onToast={onToast}
+      />
+      </div>
+        )}
         {activeTask && (
           <div className="live-progress-card fade-in" role="status" aria-live="polite">
             <div className="row-between" style={{ gap: 8 }}>
@@ -882,7 +1005,7 @@ export function OpportunityBoard({
         )}
 
         {/* Application Funnel + Dynamic Categories */}
-        <div className="opp-filter-row">
+        <div className="opp-filter-row" aria-label="机会类别和进度">
           <button
             type="button"
             className={`subtab-btn ${cat === "all" && funnel === "all" && subfield === "all" ? "active" : ""}`}
@@ -894,14 +1017,14 @@ export function OpportunityBoard({
           >
             全部 ({countsByCat.all || 0})
           </button>
-          {effectiveCategories.map((c) => (
+          {effectiveCategories.filter(c => countsByCat[c.key] || cat === c.key).map((c) => (
             <button
               key={c.key}
               type="button"
               className={`subtab-btn ${cat === c.key ? "active" : ""}`}
               onClick={() => setCat(c.key)}
             >
-              {c.label} ({countsByCat[c.key] || 0})
+              {c.key === "phd" ? "博士" : c.key === "master" ? "硕士" : c.key === "job" && includeJobs ? "岗位" : c.label} ({countsByCat[c.key] || 0})
             </button>
           ))}
           <span className="filter-divider" />
@@ -941,59 +1064,6 @@ export function OpportunityBoard({
             </button>
           ))}
 
-          <div className="opp-search-group">
-            <div className="opp-quick-search">
-              <Search size={13} />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && search.trim() && hasApiKey) {
-                    e.preventDefault();
-                    void runAiSemanticSearch(search);
-                  }
-                }}
-                placeholder={hasApiKey ? "搜地区 / 方向 / 自然语言需求…" : "搜机构 / 地区 / 方向 / 全奖…"}
-              />
-              {search && (
-                <button
-                  type="button"
-                  className="opp-search-clear"
-                  aria-label="清空搜索"
-                  onClick={() => {
-                    setSearch("");
-                    setAiSearch(null);
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-            {hasApiKey && search.trim().length >= 2 && (
-              <button
-                type="button"
-                className="btn sm primary"
-                disabled={aiSearching}
-                onClick={() => void runAiSemanticSearch(search)}
-                title="调用已配置的模型理解语义并精准筛选"
-              >
-                <Sparkles size={12} className={aiSearching ? "spin" : ""} />
-                {aiSearching ? "思考中…" : "AI 搜"}
-              </button>
-            )}
-            <Dictation
-              voice={voice}
-              mode="search"
-              label="语音搜索机会"
-              onText={(spoken) => {
-                setSearch(spoken);
-                if (hasApiKey && spoken.trim().length >= 2) {
-                  void runAiSemanticSearch(spoken);
-                }
-              }}
-              onToast={onToast}
-            />
-          </div>
 
         </div>
         {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && baseFiltered.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
@@ -1400,295 +1470,16 @@ export function OpportunityBoard({
         </>
       )}
 
-      {/* Fixed Right Slide-Over Detail Drawer (never drifts to bottom!) */}
-      {selected && (
-        <div
-          className="drawer-backdrop"
-          onClick={() => setSelectedId(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <aside className="drawer-panel detail-drawer" onClick={(e) => e.stopPropagation()}>
-            {(() => {
-              const opp = selected.opportunity;
-              const catKey = opp?.category || selected.type || "phd";
-              const cm = categoryMetaFor(catKey, effectiveCategories);
-              const dl = formatDeadline(opp?.deadline);
-              const funding = fundingKey(opp?.funding, opp?.funding_tier);
-              const stages = opp?.stage_tags ?? [];
-              const redFlags = opp?.red_flags ?? [];
-              const alsoPlatforms = opp?.also_platforms ?? selected.also_platforms ?? [];
-              const curStatus = statusOf(selected);
-
-              return (
-                <>
-                  <div className="row-between" style={{ marginBottom: 12 }}>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                      <span className={cm.cls}>{opp?.category_label || cm.label}</span>
-                      {(opp?.subfield_label || selected.subfield_label) && (
-                        <span className="opp-tag subfield-pill">
-                          {opp?.subfield || selected.subfield} · {opp?.subfield_label || selected.subfield_label}
-                        </span>
-                      )}
-                      <span className="platform-pill">
-                        <Building2 size={11} /> {platformOf(selected)}
-                      </span>
-                      {alsoPlatforms.map((p) => (
-                        <span key={p} className="platform-pill">
-                          + {p}
-                        </span>
-                      ))}
-                      <span className={`opp-tag time-tag tone-${dl.tone}`}>
-                        <CalendarClock size={11} /> {dl.text}
-                      </span>
-                      {opp?.detail_fetched && (
-                        <span className="chip ok" title={`已抓取官网详情正文 ${opp.detail_chars ?? 0} 字`}>
-                          已获取原文
-                        </span>
-                      )}
-                    </div>
-                    <button type="button" className="btn sm" onClick={() => setSelectedId(null)}>
-                      <X size={14} /> 关闭
-                    </button>
-                  </div>
-
-                  <h2 style={{ margin: "0 0 4px", fontSize: 20, lineHeight: 1.38 }}>
-                    {opp?.zh_title || selected.zh_title || selected.title}
-                  </h2>
-                  <div className="muted" style={{ fontSize: 12.5, marginBottom: 14 }}>
-                    原标题：{selected.title}
-                  </div>
-
-                  {!!selected.match_reasons?.length && (
-                    <p style={{ fontSize: 13, margin: "0 0 8px" }}>
-                      匹配依据　{selected.match_reasons.join(" · ")}
-                    </p>
-                  )}
-                  <p className="muted" style={{ fontSize: 12, margin: "0 0 14px" }}>
-                    {opp?.platform || selected.source} · {opp?.source_checked_at
-                      ? "上次检查 " + new Date(opp.source_checked_at).toLocaleString("zh-CN")
-                      : "暂无检查记录"}
-                    {opp?.source_failed && " · 更新失败，信息可能已过时"}
-                  </p>
-                  {opp?.recent_change && (
-                    <aside className="digest-lead-box" style={{ marginBottom: 14, overflowWrap: "anywhere" }}>
-                      <strong>采集记录有变化 · {new Date(opp.recent_change.at).toLocaleDateString("zh-CN")}</strong>
-                      {opp.recent_change.lines.map(line => <div key={line}>{line}</div>)}
-                      <small>请到发布网站核实。</small>
-                    </aside>
-                  )}
-
-                  {/* Application Status Funnel Switcher */}
-                  <div className="funnel-drawer-bar">
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      申请进度：
-                    </span>
-                    {(["new", "saved", "preparing", "applied"] as const).map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        className={`subtab-btn ${curStatus === st ? "active" : ""}`}
-                        disabled={statusMut.isPending}
-                        onClick={() => statusMut.mutate({ id: selected.id, user_status: st })}
-                      >
-                        {STATUS_META[st].label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {redFlags.length > 0 && (
-                    <div className="drawer-redflag-box">
-                      <div className="digest-sec-title" style={{ color: "var(--danger)", marginBottom: 6 }}>
-                        <AlertTriangle size={13} /> 需要核实
-                      </div>
-                      <div className="redflag-row" style={{ margin: 0 }}>
-                        {redFlags.map((flag) => (
-                          <span key={flag} className="redflag-pill">
-                            {flag}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {stages.length > 0 && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
-                      <span className="muted" style={{ fontSize: 12.5 }}>
-                        适用阶段：
-                      </span>
-                      {stages.map((s) => (
-                        <span key={s} className="chip">
-                          {STAGE_LABELS[s] || s}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="opp-info-grid">
-                    <div className="digest-section">
-                      <div className="digest-sec-title">
-                        <GraduationCap size={13} /> 主办 / 招聘机构
-                      </div>
-                      <p>{opp?.institution || selected.source}</p>
-                    </div>
-                    <div className="digest-section">
-                      <div className="digest-sec-title">
-                        <MapPin size={13} /> 国家与地区
-                      </div>
-                      <p>{opp?.location || "待确认"}</p>
-                    </div>
-                    <div className={`digest-section accent ${FUNDING_META[funding].cls}`}>
-                      <div className="digest-sec-title">
-                        <Coins size={13} /> 资助与薪资
-                      </div>
-                      <p>{opp?.funding || "详见官方页面"}</p>
-                    </div>
-                    <div className="digest-section">
-                      <div className="digest-sec-title">申请条件</div>
-                      <p>{opp?.eligibility || "以官方说明为准"}</p>
-                    </div>
-                  </div>
-
-                  <div className="digest-lead-box" style={{ marginTop: 14 }}>
-                    <div className="digest-label">
-                      项目简介{opp?.fit_reason ? ` · ${opp.fit_reason}` : ""}
-                    </div>
-                    <div className="digest-lead-text">
-                      {opp?.zh_oneliner || selected.zh_oneliner || selected.reason || "请查看官方页面"}
-                    </div>
-                  </div>
-
-                  {opp?.evidence_quote && (
-                    <div className="evidence-quote-box">
-                      <div className="digest-sec-title" style={{ marginBottom: 4 }}>
-                        <Quote size={12} /> 原文摘录
-                      </div>
-                      <p style={{ margin: 0, fontSize: 12.5, lineHeight: 1.6 }}>
-                        “{opp.evidence_quote}”
-                      </p>
-                    </div>
-                  )}
-
-                  {(opp?.action_checklist?.length ?? 0) > 0 && (
-                    <div className="review-item-card" style={{ marginBottom: 14 }}>
-                      <div className="digest-sec-title" style={{ marginBottom: 8 }}>
-                        申请准备清单
-                      </div>
-                      <div className="list" style={{ gap: 6 }}>
-                        {opp!.action_checklist.map((step, i) => (
-                          <div
-                            key={i}
-                            style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}
-                          >
-                            <CheckCircle2 size={14} color="var(--accent)" />
-                            <span>{step}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Personal Note / Application Memo */}
-                  <div className="field-block" style={{ marginBottom: 14 }}>
-                    <label className="field-label">申请备注</label>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <input
-                        className="input"
-                        value={memoDraft}
-                        onChange={(e) => setMemoDraft(e.target.value)}
-                        placeholder="例如：已发邮件问导师国际生签证，等回复…"
-                      />
-                      <button
-                        type="button"
-                        className="btn sm"
-                        disabled={statusMut.isPending}
-                        onClick={() => statusMut.mutate({ id: selected.id, user_note: memoDraft })}
-                      >
-                        保存备忘
-                      </button>
-                    </div>
-                  </div>
-
-                  {selected.summary && (
-                    <details style={{ marginBottom: 16 }}>
-                      <summary className="muted" style={{ cursor: "pointer", fontSize: 13 }}>
-                        展开查看原始说明
-                      </summary>
-                      <div
-                        className="probe-preview"
-                        style={{
-                          marginTop: 8,
-                          fontSize: 13,
-                          lineHeight: 1.7,
-                          whiteSpace: "pre-wrap",
-                        }}
-                      >
-                        {selected.summary}
-                      </div>
-                    </details>
-                  )}
-
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      flexWrap: "wrap",
-                      paddingTop: 12,
-                      borderTop: "1px solid var(--border)",
-                    }}
-                  >
-                    <a
-                      className="btn primary"
-                      href={safeExternalHref(opp?.apply_url || selected.url)}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      前往官方申请页 <ExternalLink size={14} />
-                    </a>
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled={deepOneMut.isPending}
-                      title="获取项目原文并调用模型分析"
-                      onClick={() => deepOneMut.mutate(selected.id)}
-                    >
-                      <ScanSearch size={14} className={deepOneMut.isPending ? "spin" : ""} />
-                      {deepOneMut.isPending ? "分析中…" : "分析原文"}
-                    </button>
-                    {onAskAssistant && (
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => {
-                          const target = selected;
-                          setSelectedId(null);
-                          onAskAssistant(target);
-                        }}
-                      >
-                        <MessageSquare size={14} /> 问助理
-                      </button>
-                    )}
-                    {dl.isoDate && dl.tone !== "expired" && (
-                      <button type="button" className="btn" disabled={exporting}
-                        onClick={() => void exportCalendar(selected.id)}>
-                        <CalendarPlus size={14} /> 加入日历
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn danger"
-                      disabled={statusMut.isPending}
-                      onClick={() => statusMut.mutate({ id: selected.id, user_status: "hidden" })}
-                    >
-                      <EyeOff size={14} /> 不合适，隐藏
-                    </button>
-                  </div>
-                </>
-              );
-            })()}
-          </aside>
-        </div>
-      )}
-    </div>
-  );
+      {selected && <Detail key={selected.id} item={selected} mode="research"
+        list={viewMode==="map"?mapFiltered:viewMode==="platform"?platformItems:viewMode==="funding"?fundingItems:baseFiltered}
+        label={selected.opportunity?.category_label || selected.label || "科研机会"}
+        reasons={personal.reasons.get(selected.id) || []} select={setSelectedId}
+        update={data=>statusMut.mutateAsync(data)}
+        sources={()=>{setSelectedId(null);onSources("research",selected.source)}}
+        ask={onAskAssistant?()=>{setSelectedId(null);onAskAssistant(selected)}:undefined}
+        analyze={()=>deepOneMut.mutate(selected.id)} busy={deepOneMut.isPending}
+        calendar={()=>void exportCalendar(selected.id)}
+        cross={belongsToJobs(selected)?()=>{changeBoardMode("employment");setEmploymentDetail(selected.id)}:undefined}/>}
+    </div>}
+  </>;
 }

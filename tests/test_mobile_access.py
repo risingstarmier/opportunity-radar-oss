@@ -207,3 +207,28 @@ def test_option_c_snapshot_and_standalone_reader_leak_zero_secrets(mobile_env, t
     assert client.get("/manifest.webmanifest").status_code == 200
     assert client.get("/apple-touch-icon.png").status_code == 200
     assert client.get("/icon-192.png").status_code == 200
+
+
+def test_applications_keep_paused_items_private(mobile_env):
+    client, factory, opp_id = mobile_env
+    with factory() as db:
+        item = db.get(Opportunity, opp_id)
+        item.source.enabled = False
+        db.commit()
+    endpoint = "/api/v1/applications"
+    assert client.get(endpoint, headers={"Host": "192.168.0.102:8010"}).status_code == 403
+    assert opp_id not in {a["id"] for a in client.get("/api/v1/briefing").json()["opportunities"]}
+    row = next(a for a in client.get(endpoint).json()["items"] if a["id"] == opp_id)
+    assert row["paused"] and row["user_status"] == "saved"
+    assert row["user_note"]
+    client.patch(f"/api/v1/opportunities/{opp_id}/status", json={"user_status": "new"})
+    assert opp_id not in {a["id"] for a in client.get(endpoint).json()["items"]}
+
+
+def test_remote_guests_cannot_read_or_replace_bundle_workspace(mobile_env):
+    client, _, _ = mobile_env
+    headers = {"Host": "192.168.0.102:8010"}
+    prefix = "/api/v1/starter-bundles"
+    assert client.get(prefix + "/matrix", headers=headers).status_code == 403
+    for path in ("/regions", "/apply-selection", "/customizations/reset"):
+        assert client.post(prefix + path, headers=headers, json={}).status_code == 403

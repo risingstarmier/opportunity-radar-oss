@@ -1930,6 +1930,96 @@ textarea.input {
   color: var(--accent-text);
 }
 
+.opp-china-map-svg {
+  max-height: 560px;
+}
+
+.china-province path {
+  fill: var(--surface-soft);
+  stroke: var(--border-strong);
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+  transition: fill 0.14s ease, stroke 0.14s ease;
+}
+
+.china-province.has-data {
+  cursor: pointer;
+  outline: none;
+}
+
+.china-province.has-data path {
+  fill: color-mix(in srgb, var(--accent) 14%, var(--surface-soft));
+  stroke: color-mix(in srgb, var(--accent) 42%, var(--border-strong));
+}
+
+.china-province:hover path,
+.china-province:focus-visible path,
+.china-province.active path {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+
+.china-province-label {
+  fill: var(--muted);
+  font-size: 8.4px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}
+
+.china-province-label.has-data {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.china-province-label-count {
+  fill: var(--accent-text);
+  font-weight: 800;
+}
+
+.opp-china-visible-list {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.opp-china-visible-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.opp-china-visible-item small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.opp-china-visible-item:hover,
+.opp-china-visible-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .opp-firefly-detail {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1965,7 +2055,241 @@ textarea.input {
   gap: 5px;
 }
 
+/* ================= Board Mode Switch & Employment Board ================= */
+.employment-board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.emp-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.emp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.emp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 17px 18px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.emp-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.emp-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.emp-card-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.42;
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.emp-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.emp-oneliner {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.emp-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.emp-detail-grid {
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+
+.emp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.emp-field.wide {
+  grid-column: 1 / -1;
+}
+
+.emp-field.salary {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.emp-field-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.emp-field.salary .emp-field-head {
+  color: var(--accent-text);
+}
+
+.emp-field-value {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.emp-field.detail .emp-field-value {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  font-size: 13px;
+  line-height: 1.62;
+}
+
+.emp-field-missing {
+  color: var(--muted);
+  opacity: 1;
+  font-size: 12.2px;
+  -webkit-line-clamp: 1;
+}
+
+.emp-detail-oneliner {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.emp-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+@media (max-width: 900px) {
+  .emp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .emp-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+}
+
 /* ================= Source Manager & Source Packs ================= */
+.source-bulk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 10px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.source-bulk-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.source-bulk-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.source-bulk-hint {
+  flex: 1;
+  min-width: 170px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.source-bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.source-track-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.source-track-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
 .source-manager {
   display: flex;
   flex-direction: column;
@@ -4818,4 +5142,59 @@ textarea.input {
   .mobile-mode-grid { grid-template-columns: minmax(0, 1fr); }
   .mobile-qr-layout { flex-direction: column; align-items: stretch; }
   .mobile-qr-box { width: 100%; justify-items: center; }
+}
+
+/* === Employment / China map visual QA fixes === */
+.opp-china-map-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+}
+.opp-china-map-scroll .opp-china-map-svg {
+  min-width: 100%;
+}
+.china-province-label {
+  font-size: 9.4px;
+  stroke-width: 3px;
+}
+.china-province-labels {
+  pointer-events: none;
+}
+.opp-firefly-regions .opp-map-region-list {
+  max-height: 440px;
+}
+.opp-map-list-note {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.source-bulk-actions {
+  gap: 10px;
+}
+@media (max-width: 680px) {
+  .opp-filter-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+  .opp-firefly-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opp-china-map-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .opp-china-map-scroll .opp-china-map-svg {
+    min-width: 640px;
+  }
+  .source-bulk-actions {
+    width: 100%;
+  }
+  .source-bulk-actions .btn {
+    min-height: 40px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }

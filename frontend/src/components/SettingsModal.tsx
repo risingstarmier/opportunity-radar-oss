@@ -11,6 +11,9 @@ import { SystemHealthPanel } from "./SystemHealthPanel";
 import { VoiceSetup } from "./VoiceSetup";
 
 interface Props {
+  theme: string;
+  onTheme: ()=>void;
+  onWizard: ()=>void;
   open: boolean;
   initialTab?: "llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile";
   onClose: () => void;
@@ -37,7 +40,7 @@ const STAGE_OPTIONS: Array<{ value: RadarProfile["user_stage"]; label: string }>
   { value: "professional", label: "职场 / 社招" },
 ];
 
-export function SettingsModal({ open, initialTab = "llm", onClose, onToast }: Props) {
+export function SettingsModal({ theme, onTheme, onWizard, open, initialTab = "llm", onClose, onToast }: Props) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<"llm" | "voice" | "notify" | "mobile" | "integrations" | "health" | "profile">(initialTab);
   const settingsQ = useQuery({
@@ -118,6 +121,7 @@ export function SettingsModal({ open, initialTab = "llm", onClose, onToast }: Pr
           <div>
             <h2 style={{ margin: 0, fontSize: 18 }}>雷达设置</h2>
           </div>
+          <button className="btn sm" style={{marginLeft:"auto",marginRight:10}} onClick={onTheme}>{theme==="light"?"深色模式":"浅色模式"}</button>
           <button type="button" className="btn sm" onClick={onClose}>
             <X size={14} /> 关闭
           </button>
@@ -193,6 +197,7 @@ export function SettingsModal({ open, initialTab = "llm", onClose, onToast }: Pr
 
         {tab === "health" && <SystemHealthPanel onToast={onToast} />}
 
+        {tab==="profile" && <button className="btn sm" onClick={onWizard}>重新选择地区与方向</button>}
         {tab === "profile" && (
           <div className="settings-body">
             <div className="settings-grid-2">

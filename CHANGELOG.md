@@ -2,6 +2,17 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 1.7.0 · 2026-12-31
+
+科研与就业可以分开浏览，收藏和申请进度在两边共享。
+
+- 在「来源 → 初始组合」按 10 个热门城市、7 个大区、全国与线上、港澳台和海外地区挑选网站。每个地区都可以编辑领域和名单。
+- 新增广州、成都、武汉、西安和哈尔滨的高校与院所招聘入口。15 个来源包共 154 条配置。[查看来源检查](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.0/docs/sources.md)。
+- 分批浏览推荐，打开详情核对申请要求、薪酬或资助，记录申请进展。手机端支持底部导航和详情切换。
+- 更新前请先备份数据。仅补充网站时选择「只保留未添加的网站」，保留手动设置。不要将服务直接暴露到公网。
+
+[安装与更新](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.0/docs/getting-started.md) · [English guide](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.7.0/README.en.md)
+
 ## 1.6.0 · 2026-12-30
 
 ### 同步、提炼与刷新提速

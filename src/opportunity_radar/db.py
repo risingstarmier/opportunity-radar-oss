@@ -66,6 +66,7 @@ _OPPORTUNITY_MIGRATIONS: list[tuple[str, str]] = [
     ("heat_reasons", "JSON NOT NULL DEFAULT '[]'"),
     ("subfield", "VARCHAR(32) NOT NULL DEFAULT ''"),
     ("subfield_label", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    ("employment_meta", "JSON NOT NULL DEFAULT '{}'"),
 ]
 
 

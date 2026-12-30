@@ -16,12 +16,13 @@ import { AIProviderSetup } from "./AIProviderSetup";
 import { RegionalBundleComposer, type BundleSelection } from "./RegionalBundleComposer";
 
 interface Props {
+  employment:boolean;
   open: boolean;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
 
-export function OnboardingWizard({ open, onClose, onToast }: Props) {
+export function OnboardingWizard({ employment,open, onClose, onToast }: Props) {
   const qc = useQueryClient();
   const settingsQ = useQuery({
     queryKey: ["settings"],
@@ -35,15 +36,16 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
   });
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  useEffect(()=>{document.querySelector(".wizard-modal")?.scrollTo(0,0)},[step]);
   const [useCustomMode, setUseCustomMode] = useState(false);
   const [bundleSel, setBundleSel] = useState<BundleSelection>({
     regions: ["hk-mo-tw", "cn-mainland"],
-    tracks: ["astronomy", "physics", "cs", "ai", "career"],
-    includeGlobalHubs: true,
+    tracks: employment ? ["career","ai"] : ["astronomy", "ai"],
+    includeGlobalHubs: false,
     preview: null,
   });
   const [radarName, setRadarName] = useState("中国大陆 · 港澳台机会雷达");
-  const [focusTopic, setFocusTopic] = useState("中国大陆与港澳台地区天文、物理、计算机与人工智能升学全奖及就业机会");
+  const [focusTopic, setFocusTopic] = useState("中国大陆与港澳台地区天文与人工智能科研、升学及就业机会");
   const [regionMode, setRegionMode] = useState<RadarProfile["region_mode"]>("global");
   const [userStage, setUserStage] = useState<RadarProfile["user_stage"]>("any");
   const [prefNote, setPrefNote] = useState("");
@@ -75,7 +77,7 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
     const p = settingsQ.data.profile;
     const hasExistingSources = (sourcesQ.data?.length ?? 0) > 0;
     if (hasExistingSources || p.wizard_completed || p.focus_topic) {
-      setUseCustomMode(true);
+      setUseCustomMode(hasExistingSources || !!p.wizard_completed);
       setRadarName(p.radar_name || "机会雷达");
       setFocusTopic(p.focus_topic || "");
       setRegionMode(p.region_mode || "global");
@@ -88,11 +90,11 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (!launching && e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, launching]);
 
   const discoverMut = useMutation({
     mutationFn: () => api.discoverSources(focusTopic || radarName, regionMode),
@@ -111,22 +113,6 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
   });
 
   const canContinue = useCustomMode || Boolean(bundleSel.regions.length && bundleSel.tracks.length && bundleSel.selected?.length);
-  const saveStep1AndNext = async () => {
-    try {
-      await api.updateProfile({
-        radar_name: radarName.trim() || "机会雷达",
-        focus_topic: focusTopic.trim(),
-        region_mode: regionMode,
-        user_stage: userStage,
-        preferences_note: prefNote.trim(),
-        background_brief: prefNote.trim(),
-      });
-      setStep(2);
-    } catch (e) {
-      onToast((e as Error).message);
-    }
-  };
-
   const handleFinish = async () => {
     if (!canContinue || launching) return;
     setSetupError("");
@@ -141,15 +127,14 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
         focus_topic: focusTopic.trim(),
         region_mode: regionMode,
         user_stage: userStage,
-        preferences_note: prefNote.trim(),
-        background_brief: prefNote.trim(),
+        ...(prefNote.trim()!==(settingsQ.data?.profile?.background_brief || settingsQ.data?.profile?.preferences_note || "") ? {preferences_note:prefNote.trim()} : {}),
+        ...(prefNote.trim()!==(settingsQ.data?.profile?.background_brief || settingsQ.data?.profile?.preferences_note || "") ? {background_brief:prefNote.trim()} : {}),
       });
-      if (!useCustomMode && bundleSel.regions.length > 0) {
-        await api.composeStarterBundle({
+      if (!useCustomMode && bundleSel.regions.length > 0 && bundleSel.selected?.length) {
+        await api.applyBundleSelection({
+          source_slugs: bundleSel.selected,
           regions: bundleSel.regions,
-          tracks: bundleSel.tracks,
-          selected_slugs:bundleSel.selected,
-          include_global_hubs: bundleSel.includeGlobalHubs,
+          topics: bundleSel.tracks,
           apply_profile: false,
           replace_existing: false,
         });
@@ -218,28 +203,28 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
   if (!open) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+    <div className="modal-backdrop" onClick={launching?undefined:onClose} role="dialog" aria-modal="true">
       <div className="wizard-modal modal-pop" onClick={(e) => e.stopPropagation()}>
         <div className="row-between" style={{ marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Compass size={18} color="var(--accent)" />
-            <h2 style={{ margin: 0, fontSize: 18 }}>你想找什么？</h2>
+            <h2 style={{ margin: 0, fontSize: 18 }}>配置来源</h2>
           </div>
-          <button type="button" className="btn sm" onClick={onClose}>
+          <button type="button" className="btn sm" disabled={launching} onClick={onClose}>
             <X size={14} /> 稍后再说
           </button>
         </div>
 
         <div className="wizard-steps-bar">
           {[
-            [1, "1. 方向和地区"],
-            [2, "2. 模型（可选）"],
-            [3, "3. 确认来源"],
+            [1, "选择来源"],
+            [2, "模型（可选）"],
+            [3, "确认"],
           ].map(([n, label]) => (
             <button
               key={n}
               type="button"
-              className={`wizard-step-pill ${step === n ? "active" : step > Number(n) ? "done" : ""}`}
+              className={`wizard-step-pill ${step === n ? "active" : ""}`}
               disabled={launching || (!canContinue && n !== 1)}
               onClick={() => setStep(n as 1 | 2 | 3)}
             >
@@ -252,7 +237,7 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
           <div className="settings-body">
             <div className="row-between" style={{ flexWrap: "wrap", gap: 6 }}>
               <span className="field-label" style={{ margin: 0 }}>
-                选择地区和方向
+                按地区和主题选择
               </span>
               <button
                 type="button"
@@ -270,6 +255,7 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
                 initialTracks={bundleSel.tracks}
                 initialHubs={bundleSel.includeGlobalHubs}
                 initialExcluded={bundleSel.excluded}
+                initialSelectionMap={bundleSel.selection}
                 onSelectionChange={handleBundleSelection}
                 onToast={onToast}
               />
@@ -349,8 +335,8 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
 
             </details>
             <div className="settings-footer">
-              <button type="button" disabled={!canContinue} className="btn primary" onClick={() => void saveStep1AndNext()}>
-                下一步 <ArrowRight size={14} />
+              <button type="button" disabled={!canContinue} className="btn primary" onClick={() => setStep(3)}>
+                继续 <ArrowRight size={14} />
               </button>
             </div>
           </div>
@@ -381,12 +367,13 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
             {setupError && <p role="alert" className="test-banner">{setupError}</p>}
             {!useCustomMode && bundleSel.regions.length > 0 && (
               <div className="test-banner ok">
-                <CheckCircle2 size={14} style={{ verticalAlign: "-2px" }} /> 已选择
-                <strong>{bundleSel.preview?.radar_name || radarName}</strong>（共{" "}
-                <strong>{bundleSel.selected?.length ?? 0}</strong> 个来源）
+                <CheckCircle2 size={14} style={{ verticalAlign: "-2px" }} /> 已选择 <strong>{bundleSel.selected?.length ?? 0}</strong> 个网站
+                <span> · {bundleSel.regions.length} 个地区 · {bundleSel.tracks.length} 个主题</span>
               </div>
             )}
 
+            <details open={useCustomMode} className="wizard-options">
+              <summary>添加其他网站或查找来源</summary>
             <div className="field-block">
               <label className="field-label">添加网址（选填）</label>
               <input
@@ -438,8 +425,10 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
               ) : null}
             </div>
 
+            </details>
+            <p className="muted">确认后会保存偏好并同步来源。你可以在「来源」中暂停或添加网站。</p>
             <div className="settings-footer" style={{ justifyContent: "space-between" }}>
-              <button type="button" className="btn" onClick={() => setStep(2)}>
+              <button type="button" className="btn" disabled={launching} onClick={() => setStep(1)}>
                 <ArrowLeft size={14} /> 上一步
               </button>
               <button
@@ -449,7 +438,7 @@ export function OnboardingWizard({ open, onClose, onToast }: Props) {
                 onClick={() => void handleFinish()}
               >
                 <Rocket size={14} className={launching ? "spin" : ""} />
-                {launching ? "正在更新来源…" : "查看机会"}
+                {launching ? "正在更新来源…" : "保存并同步"}
               </button>
             </div>
           </div>

@@ -16,8 +16,9 @@ sources:
       institution: Anthropic
       category_hint: job
       funding: 顶级带薪 + 股权激励
-      include_keywords: [research, intern, fellow, scientist, ml, engineer, student, residency]
-      max_results: 25
+      include_keywords: [research, intern, fellow, scientist, ml, engineer, student, residency, ai]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 12
   - slug: ats-openai
     name: OpenAI · 官方研究与实习直招 (Ashby)
     platform: OpenAI
@@ -31,8 +32,9 @@ sources:
       institution: OpenAI
       category_hint: job
       funding: 顶级带薪 + 股权激励
-      include_keywords: [research, intern, fellow, residency, scientist, student, ml]
-      max_results: 25
+      include_keywords: [research, intern, fellow, residency, scientist, student, ml, engineer, ai]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 12
   - slug: ats-perplexity
     name: Perplexity AI · 官方工程与研究直招 (Ashby)
     platform: Perplexity
@@ -47,7 +49,8 @@ sources:
       category_hint: job
       funding: 高薪带薪岗位
       include_keywords: [research, intern, ml, ai, engineer, scientist, search, agent]
-      max_results: 20
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
   - slug: ats-cohere
     name: Cohere · 开源大模型与研究直招 (Ashby)
     platform: Cohere
@@ -62,7 +65,8 @@ sources:
       category_hint: job
       funding: 高薪带薪 + 远程/多地
       include_keywords: [research, intern, ml, ai, engineer, scientist, scholar]
-      max_results: 20
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
   - slug: ats-scaleai
     name: Scale AI · 大模型评估、RLHF 与研究实习直招 (Greenhouse)
     platform: Scale AI
@@ -77,7 +81,8 @@ sources:
       category_hint: summer_intern
       funding: 硅谷一线高薪 + 实习转正通道
       include_keywords: [research, intern, ml, ai, engineer, university, new grad, scientist]
-      max_results: 20
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
   - slug: ats-databricks
     name: Databricks · AI 基础设施与实习直招 (Greenhouse)
     platform: Databricks
@@ -91,8 +96,9 @@ sources:
       institution: Databricks
       category_hint: summer_intern
       funding: 带薪实习 / 全职
-      include_keywords: [intern, university, new grad, research, ml, ai, scientist]
-      max_results: 20
+      include_keywords: [intern, university, new grad, research, ml, ai, scientist, engineer]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
   - slug: ats-cloudflare
     name: Cloudflare · 系统架构、边缘 AI 与校招实习直招 (Greenhouse)
     platform: Cloudflare
@@ -107,7 +113,8 @@ sources:
       category_hint: summer_intern
       funding: 全球多地高薪实习 / 校招全职
       include_keywords: [intern, university, new grad, research, ai, ml, systems, rust, engineer]
-      max_results: 20
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
   - slug: ats-figma
     name: Figma · AI 产品工程、图形学与校招实习直招 (Greenhouse)
     platform: Figma
@@ -121,8 +128,9 @@ sources:
       institution: Figma
       category_hint: summer_intern
       funding: 顶级带薪实习 / 校招全职
-      include_keywords: [intern, university, new grad, ai, ml, research, software engineer]
-      max_results: 15
+      include_keywords: [intern, university, new grad, ai, ml, research, software engineer, data]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
   - slug: ats-linear
     name: Linear · 产品工程与 AI 岗位直招 (Ashby)
     platform: Linear
@@ -136,8 +144,9 @@ sources:
       institution: Linear
       category_hint: job
       funding: 全球远程高薪
-      include_keywords: [engineer, ai, intern, product, design, staff]
-      max_results: 15
+      include_keywords: [engineer, ai, intern, research, ml, staff]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
   - slug: ats-stripe
     name: Stripe · 校招实习与 AI 工程直招 (Greenhouse)
     platform: Stripe
@@ -151,5 +160,150 @@ sources:
       institution: Stripe
       category_hint: summer_intern
       funding: 带薪实习 / 全职
-      include_keywords: [intern, new grad, university, ml, ai, research]
-      max_results: 20
+      include_keywords: [intern, new grad, university, ml, ai, research, engineer]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10
+  - slug: ats-sierra
+    name: Sierra · AI Agent 工程与研究直招 (Ashby)
+    platform: Sierra
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/sierra
+    topic_tags: [ai, agent, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: sierra
+      institution: Sierra
+      category_hint: job
+      funding: 硅谷一线薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, agent, platform, systems]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-elevenlabs
+    name: ElevenLabs · 语音与多模态 AI 工程研究直招 (Ashby)
+    platform: ElevenLabs
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/elevenlabs
+    topic_tags: [ai, multimodal, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: elevenlabs
+      institution: ElevenLabs
+      category_hint: job
+      funding: 一线 AI 薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, full-stack, backend]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-harvey
+    name: Harvey · 法律 AI 工程与研究直招 (Ashby)
+    platform: Harvey
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/harvey
+    topic_tags: [ai, legaltech, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: harvey
+      institution: Harvey
+      category_hint: job
+      funding: 高薪带薪岗位 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, backend, frontend, infrastructure]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-cognition
+    name: Cognition (Devin) · AI 编程与软件工程直招 (Ashby)
+    platform: Cognition
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/cognition
+    topic_tags: [ai, coding, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: cognition
+      institution: Cognition
+      category_hint: job
+      funding: 一线 AI 薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, infrastructure, product]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-runway
+    name: Runway · 生成式视频 AI 工程与研究直招 (Ashby)
+    platform: Runway
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/runway
+    topic_tags: [ai, video, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: runway
+      institution: Runway
+      category_hint: job
+      funding: 一线 AI 薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, platform, product]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 6
+  - slug: ats-poolside
+    name: Poolside · AI 代码模型工程直招 (Ashby)
+    platform: Poolside
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/poolside
+    topic_tags: [ai, coding, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: poolside
+      institution: Poolside
+      category_hint: job
+      funding: 一线 AI 薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, infrastructure, platform]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 6
+  - slug: ats-suno
+    name: Suno · AI 音乐生成工程与研究直招 (Ashby)
+    platform: Suno
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/suno
+    topic_tags: [ai, audio, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: suno
+      institution: Suno
+      category_hint: job
+      funding: 一线 AI 薪资 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, platform, backend, frontend]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-gamma
+    name: Gamma · AI 演示与设计工具工程直招 (Ashby)
+    platform: Gamma
+    source_type: ashby
+    url: https://jobs.ashbyhq.com/gamma
+    topic_tags: [ai, design, engineering, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: gamma
+      institution: Gamma
+      category_hint: job
+      funding: 高薪带薪岗位 + 股权激励（Ashby 薪酬摘要）
+      include_keywords: [research, intern, ml, ai, engineer, engineering, scientist, backend, data, site reliability]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 8
+  - slug: ats-waymo
+    name: Waymo · 自动驾驶 AI 工程与 2027 暑期实习直招 (Greenhouse)
+    platform: Waymo
+    source_type: greenhouse
+    url: https://boards.greenhouse.io/waymo
+    topic_tags: [ai, robotics, engineering, intern, global]
+    reliability_tier: tier1_official
+    difficulty_tier: foundation
+    config:
+      board_token: waymo
+      institution: Waymo
+      category_hint: job
+      funding: 顶级自动驾驶团队带薪实习 / 全职（详见职位）
+      include_keywords: [intern, machine learning, software engineer, research, scientist, perception, planning, systems, ai, university, data]
+      exclude_keywords: [sales, account executive, account manager, business development, marketing, customer success, recruiter, recruiting, finance, legal, counsel, operations, support, partnerships, solutions architect, architect, people, workplace, talent, revenue, commercial, tax, accounting, product manager, designer, director, vice president, head of, avp, engagement manager, customer engineer, community engineer, field engineering, product design, advocate, analyst]
+      max_results: 10

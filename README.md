@@ -7,7 +7,7 @@
 <p align="center">在本地追踪暑研、奖学金、研究生项目和招聘信息。</p>
 
 <p align="center">
-  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.6.0" src="docs/images/badges/release.svg"></a>
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/latest"><img alt="Release v1.7.0" src="docs/images/badges/release.svg"></a>
   <a href="LICENSE"><img alt="MIT License" src="docs/images/badges/license.svg"></a>
   <a href="pyproject.toml"><img alt="Python 3.11+" src="docs/images/badges/python.svg"></a>
   <a href="frontend/package.json"><img alt="React 19" src="docs/images/badges/react.svg"></a>
@@ -27,7 +27,7 @@
 
 ## 快速开始
 
-1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，然后[下载稳定版源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.6.0.zip)并解压。
+1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，然后[下载稳定版源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.7.0.zip)并解压。
 2. 在解压后的项目目录启动服务。Windows 双击 `scripts\start-windows.bat`。macOS、Linux 或 WSL 在终端运行 `bash scripts/start-mac-linux.sh`。
 3. 首次启动会联网安装依赖。保持终端打开，访问[本机看板](http://127.0.0.1:8010/)。使用结束后按 Ctrl+C 停止服务。
 
@@ -44,13 +44,15 @@
 
 | 按地区和方向选网站 | 按主题安装来源包 |
 | :---: | :---: |
-| [![按地区和方向选网站](docs/images/regions.png)](docs/images/regions.png) | [![按主题安装来源包](docs/images/packs.png)](docs/images/packs.png) |
+| [![按地区和方向选网站](docs/images/regions17.jpg)](docs/images/regions17.jpg) | [![按主题安装来源包](docs/images/packs17.jpg)](docs/images/packs17.jpg) |
 
 | 在完整版筛选、导出日历 | 在星图按来源浏览 |
 | :---: | :---: |
 | [![在完整版筛选、导出日历](docs/images/board.png)](docs/images/board.png) | [![在星图按来源浏览](docs/images/stars.png)](docs/images/stars.png) |
 
-内置 14 个来源包，覆盖天文、物理、计算机、人工智能和就业方向。132 条配置中有些共用同一入口，有些是人工整理的目录。可查看[逐项检查结果](docs/sources.md)。
+科研版和就业版共用收藏与申请记录，分别保存推荐偏好和来源筛选。科研版默认选中天文和人工智能，就业版默认选中就业与实习、人工智能。
+
+打开 **来源 → 初始组合**，选择城市或大区，再按地区调整领域。可从 15 个包的 154 条配置中挑选网站，或新建自己的组合。只想补充来源时，点「只保留未添加的网站」。部分配置共用网址，详见[来源检查](docs/sources.md)。
 
 ### 手机上查看
 

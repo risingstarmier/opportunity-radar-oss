@@ -1,7 +1,12 @@
+import { createPortal } from "react-dom";
+import { Welcome } from "./components/Taste";
+import type { BoardMode } from "./components/BoardHeader";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Command, Compass, LayoutGrid, Lock, Moon, Newspaper, Radar, Rss, ShieldAlert, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Sun } from "lucide-react";
+import { Search, LayoutGrid, Newspaper, Radar, Rss, SlidersHorizontal, Sparkles } from "lucide-react";
 import { api } from "./api";
+import { Applications } from "./components/Applications";
+import { ListChecks, Link2, BookOpen } from "lucide-react";
 import { QuickLinks } from "./components/QuickLinks";
 import { ReadingDesk } from "./components/ReadingDesk";
 import { AssistantDrawer } from "./components/AssistantDrawer";
@@ -18,10 +23,11 @@ import { SettingsModal } from "./components/SettingsModal";
 import { SourceManager } from "./components/SourceManager";
 import type { BriefingArticle } from "./types";
 
-type TabKey = "board" | "fireflies" | "sources";
+type TabKey = "applications" | "board" | "fireflies" | "sources";
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Radar }> = [
   { key: "board", label: "机会看板", icon: LayoutGrid },
+  { key: "applications", label: "我的申请", icon: ListChecks },
   { key: "fireflies", label: "星图", icon: Radar },
   { key: "sources", label: "来源", icon: Rss },
 ];
@@ -30,27 +36,47 @@ export function App() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabKey>(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    return t === "fireflies" || t === "sources" || t === "board" ? t : "board";
+    return t === "applications" || t === "fireflies" || t === "sources" || t === "board" ? t : "board";
   });
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     const qt = new URLSearchParams(window.location.search).get("theme");
     if (qt === "dark" || qt === "light") return qt;
     return window.localStorage.getItem("opp-radar-theme") === "dark" ? "dark" : "light";
   });
+  const [sourceSlug, setSourceSlug] = useState("");
+  const [sourceFocus, setSourceFocus] = useState<"research" | "employment" | null>(null);
   const [reading, setReading] = useState(() => {
     const view = new URLSearchParams(location.search).get("view");
-    return view ? !["classic","full"].includes(view) : localStorage.getItem("or-view") !== "full";
+    if (tab === "applications") return false;
+    if (view) return !["classic","full"].includes(view);
+    if (["jobs", "employment", "research"].includes(new URLSearchParams(location.search).get("mode") || "")) return false;
+    return localStorage.getItem("or-view") === "simple";
   });
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (tab === "board") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab);
+    history.replaceState({}, "", url);
+  }, [tab]);
   const [links, setLinks] = useState(false);
   const switchView = (simple: boolean) => {
     setReading(simple);
     localStorage.setItem("or-view", simple ? "simple" : "full");
     const url = new URL(location.href);
-    url.searchParams.delete("view");
+    if (simple) url.searchParams.set("view", "reading");
+    else url.searchParams.delete("view");
     url.searchParams.delete("tab");
     history.replaceState({}, "", url);
     setTab("board");
     window.scrollTo(0,0);
+  };
+  const openJobs = (id?: number) => {
+    if (id !== undefined) setExternalSelectedId(id);
+    const url = new URL(location.href);
+    localStorage.setItem("or-board-mode","employment");
+    url.searchParams.set("mode", "jobs");
+    history.replaceState({}, "", url);
+    switchView(false);
   };
   const [toast, setToast] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -65,6 +91,27 @@ export function App() {
   const [externalBoardSearch, setExternalBoardSearch] = useState<string | null>(null);
   const [discoverGoalRequest, setDiscoverGoalRequest] = useState<string | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [welcome,setWelcome]=useState(false);
+  const [startMode,setStartMode]=useState<BoardMode>(()=>new URLSearchParams(location.search).get("mode")==="jobs"?"employment":"research");
+  const [generation,setGeneration]=useState(0);
+  function dismissWelcome(){
+    const url=new URL(location.href);
+    url.searchParams.delete("welcome");
+    history.replaceState({},"",url);
+    localStorage.setItem("or-welcomed","1");
+    setWelcome(false);
+  }
+  function finishWelcome(mode:BoardMode){
+    dismissWelcome();
+    setStartMode(mode);
+    const url=new URL(location.href);
+    url.searchParams.set("mode",mode==="employment"?"jobs":"research");
+    history.replaceState({},"",url);
+    localStorage.setItem("or-board-mode",mode);
+    setGeneration(n=>n+1);
+    switchView(false);
+    if(!sourcesQ.data?.length) setWizardOpen(true);
+  }
   const [wizardAutoChecked, setWizardAutoChecked] = useState(false);
   const [clipOpen, setClipOpen] = useState(false);
   const [clipUrl, setClipUrl] = useState("");
@@ -97,6 +144,7 @@ export function App() {
 
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdkOpen((v) => !v);
@@ -182,8 +230,9 @@ export function App() {
     if (wizardAutoChecked) return;
     if (!briefingQ.isSuccess || !sourcesQ.isSuccess) return;
     setWizardAutoChecked(true);
-    if (sourcesQ.data.length === 0) {
-      setWizardOpen(true);
+    if (new URLSearchParams(location.search).has("welcome") ||
+        (!sourcesQ.data.length && !localStorage.getItem("or-welcomed") && !briefingQ.data?.profile?.wizard_completed)) {
+      setWelcome(true);
     }
   }, [wizardAutoChecked, briefingQ.isSuccess, sourcesQ.isSuccess, sourcesQ.data, briefingQ.data]);
 
@@ -199,6 +248,7 @@ export function App() {
   };
 
   const jumpToDiscoverGoal = (goal: string) => {
+    setSourceFocus(null);
     setDiscoverGoalRequest(goal);
     setTab("sources");
   };
@@ -231,14 +281,14 @@ export function App() {
     <div className="app-shell">
       {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
       <div hidden={!isReadonlyVisitor && (!reading || tab !== "board")}>
-        <ReadingDesk voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
-          onClassic={() => switchView(false)} onSettings={() => openSettings("profile")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
+        <ReadingDesk onSearch={()=>setCmdkOpen(true)} voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
+          onJobs={openJobs} onClassic={() => switchView(false)} onSettings={() => openSettings("profile")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
           onLinks={()=>setLinks(true)} onAsk={openAssistant} externalId={reading ? externalSelectedId : null}
           clearExternal={()=>setExternalSelectedId(null)}
           externalSearch={reading ? externalBoardSearch : null}
           clearExternalSearch={()=>setExternalBoardSearch(null)}
           onDiscoverGoal={jumpToDiscoverGoal}
-          onSources={() => setTab("sources")} onToast={setToast} onSetup={() => setWizardOpen(true)} />
+          onSources={() => { setSourceFocus(null); setTab("sources"); }} onToast={setToast} onSetup={() => setWizardOpen(true)} />
       </div>
       {!isReadonlyVisitor && (!reading || tab !== "board") && <>
       <header className="topbar">
@@ -253,8 +303,8 @@ export function App() {
               <button
                 key={key}
                 type="button"
-                className={`nav-pill${tab === key ? " active" : ""}`}
-                onClick={() => setTab(key)}
+                aria-current={tab === key ? "page" : undefined} className={`nav-pill${tab === key ? " active" : ""}`}
+                onClick={() => { if (key !== "board" && key !== tab) setSourceFocus(null); setTab(key); window.scrollTo(0, 0); }}
               >
                 <Icon size={15} />
                 {label}
@@ -263,8 +313,10 @@ export function App() {
           </nav>
 
           <div className="topbar-actions">
-            <button className="btn sm" onClick={() => switchView(true)}>{reading ? "返回简约版" : "简约版"}</button>
-            <button className="icon-btn" onClick={()=>setLinks(true)}>快捷链接</button>
+            <button className="icon-btn search-launch" onClick={()=>setCmdkOpen(true)} title="全局搜索 (Ctrl K / ⌘ K)" aria-label="全局搜索"><Search size={16}/>搜索</button>
+            <button className="icon-btn" onClick={()=>setDailyOpen(true)}><Newspaper size={15}/>简报</button>
+            <button className="btn sm" onClick={() => switchView(true)}><BookOpen size={15}/>{reading ? "返回简约版" : "简约版"}</button>
+            <button className="icon-btn" onClick={()=>setLinks(true)}><Link2 size={15}/>快捷链接</button>
             <button
               type="button"
               className="btn sm primary"
@@ -279,76 +331,11 @@ export function App() {
               onClick={() => openSettings("llm")}
               title="偏好、模型与通知"
             >
-              <span className={`status-dot ${hasKey ? "on" : "off"}`} />
+              {healthStatus !== "healthy" && <span className="status-dot off" title="请检查数据与备份"/>}
               <SlidersHorizontal size={14} />
               设置
             </button>
-            <details className="tool-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}>
-              <summary className="btn sm">更多</summary>
-              <div onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>
-            <button
-              type="button"
-              className="icon-btn cmdk-trigger"
-              onClick={() => setCmdkOpen(true)}
-              title="搜索当前看板与操作（Ctrl+K 或 ⌘K）"
-            >
-              <Command size={13} /> 搜索
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setDailyOpen(true)}
-              title="今日简报"
-            >
-              <Newspaper size={14} /> 简报
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setWizardOpen(true)}
-              title="更改地区和方向"
-            >
-              <Compass size={14} /> 选择方向
-            </button>
-            <button
-              type="button"
-              className={`icon-btn ${healthStatus !== "healthy" ? "health-alert-pill" : ""}`}
-              onClick={() => openSettings("health")}
-              title="检查来源、备份与恢复"
-            >
-              {healthStatus !== "healthy" ? <ShieldAlert size={14} /> : <ShieldCheck size={14} />}
-              数据与备份
-            </button>
-            {!mSess?.is_remote ? (
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => openSettings("mobile")}
-                title="手机扫码与离线移动站"
-              >
-                <Smartphone size={14} /> 手机访问
-              </button>
-            ) : isReadonlyVisitor && mSess?.has_pin ? (
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setUnlockModalOpen(true)}
-                title="输入口令解锁收藏与标记"
-              >
-                <Lock size={14} /> 解锁编辑
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              title="切换明暗主题"
-            >
-              {theme === "light" ? <Moon size={14} /> : <Sun size={14} />}
-              切换主题
-            </button>
-              </div>
-            </details>
+
           </div>
         </div>
       </header>
@@ -364,31 +351,42 @@ export function App() {
           </div>
         )}
 
-        {tab === "board" && (
-          <OpportunityBoard
-            domainName={radarName}
-            voice={briefingQ.data?.voice}
-            items={items}
-            loading={briefingQ.isLoading}
-            categories={briefingQ.data?.categories}
-            profile={briefingQ.data?.profile}
-            advisor={briefingQ.data?.advisor}
-            hasApiKey={hasKey}
-            pendingEnrichment={briefingQ.data?.pending_enrichment ?? 0}
-            externalSelectedId={externalSelectedId}
-            onClearExternalSelected={() => setExternalSelectedId(null)}
-            externalSearch={!reading ? externalBoardSearch : null}
-            onClearExternalSearch={() => setExternalBoardSearch(null)}
-            onDiscoverGoal={jumpToDiscoverGoal}
-            onAskAssistant={(opp, initQ) => openAssistant(opp, initQ)}
-            onOpenSettings={openSettings}
-            onOpenClip={openClip}
-            onToast={setToast}
-          />
+        {!reading && (
+          <div hidden={tab !== "board"}>
+            <OpportunityBoard key={generation}
+              onSources={(mode, slug) => {
+                setSourceSlug(slug || "");
+                setSourceFocus(mode);
+                setTab("sources");
+                window.scrollTo(0, 0);
+              }}
+              voice={briefingQ.data?.voice}
+              items={items}
+              loading={briefingQ.isLoading}
+              categories={briefingQ.data?.categories}
+              profile={briefingQ.data?.profile}
+              advisor={briefingQ.data?.advisor}
+              hasApiKey={hasKey}
+              pendingEnrichment={briefingQ.data?.pending_enrichment ?? 0}
+              externalSelectedId={externalSelectedId}
+              onClearExternalSelected={() => setExternalSelectedId(null)}
+              externalSearch={!reading ? externalBoardSearch : null}
+              onClearExternalSearch={() => setExternalBoardSearch(null)}
+              onDiscoverGoal={jumpToDiscoverGoal}
+              onAskAssistant={(opp, initQ) => openAssistant(opp, initQ)}
+              onOpenSettings={openSettings}
+              onOpenClip={openClip}
+              onToast={setToast}
+            />
+          </div>
         )}
+        {tab === "applications" && <Applications onBrowse={() => {setTab("board");window.scrollTo(0,0)}} onToast={setToast} />}
         {tab === "fireflies" && <OpportunityFireflies />}
         {tab === "sources" && (
           <SourceManager
+            focus={sourceFocus}
+            initialSlug={sourceFocus ? sourceSlug : ""}
+            onReturn={() => { setSourceFocus(null); setTab("board"); window.scrollTo(0, 0); }}
             initialDiscoverGoal={discoverGoalRequest}
             onClearInitialGoal={() => setDiscoverGoalRequest(null)}
             onOpenClip={openClip}
@@ -446,6 +444,7 @@ export function App() {
         onNavigateTab={setTab}
         onOpenAssistant={(initQ) => openAssistant(null, initQ)}
         onOpenDailyReport={() => setDailyOpen(true)}
+        onWelcome={()=>{setStartMode(new URLSearchParams(location.search).get("mode")==="jobs"?"employment":"research");setWelcome(true)}}
         onOpenWizard={() => setWizardOpen(true)}
         onOpenTips={() => setTipsOpen(true)}
         onOpenSettings={openSettings}
@@ -455,11 +454,14 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         initialTab={settingsTab}
+        theme={theme} onTheme={()=>setTheme(theme==="light"?"dark":"light")}
+        onWizard={()=>{setSettingsOpen(false);setWizardOpen(true)}}
         onClose={() => setSettingsOpen(false)}
         onToast={setToast}
       />
 
-      <OnboardingWizard
+      {welcome && !isReadonlyVisitor && <Welcome mode={startMode} welcome empty={!sourcesQ.data?.length} close={dismissWelcome} finish={finishWelcome}/>}
+      <OnboardingWizard key={startMode} employment={startMode==="employment"}
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}
         onToast={setToast}
@@ -528,10 +530,10 @@ export function App() {
         </div>
       )}
 
-      {toast && (
+      {toast && createPortal(
         <div className="toast" role="status">
           {toast}
-        </div>
+        </div>,document.querySelector("dialog.or-sheet[open]") || document.body
       )}
     </div>
   );
