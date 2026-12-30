@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import copy
+import os
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -192,12 +195,82 @@ def dedupe_existing_opportunities(session: Session) -> int:
     return merged
 
 
-def _sync_source(session: Session, source: Source, *, dry_run: bool = False) -> SourceSyncResult:
+@dataclass(slots=True)
+class _SourceSnapshot:
+    """Thread-safe read-only view of a Source for parallel collector fetches."""
+
+    slug: str
+    name: str
+    platform: str
+    source_type: str
+    url: str
+    topic_tags: list[str]
+    config: dict
+
+
+@dataclass(slots=True)
+class _PrefetchedSource:
+    started: datetime
+    t0: float
+    items: list[RawOpportunity] | None = None
+    config: dict | None = None
+    error: Exception | None = None
+
+
+def _sync_workers() -> int:
+    try:
+        n = int(os.getenv("OPPORTUNITY_RADAR_SYNC_WORKERS", "8"))
+    except ValueError:
+        n = 8
+    return max(1, min(16, n))
+
+
+def _make_source_snapshot(source: Source) -> _SourceSnapshot:
+    return _SourceSnapshot(
+        slug=source.slug,
+        name=source.name,
+        platform=source.platform or "",
+        source_type=source.source_type,
+        url=source.url,
+        topic_tags=list(source.topic_tags or []),
+        config=copy.deepcopy(dict(source.config or {})),
+    )
+
+
+def _prefetch_snapshot(snapshot: _SourceSnapshot) -> _PrefetchedSource:
+    """Network/parse phase only: runs in a worker thread, never touches the DB session."""
     started = datetime.now(UTC)
     t0 = time.perf_counter()
     try:
-        collector = build_collector(source.source_type)
-        items = collector.collect(source, since=started)
+        collector = build_collector(snapshot.source_type)
+        items = collector.collect(snapshot, since=started)
+        return _PrefetchedSource(started=started, t0=t0, items=list(items), config=snapshot.config)
+    except Exception as exc:  # noqa: BLE001
+        return _PrefetchedSource(started=started, t0=t0, error=exc)
+
+
+def _sync_source(
+    session: Session,
+    source: Source,
+    *,
+    dry_run: bool = False,
+    prefetched: _PrefetchedSource | None = None,
+) -> SourceSyncResult:
+    started = datetime.now(UTC)
+    t0 = time.perf_counter()
+    try:
+        if prefetched is not None:
+            started = prefetched.started
+            t0 = prefetched.t0
+            if prefetched.error is not None:
+                raise prefetched.error
+            items = prefetched.items or []
+            # Collectors may rewrite source.config (e.g. pi_watch/web_generic); persist on main thread.
+            if prefetched.config is not None and prefetched.config != (source.config or {}):
+                source.config = prefetched.config
+        else:
+            collector = build_collector(source.source_type)
+            items = collector.collect(source, since=started)
         profile = get_profile(session)
         valid_cat_keys = {c["key"] for c in get_effective_categories(session)}
         region_mode = str(profile.get("region_mode") or "global")
@@ -464,22 +537,61 @@ def _run_sync_impl(
     if not dry_run:
         start_progress("sync", total=len(sources), label=f"准备同步 {len(sources)} 个启用信源…")
     try:
-        for idx, source in enumerate(sources):
+        workers = _sync_workers()
+        use_parallel = not dry_run and source_slug is None and len(sources) > 1 and workers > 1
+        if use_parallel:
             if not dry_run:
                 update_progress(
                     "sync",
-                    done=idx,
+                    done=0,
                     total=len(sources),
-                    label=f"正在同步 ({idx + 1}/{len(sources)})：{source.name[:36]}",
+                    label=f"正在并行同步 {len(sources)} 个启用信源…",
                 )
-            summary.results.append(_sync_source(session, source, dry_run=dry_run))
-            if not dry_run:
-                update_progress(
-                    "sync",
-                    done=idx + 1,
-                    total=len(sources),
-                    label=f"已同步 {idx + 1} / {len(sources)} 个信源",
-                )
+            snapshots = [_make_source_snapshot(src) for src in sources]
+            results_by_idx: dict[int, SourceSyncResult] = {}
+            completed = 0
+            with ThreadPoolExecutor(
+                max_workers=min(workers, len(sources)),
+                thread_name_prefix="or-sync",
+            ) as pool:
+                futures = {pool.submit(_prefetch_snapshot, snap): idx for idx, snap in enumerate(snapshots)}
+                for fut in as_completed(futures):
+                    idx = futures[fut]
+                    try:
+                        prefetched = fut.result()
+                    except Exception as exc:  # noqa: BLE001 - defensive, _prefetch_snapshot catches
+                        prefetched = _PrefetchedSource(
+                            started=datetime.now(UTC),
+                            t0=time.perf_counter(),
+                            error=exc,
+                        )
+                    res = _sync_source(session, sources[idx], dry_run=False, prefetched=prefetched)
+                    results_by_idx[idx] = res
+                    completed += 1
+                    update_progress(
+                        "sync",
+                        done=completed,
+                        total=len(sources),
+                        label=f"已同步 {completed} / {len(sources)} 个信源（{sources[idx].name[:28]}）",
+                    )
+            summary.results.extend(results_by_idx[i] for i in range(len(sources)))
+        else:
+            for idx, source in enumerate(sources):
+                if not dry_run:
+                    update_progress(
+                        "sync",
+                        done=idx,
+                        total=len(sources),
+                        label=f"正在同步 ({idx + 1}/{len(sources)})：{source.name[:36]}",
+                    )
+                summary.results.append(_sync_source(session, source, dry_run=dry_run))
+                if not dry_run:
+                    update_progress(
+                        "sync",
+                        done=idx + 1,
+                        total=len(sources),
+                        label=f"已同步 {idx + 1} / {len(sources)} 个信源",
+                    )
         if not dry_run:
             update_progress("sync", done=len(sources), total=len(sources), label="正在跨源去重与重算热度…")
             dedupe_existing_opportunities(session)

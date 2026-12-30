@@ -32,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
-import type { AdvisorDigest, BriefingArticle, RadarProfile, SmartSearchResponse, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
+import type { AdvisorDigest, BriefingArticle, RadarProfile, SmartSearchResponse, TaskProgressItem, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
 import { AdvisorBento } from "./AdvisorBento";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
@@ -355,9 +355,18 @@ export function OpportunityBoard({
     return () => window.removeEventListener("keydown", onKey);
   }, [selected]);
 
+  const [refreshFollow, setRefreshFollow] = useState(false);
+  const refreshStartRef = useRef(0);
   const refreshMut = useMutation({
     mutationFn: api.refreshOpportunities,
     onSuccess: (res) => {
+      if (res.status === "started") {
+        refreshStartRef.current = Date.now();
+        setRefreshFollow(true);
+        onToast("已开始后台刷新，完成后自动提示");
+        void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
+        return;
+      }
       const extra = [
         res.deduped ? `去重 ${res.deduped} 条` : "",
         res.enriched ? `生成摘要 ${res.enriched} 条` : "",
@@ -421,7 +430,7 @@ export function OpportunityBoard({
     onError: (err: Error) => onToast(`演示数据加载失败: ${err.message}`),
   });
 
-  const isRunningHeavy = enrichMut.isPending || refreshMut.isPending || deepBatchMut.isPending;
+  const isRunningHeavy = enrichMut.isPending || refreshMut.isPending || refreshFollow || deepBatchMut.isPending;
   const progressQ = useQuery({
     queryKey: ["tasks-progress"],
     queryFn: api.tasksProgress,
@@ -433,19 +442,37 @@ export function OpportunityBoard({
       ? { kind: "生成摘要", ...progressQ.data.enrich }
       : progressQ.data?.sync?.running
         ? { kind: "来源同步", ...progressQ.data.sync }
-        : isRunningHeavy
-          ? {
-              kind: enrichMut.isPending ? "生成摘要" : deepBatchMut.isPending ? "获取原文" : "来源同步",
-              done: 0,
-              total: 0,
-              percent: 12,
-              label: enrichMut.isPending
-                ? "正在连接模型…"
-                : deepBatchMut.isPending
-                  ? "正在获取前 6 项的原文…"
-                  : "正在并行连接各官方来源…",
-            }
-          : null;
+        : progressQ.data?.refresh?.running
+          ? { kind: "刷新来源", ...progressQ.data.refresh }
+          : isRunningHeavy
+            ? {
+                kind: enrichMut.isPending ? "生成摘要" : deepBatchMut.isPending ? "获取原文" : "来源同步",
+                done: 0,
+                total: 0,
+                percent: 12,
+                label: enrichMut.isPending
+                  ? "正在连接模型…"
+                  : deepBatchMut.isPending
+                    ? "正在获取前 6 项的原文…"
+                    : "正在并行连接各官方来源…",
+              }
+            : null;
+
+  useEffect(() => {
+    if (!refreshFollow) return;
+    const p = progressQ.data;
+    if (!p || progressQ.dataUpdatedAt < refreshStartRef.current) return;
+    const active = Boolean(
+      (p.refresh as TaskProgressItem | undefined)?.running || p.sync?.running || p.enrich?.running,
+    );
+    if (active) return;
+    setRefreshFollow(false);
+    void qc.invalidateQueries({ queryKey: ["briefing"] });
+    void qc.invalidateQueries({ queryKey: ["sources"] });
+    void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
+    const label = p.refresh?.label;
+    if (label) onToast(label);
+  }, [refreshFollow, progressQ.data, progressQ.dataUpdatedAt, qc, onToast]);
 
   const statusMut = useMutation({
     mutationFn: ({ id, user_status, user_note }: { id: number; user_status?: string; user_note?: string }) =>
@@ -823,11 +850,11 @@ export function OpportunityBoard({
             <button
               type="button"
               className="btn sm"
-              disabled={refreshMut.isPending}
+              disabled={refreshMut.isPending || refreshFollow}
               onClick={() => refreshMut.mutate()}
             >
-              <RefreshCw size={13} className={refreshMut.isPending ? "spin" : ""} />
-              {refreshMut.isPending ? "同步中…" : "刷新来源"}
+              <RefreshCw size={13} className={refreshMut.isPending || refreshFollow ? "spin" : ""} />
+              {refreshMut.isPending ? "提交中…" : refreshFollow ? "同步中…" : "刷新来源"}
             </button>
           </div>
         </div>

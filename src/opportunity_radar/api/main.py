@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import re
+import threading
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -27,7 +28,7 @@ from ..assistant import (
 from ..calendar_export import build_opportunities_ics
 from ..config import PROJECT_ROOT
 from ..daily_report import generate_daily_report, list_daily_reports
-from ..db import get_db, init_db
+from ..db import SessionLocal, get_db, init_db
 from ..deep_crawl import deep_enrich_single_opportunity, deep_enrich_top_opportunities
 from ..demo import seed_demo_opportunities
 from ..discovery import clip_opportunity, discover_sources
@@ -81,7 +82,7 @@ from ..notify import (
     send_test_notification,
     update_notify_settings,
 )
-from ..progress import get_all_progress
+from ..progress import finish_progress, get_all_progress, start_progress, update_progress
 from ..recipes import export_recipe_yaml, import_recipe_yaml
 from ..rss_export import build_daily_reports_rss, build_integrations_info, build_opportunities_rss
 from ..scheduler import run_autopilot_cycle, start_autopilot_scheduler, stop_autopilot_scheduler
@@ -1271,8 +1272,58 @@ def dedupe_api(db: Session = Depends(get_db)) -> dict[str, int]:  # noqa: B008
     return {"merged": dedupe_existing_opportunities(db)}
 
 
+_REFRESH_LOCK = threading.Lock()
+
+
+def _run_background_refresh() -> None:
+    """Background worker: sync all sources, then auto-enrich. Uses its own DB session."""
+    try:
+        with SessionLocal() as job_db:
+            try:
+                summary = run_sync(job_db)
+            except SyncInProgressError:
+                finish_progress("refresh", label="已有同步任务进行中，请稍后再试")
+                return
+            update_progress(
+                "refresh",
+                done=1,
+                total=2,
+                label=f"同步完成（新增 {summary.inserted} 条），准备提炼…",
+            )
+            llm_cfg = get_llm_raw(job_db)
+            enriched = 0
+            if llm_cfg["has_api_key"] and llm_cfg.get("auto_enrich_on_sync", True):
+                enrich_res = enrich_opportunities(job_db)
+                enriched = int(enrich_res.get("enriched") or 0)
+            finish_progress(
+                "refresh",
+                label=f"刷新完成（新增 {summary.inserted} 条，提炼 {enriched} 条）",
+            )
+    except Exception as exc:  # noqa: BLE001
+        finish_progress("refresh", label=f"刷新失败：{str(exc)[:80]}")
+    finally:
+        _REFRESH_LOCK.release()
+
+
 @app.post("/api/v1/opportunities/refresh")
-def refresh_opportunities(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+def refresh_opportunities(
+    background: bool = False,
+    db: Session = Depends(get_db),  # noqa: B008
+) -> dict[str, Any]:
+    if background:
+        if not _REFRESH_LOCK.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="刷新任务正在进行中，请稍候")
+        try:
+            start_progress("refresh", total=2, label="正在后台刷新…")
+            threading.Thread(
+                target=_run_background_refresh,
+                name="or-refresh",
+                daemon=True,
+            ).start()
+        except Exception:
+            _REFRESH_LOCK.release()
+            raise
+        return {"status": "started", "started": True, "message": "已开始后台刷新"}
     try:
         summary = run_sync(db)
     except SyncInProgressError as exc:

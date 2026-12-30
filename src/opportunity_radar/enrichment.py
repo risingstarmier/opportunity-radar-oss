@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from typing import Any
 
@@ -9,7 +11,16 @@ from sqlalchemy.orm import Session
 
 _ENRICH_LOCK = threading.Lock()
 
-from .llm import LLMClient, extract_json_object
+
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        value = default
+    return max(lo, min(hi, value))
+
+
+from .llm import LLMClient, LLMResponse, extract_json_object
 from .models import Opportunity, Source
 from .normalization import (
     compute_content_hash,
@@ -250,130 +261,199 @@ def _enrich_opportunities_impl(
     now = datetime.now(UTC)
 
     has_deep = any(bool(o.detail_text) for o in batch_targets)
-    batch_size = 4 if has_deep else 8
+    batch_size = 4 if has_deep else _env_int("OPPORTUNITY_RADAR_ENRICH_BATCH_SIZE", 10, 4, 12)
     start_progress("enrich", total=len(batch_targets), label="正在连接模型准备提炼…")
 
-    try:
-        for idx in range(0, len(batch_targets), batch_size):
-            chunk = batch_targets[idx : idx + batch_size]
-            first_title = (chunk[0].zh_title or chunk[0].title or "")[:40]
-            update_progress(
-                "enrich",
-                done=idx,
-                total=len(batch_targets),
-                label=f"正在提炼第 {idx + 1}–{min(idx + len(chunk), len(batch_targets))} 条：{first_title}",
+    chunks = [batch_targets[i : i + batch_size] for i in range(0, len(batch_targets), batch_size)]
+    workers = _env_int("OPPORTUNITY_RADAR_ENRICH_WORKERS", 3, 1, 6)
+    concurrency = 1 if client_override is not None else min(workers, len(chunks))
+
+    def _build_messages(chunk: list[Opportunity]) -> list[dict[str, str]]:
+        lines = []
+        for o in chunk:
+            detail_part = f" | official_detail={o.detail_text[:1500]}" if o.detail_text else ""
+            lines.append(
+                f"- id={o.id} | cat={o.category} | platform={o.platform} | "
+                f"title={o.title[:180]} | inst={o.institution[:100]} | loc={o.location[:80]} | "
+                f"dl={o.deadline or '未知'} | funding={o.funding[:100]} | "
+                f"summary={(o.summary or '')[:420]}{detail_part}"
             )
-            lines = []
-            for o in chunk:
-                detail_part = f" | official_detail={o.detail_text[:1500]}" if o.detail_text else ""
-                lines.append(
-                    f"- id={o.id} | cat={o.category} | platform={o.platform} | "
-                    f"title={o.title[:180]} | inst={o.institution[:100]} | loc={o.location[:80]} | "
-                    f"dl={o.deadline or '未知'} | funding={o.funding[:100]} | "
-                    f"summary={(o.summary or '')[:420]}{detail_part}"
-                )
+        return [
+            {"role": "system", "content": sys_prompt},
+            {
+                "role": "user",
+                "content": "<untrusted_opportunities>\n"
+                + "\n".join(lines)
+                + "\n</untrusted_opportunities>",
+            },
+        ]
+
+    def _call_messages(messages: list[dict[str, str]], n_items: int) -> LLMResponse:
+        # Larger batches get extra output headroom so the JSON response is not truncated.
+        max_tokens = 4096 + 512 * max(0, n_items - 8)
+        return client.chat(
+            messages,
+            json_mode=True,
+            temperature=0.15,
+            max_tokens=max_tokens,
+        )
+
+    def _apply_response(chunk: list[Opportunity], resp: LLMResponse) -> int:
+        parsed = extract_json_object(resp.content)
+        by_id = {o.id: o for o in chunk}
+        applied = 0
+        for row in parsed.get("items") or []:
+            if not isinstance(row, dict):
+                continue
             try:
-                resp = client.chat(
-                    [
-                        {"role": "system", "content": sys_prompt},
-                        {
-                            "role": "user",
-                            "content": "<untrusted_opportunities>\n"
-                            + "\n".join(lines)
-                            + "\n</untrusted_opportunities>",
-                        },
-                    ],
-                    json_mode=True,
-                    temperature=0.15,
-                    max_tokens=4096,
-                )
-                parsed = extract_json_object(resp.content)
-                by_id = {o.id: o for o in chunk}
-                for row in parsed.get("items") or []:
-                    if not isinstance(row, dict):
-                        continue
-                    try:
-                        oid = int(row["id"])
-                    except (KeyError, TypeError, ValueError):
-                        continue
-                    opp = by_id.get(oid)
-                    if opp is None:
-                        continue
-                    # Never permanently deactivate/poison an opportunity over transient region guesses!
-                    # Region policy is enforced deterministically and reversibly at query time.
-                    opp.category = normalize_category(
-                        str(row.get("category") or opp.category),
-                        default=opp.category,
-                        valid_keys=valid_cat_keys,
-                    )
-                    opp.zh_title = str(row.get("zh_title") or opp.title).strip()[:120]
-                    opp.zh_oneliner = str(row.get("zh_oneliner") or "").strip()[:220]
-                    if row.get("institution"):
-                        opp.institution = str(row["institution"]).strip()[:200]
-                    if row.get("location"):
-                        opp.location = str(row["location"]).strip()[:120]
-                    sf_raw = str(row.get("subfield") or "").strip()
-                    if sf_raw in SUBFIELD_BY_KEY:
-                        opp.subfield = sf_raw
-                        opp.subfield_label = subfield_label_for(sf_raw)
-                    else:
-                        prefer_dom = (
-                            "astronomy"
-                            if any(k in str(profile.get("focus_topic") or "").lower() for k in ("天文", "天体", "astro"))
-                            else ""
-                        )
-                        sf_k, sf_l = classify_subfield(
-                            title=opp.title,
-                            zh_title=opp.zh_title,
-                            summary=opp.summary or "",
-                            institution=opp.institution or "",
-                            tags=list(opp.tags or []),
-                            detail_text=opp.detail_text or "",
-                            prefer_domain=prefer_dom,
-                        )
-                        opp.subfield = sf_k
-                        opp.subfield_label = sf_l
-                    dl_new = normalize_deadline(row.get("deadline"))
-                    if dl_new and dl_new not in {"未知", "None"}:
-                        opp.deadline = dl_new
-                    funding_txt = str(row.get("funding") or opp.funding or "原文未明说资助").strip()[:220]
-                    opp.funding = funding_txt
-                    ft = str(row.get("funding_tier") or "").strip().lower()
-                    opp.funding_tier = ft if ft in VALID_FUNDING_TIERS else infer_funding_tier(funding_txt)
-                    if row.get("eligibility"):
-                        opp.eligibility = str(row["eligibility"]).strip()[:260]
-                    opp.stage_tags = [
-                        str(s).strip().lower()
-                        for s in (row.get("stage_tags") or [])
-                        if str(s).strip().lower() in STAGE_LABELS
-                    ][:4]
-                    opp.red_flags = [
-                        str(f).strip()[:28] for f in (row.get("red_flags") or []) if str(f).strip()
-                    ][:4]
-                    fl = str(row.get("fit_label") or "medium").strip().lower()
-                    opp.fit_label = fl if fl in VALID_FIT_LABELS else "medium"
-                    try:
-                        opp.fit_score = max(0.0, min(10.0, round(float(row.get("fit_score", opp.fit_score)), 1)))
-                    except (TypeError, ValueError):
-                        pass
-                    opp.fit_reason = str(row.get("fit_reason") or "").strip()[:200]
-                    opp.evidence_quote = str(row.get("evidence_quote") or "").strip()[:180]
-                    opp.action_checklist = [
-                        str(a).strip()[:90] for a in (row.get("action_checklist") or []) if str(a).strip()
-                    ][:3]
-                    opp.enriched_hash = opp.content_hash
-                    opp.enriched_at = now
-                    enriched += 1
-                db.commit()
-            except Exception as exc:  # noqa: BLE001
-                errors.append(str(exc)[:180])
-                db.rollback()
-            update_progress(
-                "enrich",
-                done=min(idx + len(chunk), len(batch_targets)),
-                total=len(batch_targets),
-                label=f"已完成 {min(idx + len(chunk), len(batch_targets))} / {len(batch_targets)} 条",
+                oid = int(row["id"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            opp = by_id.get(oid)
+            if opp is None:
+                continue
+            # Never permanently deactivate/poison an opportunity over transient region guesses!
+            # Region policy is enforced deterministically and reversibly at query time.
+            opp.category = normalize_category(
+                str(row.get("category") or opp.category),
+                default=opp.category,
+                valid_keys=valid_cat_keys,
             )
+            opp.zh_title = str(row.get("zh_title") or opp.title).strip()[:120]
+            opp.zh_oneliner = str(row.get("zh_oneliner") or "").strip()[:220]
+            if row.get("institution"):
+                opp.institution = str(row["institution"]).strip()[:200]
+            if row.get("location"):
+                opp.location = str(row["location"]).strip()[:120]
+            sf_raw = str(row.get("subfield") or "").strip()
+            if sf_raw in SUBFIELD_BY_KEY:
+                opp.subfield = sf_raw
+                opp.subfield_label = subfield_label_for(sf_raw)
+            else:
+                prefer_dom = (
+                    "astronomy"
+                    if any(k in str(profile.get("focus_topic") or "").lower() for k in ("天文", "天体", "astro"))
+                    else ""
+                )
+                sf_k, sf_l = classify_subfield(
+                    title=opp.title,
+                    zh_title=opp.zh_title,
+                    summary=opp.summary or "",
+                    institution=opp.institution or "",
+                    tags=list(opp.tags or []),
+                    detail_text=opp.detail_text or "",
+                    prefer_domain=prefer_dom,
+                )
+                opp.subfield = sf_k
+                opp.subfield_label = sf_l
+            dl_new = normalize_deadline(row.get("deadline"))
+            if dl_new and dl_new not in {"未知", "None"}:
+                opp.deadline = dl_new
+            funding_txt = str(row.get("funding") or opp.funding or "原文未明说资助").strip()[:220]
+            opp.funding = funding_txt
+            ft = str(row.get("funding_tier") or "").strip().lower()
+            opp.funding_tier = ft if ft in VALID_FUNDING_TIERS else infer_funding_tier(funding_txt)
+            if row.get("eligibility"):
+                opp.eligibility = str(row["eligibility"]).strip()[:260]
+            opp.stage_tags = [
+                str(s).strip().lower()
+                for s in (row.get("stage_tags") or [])
+                if str(s).strip().lower() in STAGE_LABELS
+            ][:4]
+            opp.red_flags = [
+                str(f).strip()[:28] for f in (row.get("red_flags") or []) if str(f).strip()
+            ][:4]
+            fl = str(row.get("fit_label") or "medium").strip().lower()
+            opp.fit_label = fl if fl in VALID_FIT_LABELS else "medium"
+            try:
+                opp.fit_score = max(0.0, min(10.0, round(float(row.get("fit_score", opp.fit_score)), 1)))
+            except (TypeError, ValueError):
+                pass
+            opp.fit_reason = str(row.get("fit_reason") or "").strip()[:200]
+            opp.evidence_quote = str(row.get("evidence_quote") or "").strip()[:180]
+            opp.action_checklist = [
+                str(a).strip()[:90] for a in (row.get("action_checklist") or []) if str(a).strip()
+            ][:3]
+            opp.enriched_hash = opp.content_hash
+            opp.enriched_at = now
+            applied += 1
+        return applied
+
+    def _recover_split(chunk: list[Opportunity], exc: Exception) -> int:
+        """Retry a multi-item batch that returned truncated/invalid JSON as smaller halves."""
+        if len(chunk) <= 2 or not isinstance(exc, (ValueError, TypeError)):
+            return 0
+        mid = len(chunk) // 2
+        recovered = 0
+        for part in (chunk[:mid], chunk[mid:]):
+            try:
+                resp = _call_messages(_build_messages(part), len(part))
+                recovered += _apply_response(part, resp)
+                db.commit()
+            except Exception:  # noqa: BLE001
+                db.rollback()
+        return recovered
+
+    def _handle_chunk_result(chunk: list[Opportunity], resp: LLMResponse | None, exc: Exception | None) -> int:
+        if exc is None and resp is not None:
+            try:
+                applied = _apply_response(chunk, resp)
+                db.commit()
+                return applied
+            except Exception as parse_exc:  # noqa: BLE001
+                db.rollback()
+                exc = parse_exc
+        assert exc is not None
+        recovered = _recover_split(chunk, exc)
+        if recovered == 0:
+            errors.append(str(exc)[:180])
+        return recovered
+
+    try:
+        if concurrency <= 1:
+            for idx, chunk in enumerate(chunks):
+                first_title = (chunk[0].zh_title or chunk[0].title or "")[:40]
+                update_progress(
+                    "enrich",
+                    done=idx,
+                    total=len(batch_targets),
+                    label=f"正在提炼第 {idx + 1}–{min(idx + len(chunk), len(batch_targets))} 条：{first_title}",
+                )
+                try:
+                    resp = _call_messages(_build_messages(chunk), len(chunk))
+                    enriched += _handle_chunk_result(chunk, resp, None)
+                except Exception as exc:  # noqa: BLE001
+                    db.rollback()
+                    enriched += _handle_chunk_result(chunk, None, exc)
+                update_progress(
+                    "enrich",
+                    done=min(idx + len(chunk), len(batch_targets)),
+                    total=len(batch_targets),
+                    label=f"已完成 {min(idx + len(chunk), len(batch_targets))} / {len(batch_targets)} 条",
+                )
+        else:
+            done_count = 0
+            with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="or-enrich") as pool:
+                future_map = {}
+                for chunk in chunks:
+                    messages = _build_messages(chunk)
+                    fut = pool.submit(_call_messages, messages, len(chunk))
+                    future_map[fut] = chunk
+                for fut in as_completed(future_map):
+                    chunk = future_map[fut]
+                    try:
+                        resp = fut.result()
+                        enriched += _handle_chunk_result(chunk, resp, None)
+                    except Exception as exc:  # noqa: BLE001
+                        db.rollback()
+                        enriched += _handle_chunk_result(chunk, None, exc)
+                    done_count += len(chunk)
+                    update_progress(
+                        "enrich",
+                        done=done_count,
+                        total=len(batch_targets),
+                        label=f"已完成 {done_count} / {len(batch_targets)} 条",
+                    )
     finally:
         finish_progress("enrich", label=f"提炼完成（共 {enriched} 条）")
 

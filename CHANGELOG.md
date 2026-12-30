@@ -2,6 +2,15 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 1.6.0 · 2026-12-30
+
+### 同步、提炼与刷新提速
+
+- **并行同步来源**：启用多个信源时并行抓取（默认 8 路，可用 `OPPORTUNITY_RADAR_SYNC_WORKERS` 调整），数据库写入、跨源去重与热度重算仍在主线程串行执行，抓取过程中来源配置的变更会安全回写；完整同步耗时从约 100–116 秒降至约 14–21 秒。
+- **并发 AI 提炼**：普通批次从 8 条提高到 10 条并并发调用模型（默认 3 路，可用 `OPPORTUNITY_RADAR_ENRICH_WORKERS` 调整），按批量提高输出上限；遇到截断或非法 JSON 自动拆半重试，进度条按完成批次更新。
+- **后台刷新与进度提示**：看板「刷新来源」改为后台任务，接口立即返回并在进度卡片展示同步与提炼阶段；重复触发会被拦截，完成后自动刷新列表与来源状态。`POST /api/v1/opportunities/refresh` 默认仍为同步模式，`?background=true` 开启后台模式。
+- **连接复用与轻量缓存**：HTTP 抓取复用共享 keep-alive 连接池并移除每请求的 `Connection: close`；DNS 校验结果缓存 60 秒；对支持 ETag / Last-Modified 的来源自动发送条件请求，收到 304 时复用上次内容。
+
 ## 1.5.1 · 2026-12-29
 
 ### 搜索、助理与语音升级

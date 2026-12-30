@@ -416,6 +416,7 @@ export interface TaskProgressItem {
 export interface TasksProgressResponse {
   sync: TaskProgressItem;
   enrich: TaskProgressItem;
+  refresh?: TaskProgressItem;
 }
 
 export interface SystemHealthResponse {

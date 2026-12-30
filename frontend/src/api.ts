@@ -282,13 +282,16 @@ export const api = {
     req<{ merged: number }>("/api/v1/opportunities/dedupe", { method: "POST" }),
   refreshOpportunities: () =>
     req<{
-      fetched: number;
-      inserted: number;
-      updated: number;
+      status: string;
+      started?: boolean;
+      message?: string;
+      fetched?: number;
+      inserted?: number;
+      updated?: number;
       deduped?: number;
       enriched?: number;
       enrich_status?: string;
-    }>("/api/v1/opportunities/refresh", { method: "POST" }),
+    }>("/api/v1/opportunities/refresh?background=true", { method: "POST" }),
   updateOpportunityStatus: (
     id: number,
     payload: { user_status?: string; user_note?: string },
