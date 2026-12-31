@@ -222,7 +222,17 @@ export function MobileAccessPanel({ onToast }: Props) {
       </div>
 
       {/* PLAN A: Same-Wi-Fi LAN */}
-      {plan === "lan" && (
+      {plan === "lan" && env?.windows_desktop && !optA?.ready && (
+        <div className="mobile-plan-card fade-in">
+          <strong>局域网访问已关闭</strong>
+          <p className="muted">
+            {env.lan_listener
+              ? "在上方设置手机访问口令并保存，再用同一网络的手机扫码。"
+              : "请先在上方设置访问口令并保存，然后在 Windows 控制窗口选择本机地址，开启手机访问。"}
+          </p>
+        </div>
+      )}
+      {plan === "lan" && (!env?.windows_desktop || optA?.ready) && (
         <div className="mobile-plan-card fade-in">
           <div className="mobile-qr-layout">
             <div className="mobile-qr-box">
@@ -248,7 +258,7 @@ export function MobileAccessPanel({ onToast }: Props) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <strong style={{ fontSize: 14.5 }}>同一 Wi-Fi / 手机热点局域网直连</strong>
               <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 10px" }}>
-                零第三方软件，手机与电脑连同一路由器即可双向同步（浏览、收藏、改投递进度）。在手机浏览器打开后点「添加到主屏幕」即可全屏使用。
+                电脑需保持运行。手机连入同一可信网络后扫码，能否收藏和修改进度取决于上方权限。
               </p>
 
               <div className="mobile-cmd-box">
@@ -264,7 +274,7 @@ export function MobileAccessPanel({ onToast }: Props) {
                 )}
               </div>
 
-              {env?.is_wsl ? (
+              {env?.windows_desktop ? null : env?.is_wsl ? (
                 <div className="guide-line" style={{ marginTop: 10 }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>
                     当前运行在 Windows + WSL2：首次开启局域网访问需在 Windows PowerShell（管理员）执行一次端口桥接：

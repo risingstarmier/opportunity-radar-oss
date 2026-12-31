@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -36,6 +37,14 @@ from ..employment import build_employment_view
 from ..enrichment import count_pending_enrichment, enrich_opportunities
 from ..heat import compute_opportunity_heat, recompute_heat_tiers
 from ..http import validate_url_syntax_and_host
+from ..ingestion.bundle_workspace import (
+    apply_bundle_selection,
+    build_bundle_workspace,
+    create_bundle_region,
+    delete_bundle_region,
+    reset_bundle_customizations,
+    update_bundle_region,
+)
 from ..ingestion.packs import (
     add_source_to_pack,
     apply_source_pack,
@@ -49,14 +58,6 @@ from ..ingestion.packs import (
     remove_source_from_pack,
     source_tracks_for,
     uninstall_source_pack,
-)
-from ..ingestion.bundle_workspace import (
-    apply_bundle_selection,
-    build_bundle_workspace,
-    create_bundle_region,
-    delete_bundle_region,
-    reset_bundle_customizations,
-    update_bundle_region,
 )
 from ..ingestion.probe import probe_source_url
 from ..ingestion.sync import SyncInProgressError, dedupe_existing_opportunities, run_sync
@@ -1734,8 +1735,19 @@ def discover_sources_api(
 ) -> dict[str, Any]:
     try:
         return discover_sources(db, goal=payload.goal, region_mode=payload.region_mode)
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        if status in (401, 403):
+            message = "模型服务拒绝访问，请检查密钥和模型权限。"
+        elif status == 429:
+            message = "模型调用受限，请检查额度或稍后再试。"
+        else:
+            message = f"模型服务返回 HTTP {status}，请检查服务地址和模型名称。"
+        raise HTTPException(status_code=502, detail=message) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=503, detail="无法连接模型服务，请检查网络或确认本地模型已启动，再试一次。") from exc
+    except (ValueError, TypeError, AttributeError, KeyError, IndexError) as exc:
+        raise HTTPException(status_code=422, detail="未能解析模型返回的信源，请检查模型配置和搜索方向。") from exc
 
 
 @app.post("/api/v1/sources/batch")

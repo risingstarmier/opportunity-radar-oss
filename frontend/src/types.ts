@@ -794,6 +794,8 @@ export interface MobileNetworkBundle {
   settings: MobileSettingsPublic;
   environment: {
     is_wsl: boolean;
+    windows_desktop?: boolean;
+    lan_listener?: boolean;
     port: number;
     lan_ips: string[];
     tailscale_ips: string[];

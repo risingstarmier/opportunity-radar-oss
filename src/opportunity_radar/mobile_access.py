@@ -31,9 +31,10 @@ from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .config import DATA_DIR
+from .config import DATA_DIR, DESKTOP_HOME
 from .models import AppSetting, Opportunity, Source
 from .normalization import infer_funding_tier, matches_region_policy
+from .runtime import is_wsl, windows_addresses
 from .settings import get_effective_categories, get_profile
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,7 @@ _MAX_FAILS = 6
 _FAIL_WINDOW = 300.0
 
 DEFAULT_MOBILE_SETTINGS: dict[str, Any] = {
-    "remote_mode": "readonly",        # "readonly" | "pin_required" | "local_only"
+    "remote_mode": "local_only" if DESKTOP_HOME else "readonly",        # "readonly" | "pin_required" | "local_only"
     "pin_salt": "",
     "pin_hash": "",
     "session_secret": "",
@@ -493,6 +494,8 @@ _LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1", "testserver", "testcli
 
 def is_local_console_request(request: Request) -> bool:
     """Return True ONLY if request originates directly from local loopback without tunnel/LAN Host headers."""
+    if request.scope.get("radar_console") is True:
+        return True
     client_host = (request.client.host if request.client else "") or ""
     if client_host not in ("127.0.0.1", "::1", "testclient"):
         return False
@@ -569,6 +572,8 @@ def check_remote_request_gate(request: Request, db: Session) -> tuple[int, str] 
 
     cfg = _load_mobile_raw(db)
     mode = cfg.get("remote_mode", "readonly")
+    if DESKTOP_HOME and os.getenv("OPPORTUNITY_RADAR_DESKTOP_LAN") and mode != "pin_required":
+        return (403, "桌面端局域网访问需要启用口令。")
     if mode == "local_only":
         return (403, "电脑端已关闭远程手机访问。可在电脑「设置 → 手机访问」中开启。")
 
@@ -642,13 +647,6 @@ def sanitize_briefing_for_unauthenticated_visitor(payload: dict[str, Any]) -> di
 # 4. Network & Environment Discovery (Option A LAN + WSL2 + Option B Tailscale)
 # ---------------------------------------------------------------------------
 
-def _is_wsl() -> bool:
-    try:
-        return "microsoft" in Path("/proc/version").read_text(encoding="utf-8", errors="ignore").lower()
-    except OSError:
-        return False
-
-
 def _collect_local_ipv4s() -> tuple[list[str], list[str]]:
     """Return (lan_ips, tailscale_ips) across Linux/macOS and Windows host (when inside WSL2)."""
     lan: list[str] = []
@@ -677,11 +675,14 @@ def _collect_local_ipv4s() -> tuple[list[str], list[str]]:
             if ip_str not in lan:
                 lan.append(ip_str)
 
-    in_wsl = _is_wsl()
+    in_wsl = is_wsl()
 
     try:
-        out = subprocess.check_output(["hostname", "-I"], text=True, timeout=1.5)
-        for tok in out.split():
+        if os.name == "nt":
+            addresses = windows_addresses()
+        else:
+            addresses = subprocess.check_output(["hostname", "-I"], text=True, timeout=1.5).split()
+        for tok in addresses:
             classify(tok, from_wsl_guest=in_wsl)
     except Exception:  # noqa: BLE001
         try:
@@ -723,11 +724,16 @@ def _collect_local_ipv4s() -> tuple[list[str], list[str]]:
 def get_mobile_network_bundle(db: Session, *, port: int = 8010, issue_ticket: bool = False) -> dict[str, Any]:
     """Assemble live status, URLs, SVG QR codes, and helper commands for Options A, B, and C."""
     cfg = get_mobile_settings_public(db)
-    in_wsl = _is_wsl()
-    lan_ips, ts_ips = _collect_local_ipv4s()
+    in_wsl = is_wsl()
+    native_ip = os.environ.get("OPPORTUNITY_RADAR_DESKTOP_LAN") if DESKTOP_HOME else None
+    if DESKTOP_HOME:
+        lan_ips = [native_ip] if native_ip and cfg["remote_mode"] != "local_only" else []
+        ts_ips = []
+    else:
+        lan_ips, ts_ips = _collect_local_ipv4s()
 
     ticket = ""
-    if issue_ticket:
+    if issue_ticket and (not DESKTOP_HOME or cfg["remote_mode"] != "local_only"):
         ticket = issue_pair_ticket(db)["ticket"]
 
     def attach_url(base: str) -> str:
@@ -765,6 +771,8 @@ def get_mobile_network_bundle(db: Session, *, port: int = 8010, issue_ticket: bo
         "settings": cfg,
         "environment": {
             "is_wsl": in_wsl,
+            "windows_desktop": bool(DESKTOP_HOME),
+            "lan_listener": bool(native_ip),
             "port": port,
             "lan_ips": lan_ips,
             "tailscale_ips": ts_ips,
@@ -773,7 +781,7 @@ def get_mobile_network_bundle(db: Session, *, port: int = 8010, issue_ticket: bo
         "option_a_lan": {
             "ready": bool(lan_ips),
             "base_url": lan_primary,
-            "scan_url": lan_url,
+            "scan_url": lan_url if lan_ips or not DESKTOP_HOME else "",
             "qr_svg": generate_qr_svg(lan_url) if lan_ips else "",
             "linux_mac_cmd": f"uv run opp-radar serve --host 0.0.0.0 --port {port}",
             "wsl_enable_ps1": wsl_enable_cmd if in_wsl else "",

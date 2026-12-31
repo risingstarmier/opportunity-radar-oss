@@ -30,4 +30,4 @@ EXPOSE 8010
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8010/api/v1/health', timeout=3)" || exit 1
 
-CMD ["opp-radar", "serve", "--host", "0.0.0.0", "--port", "8010"]
+CMD ["uvicorn", "opportunity_radar.docker_console:app", "--no-proxy-headers", "--no-access-log", "--host", "0.0.0.0", "--port", "8010"]

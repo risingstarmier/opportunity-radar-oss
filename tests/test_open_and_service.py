@@ -143,7 +143,8 @@ def test_render_systemd_unit_quotes_paths_and_binds_port(tmp_path):
     root = tmp_path / "my radar"
     unit = launcher.render_systemd_unit(root, "/opt/venv/bin/python", port=8033)
     assert f"WorkingDirectory={root}\n" in unit
-    assert f'Environment="OPPORTUNITY_RADAR_ROOT={root}"' in unit
+    escaped_root = str(root).replace("\\", "\\\\")
+    assert f'Environment="OPPORTUNITY_RADAR_ROOT={escaped_root}"' in unit
     assert (
         'ExecStart="/opt/venv/bin/python" -m uvicorn opportunity_radar.api.main:app '
         "--host 127.0.0.1 --port 8033" in unit
@@ -271,7 +272,11 @@ def test_start_background_spawns_detached_uvicorn(monkeypatch, tmp_path):
     kwargs = captured["kwargs"]
     assert kwargs["env"]["OPPORTUNITY_RADAR_ROOT"] == str(launcher.config.PROJECT_ROOT)
     assert kwargs["cwd"] == str(launcher.config.PROJECT_ROOT)
-    assert kwargs["start_new_session"] is True
+    if sys.platform == "win32":
+        import subprocess
+        assert kwargs["creationflags"] == subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+    else:
+        assert kwargs["start_new_session"] is True
     assert bg.log_path == tmp_path / "logs" / "server.log"
     assert bg.log_path.is_file()
     assert bg.proc.pid == 4242

@@ -4,9 +4,9 @@
 
 **Opportunity Radar (OR) is an open-source, local-first research opportunity finder, job alert reader and application tracker.** Follow public university notices, lab websites, company career pages and RSS feeds from your own computer. Compare funded PhD positions, scholarships, summer research internships and industry jobs, then track applications and export deadlines to your calendar.
 
-[简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
+[Download for Windows](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe) · [简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
 
-[![Release 1.8.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![Release 1.9.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
 The interface and most linked guides are in Simplified Chinese. This page includes the exact Chinese labels for the main controls. Browsing, filtering and saving opportunities work without a model API key or an OR account.
 
@@ -26,10 +26,38 @@ For example, you can follow astronomy labs abroad while looking for machine lear
 
 ![Jobs dashboard with company, location, compensation, job category and application filters](docs/images/jobs171.jpg)
 
-## Install on Windows, macOS, Linux or WSL
+## Choose how to run it
+
+Run the service on your computer and optionally pair a phone. Browsing, saving opportunities and rule-based digests work without a model key. External AI providers may charge for API usage.
+
+| Environment | Download | Instructions |
+| --- | --- | --- |
+| Windows x64 | **[Download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)** | [Install, upgrade and uninstall](docs/WINDOWS-SETUP.md#english) |
+| Docker Compose | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip) | [Sign in, configure and back up](docs/DOCKER.md#english) |
+| macOS, Linux, WSL or development | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip) | Use the launchers below |
+
+### Windows installer
+
+Run Setup.exe, then open **机会雷达 (Windows)** from the desktop or Start menu. The control window starts the local service and opens your default browser. No terminal, WSL, Docker, Python or Node.js installation is required.
+
+The installer is unsigned. Windows may show an unknown publisher warning. [SHA-256 checksums](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt) · [Previous v1.8.0 source release](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0)
+
+### Docker Compose
+
+Extract the archive and open the directory containing `docker-compose.yml`.
+
+```sh
+docker compose up -d --build
+docker compose ps
+docker compose exec opportunity-radar python -m opportunity_radar.docker_console
+```
+
+Wait for the service to be healthy before running the last command. Enter its single-use code on the [local dashboard](http://127.0.0.1:8010/). Windows and Docker store data separately. Keep your old installation and back up its data before upgrading.
+
+### Run from source
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). Reopen the terminal. The first run needs an internet connection to install dependencies and build the web app.
-2. [Download the v1.8.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.8.0/opportunity-radar-1.8.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
+2. [Download the v1.9.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
 3. Start the service using the instructions below. Open [the local dashboard](http://127.0.0.1:8010/) once the server is ready.
 
 | Platform | Start the app |
@@ -113,9 +141,9 @@ Screenshots and the video use example data. Mobile views were captured in a narr
 
 ## Privacy and troubleshooting
 
-**Can I work offline?** You can read saved data locally. Initial installation, fetching websites, remote AI and message delivery need a connection. Scheduled jobs require an awake computer and a running service.
+**Can I work offline?** You can read saved data locally. Building from source, fetching websites, remote AI and message delivery need a connection. Scheduled jobs require an awake computer and a running service.
 
-**Where does the data live?** The default SQLite database is `data/opportunity_radar.db`. Backups may contain preferences, notes, applications and provider keys. Keep databases, pairing codes and exports private.
+**Where does the data live?** Windows stores data under `%LOCALAPPDATA%\OpportunityRadar\data`. For Docker and source installs, the default database is `data/opportunity_radar.db`. Backups may contain preferences, notes, applications and provider keys. Keep databases, pairing codes and exports private.
 
 **What leaves my computer?** Syncing contacts selected websites. A remote model may receive questions, relevant listings and filters. Review permissions for notes and chat history. Third-party AI, speech and notification providers may charge fees.
 
@@ -125,7 +153,7 @@ Screenshots and the video use example data. Mobile views were captured in a narr
 
 ## Architecture and self-hosting
 
-Python 3.11+, FastAPI, SQLAlchemy and SQLite handle ingestion, storage, queries and scheduling. React 19, TypeScript, Vite and TanStack Query power the interface. The CLI, REST API and MCP integration share the Python business logic. Native launchers and [Docker Compose](docs/getting-started.md#docker-compose) are available. The native launcher is the simplest way to configure sources on a personal computer.
+Python 3.11+, FastAPI, SQLAlchemy and SQLite handle ingestion, storage, queries and scheduling. React 19, TypeScript, Vite and TanStack Query power the interface. The CLI, REST API and MCP integration share the Python business logic. Native launchers and [Docker Compose](docs/getting-started.md#docker-compose) are available.
 
 ```mermaid
 flowchart LR

@@ -10,7 +10,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from .collectors.web_generic import is_junk_opportunity_entry
-from .config import PROJECT_ROOT, database_url
+from .config import DESKTOP_DPAPI
 from .db import engine
 from .heat import recompute_heat_tiers
 from .ingestion.packs import list_source_packs
@@ -26,18 +26,10 @@ _LEGACY_MIXED_AI_SLUGS = frozenset({"pi-mit-csail-jobs", "pi-stanford-hai-watch"
 
 
 def _sqlite_db_path() -> Path | None:
-    url = str(engine.url)
-    if not url.startswith("sqlite:///"):
-        url = database_url()
-    if not url.startswith("sqlite:///"):
+    url = engine.url
+    if url.get_backend_name() != "sqlite" or not url.database or url.database == ":memory:":
         return None
-    raw = url.removeprefix("sqlite:///")
-    if raw == ":memory:":
-        return None
-    p = Path(raw)
-    if not p.is_absolute():
-        p = PROJECT_ROOT / p
-    return p.resolve()
+    return Path(url.database).resolve()
 
 
 def _backups_dir() -> Path | None:
@@ -156,6 +148,13 @@ def restore_db_backup(filename: str) -> dict[str, Any]:
     finally:
         chk.close()
 
+    if DESKTOP_DPAPI:
+        from .desktop_secrets import protect_existing
+
+        try:
+            protect_existing(src_snap)
+        except Exception as exc:
+            raise ValueError("快照内的设置无法由当前 Windows 账户解密。") from exc
     engine.dispose()
 
     snap_conn = sqlite3.connect(str(src_snap), timeout=15)

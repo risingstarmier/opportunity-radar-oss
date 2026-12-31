@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from .config import database_url
+from .config import DATA_DIR, DESKTOP_DPAPI, database_url
 
 
 class Base(DeclarativeBase):
@@ -88,6 +88,12 @@ def _migrate_sqlite_columns() -> None:
 def init_db() -> None:
     from . import models  # noqa: F401
 
+    if DESKTOP_DPAPI:
+        from .desktop_secrets import protect_existing
+
+        protect_existing(DATA_DIR / "opportunity_radar.db")
+        for snapshot in (DATA_DIR / "backups").glob("radar-*.db"):
+            protect_existing(snapshot)
     Base.metadata.create_all(bind=engine)
     _migrate_sqlite_columns()
 

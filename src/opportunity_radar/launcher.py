@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config
+from .runtime import is_wsl
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8010
@@ -97,15 +98,6 @@ def wait_for_health(host: str, port: int, timeout: float = 30.0, proc=None, inte
         if time.monotonic() >= deadline:
             return None
         time.sleep(interval)
-
-
-def is_wsl() -> bool:
-    if os.environ.get("WSL_DISTRO_NAME"):
-        return True
-    try:
-        return "microsoft" in Path("/proc/version").read_text(encoding="utf-8", errors="ignore").lower()
-    except OSError:
-        return False
 
 
 def _windows_interop_exe(name: str) -> str | None:
@@ -194,8 +186,7 @@ def start_background(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> Back
                 stderr=log,
                 close_fds=True,
                 creationflags=(
-                    getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+                    getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
                     | getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
                 ),
             )

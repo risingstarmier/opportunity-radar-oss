@@ -1,4 +1,8 @@
 .git
+build/
+dist/
+storage/
+.env.*
 .venv
 .pytest_cache
 .ruff_cache

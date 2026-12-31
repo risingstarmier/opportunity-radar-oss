@@ -67,7 +67,7 @@ class LLMClient:
                 },
                 json=payload,
             )
-            if resp.status_code >= 400 and json_mode:
+            if resp.status_code in (400, 422) and json_mode:
                 # Some compatible endpoints reject response_format; retry cleanly without it
                 payload.pop("response_format", None)
                 resp = client.post(

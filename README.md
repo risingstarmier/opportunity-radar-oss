@@ -4,9 +4,9 @@
 
 **机会雷达（OR）是一款开源的科研机会搜索、招聘信息订阅和申请进度管理工具。** 在自己的电脑上订阅高校、实验室和企业的公开招聘页，查找暑研、全奖博士、奖学金、科研助理、实习与全职岗位。找到合适的机会后，可以对照条件、收藏原文、记录申请进度，再把截止日期导入日历。
 
-[English README](README.en.md) · [下载最新版](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [观看 27 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装指南](docs/getting-started.md) · [使用手册](docs/GUIDE.md) · [更新记录](CHANGELOG.md)
+[下载 Windows 安装包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe) · [English README](README.en.md) · [下载最新版](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [观看 27 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装指南](docs/getting-started.md) · [使用手册](docs/GUIDE.md) · [更新记录](CHANGELOG.md)
 
-[![稳定版 1.8.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![稳定版 1.9.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
 ![科研看板按课题方向、机会类型和地区整理科研岗位与暑研项目](docs/images/research171.jpg)
 
@@ -24,10 +24,36 @@
 
 ![就业看板浏览实习和招聘岗位，按地区、工作方式与薪资筛选](docs/images/jobs171.jpg)
 
-## 在 Windows、macOS、Linux 或 WSL 安装
+## 选择安装方式
+
+机会雷达运行在电脑上，手机可以在授权后查看。浏览、筛选、收藏和规则日报无需 API Key。使用在线模型时，费用由你选择的服务商收取。
+
+| 使用场景 | 下载与启动 | 使用说明 |
+| --- | --- | --- |
+| Windows 64 位电脑 | **[下载 Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)**，双击安装 | [图标、数据、升级与卸载](docs/WINDOWS-SETUP.md) |
+| 已有 Docker Compose | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，解压后在项目目录运行下方命令 | [登录、时区与备份](docs/DOCKER.md) |
+| macOS、Linux、WSL 或参与开发 | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，使用启动脚本 | [源码安装](docs/getting-started.md) |
+
+### Windows 安装版
+
+双击安装向导，完成后打开桌面上的「机会雷达 (Windows)」。控制中心会启动本机服务并打开默认浏览器。无需安装 WSL、Docker、Python 或 Node.js，也无需输入命令。
+
+安装包尚未签名，Windows 可能提示未知发布者。[核对 SHA-256](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt) · [保留的 v1.8.0 源码版](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0)
+
+### Docker Compose
+
+```sh
+docker compose up -d --build
+docker compose ps
+docker compose exec opportunity-radar python -m opportunity_radar.docker_console
+```
+
+等服务显示 healthy 后执行最后一行，在[本机看板](http://127.0.0.1:8010/)输入一次性管理码。Windows 和 Docker 使用独立数据库。已有用户请先备份，保留原来的目录。
+
+### 从源码启动
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，重新打开终端。首次运行需联网下载依赖并构建页面。
-2. [下载 v1.8.0 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.8.0/opportunity-radar-1.8.0.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
+2. [下载 v1.9.0 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
 3. 按下表启动。看到服务就绪后，访问 [本机看板](http://127.0.0.1:8010/)。无需注册 OR 账号，浏览、筛选与收藏无需模型密钥。
 
 | 系统 | 启动方法 |
@@ -109,9 +135,9 @@ cd opportunity-radar-oss
 
 ## 数据、隐私与常见问题
 
-**可以完全离线使用吗？** 已保存的信息可以在本机查看。首次安装、抓取网站、在线模型与消息推送需要相应的网络连接。电脑休眠或服务停止时，定时任务无法按时运行。
+**可以完全离线使用吗？** 已保存的信息可以在本机查看。源码首次构建、抓取网站、在线模型与消息推送需要相应的网络连接。电脑休眠或服务停止时，定时任务无法按时运行。
 
-**数据在哪里？** 默认数据库为 `data/opportunity_radar.db`。个人偏好、备注、申请记录和服务密钥可能随数据库一起备份。请妥善保管备份、配对码和导出文件，不要将它们上传到公开仓库。
+**数据在哪里？** Windows 安装版的数据在 `%LOCALAPPDATA%\OpportunityRadar\data`。源码和 Docker 默认数据库为 `data/opportunity_radar.db`。个人偏好、备注、申请记录和服务密钥可能随数据库一起备份。请妥善保管备份、配对码和导出文件，不要将它们上传到公开仓库。
 
 **哪些内容可能发给外部服务？** 同步会访问选中的网站。启用远程模型时，提问、公告和筛选条件可能发给服务商。请检查备注和历史对话授权。第三方模型、语音和通知服务可能收费。
 
@@ -121,7 +147,9 @@ cd opportunity-radar-oss
 
 ## 技术栈与二次开发
 
-Python 3.11+、FastAPI、SQLAlchemy 和 SQLite 负责采集、存储、查询与定时任务。前端采用 React 19、TypeScript、Vite 和 TanStack Query。命令行、REST API 和 MCP 共用核心业务模块。支持原生脚本和 [Docker Compose](docs/getting-started.md#docker-compose)，首次配置建议优先用原生脚本。
+Python 3.11+、FastAPI、SQLAlchemy 和 SQLite 负责采集、存储、查询与定时任务。前端采用 React 19、TypeScript、Vite 和 TanStack Query。命令行、REST API 和 MCP 共用核心业务模块。支持原生脚本和 [Docker Compose](docs/getting-started.md#docker-compose)。
+
+
 
 ```mermaid
 flowchart LR

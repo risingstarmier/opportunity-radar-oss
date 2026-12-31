@@ -126,7 +126,9 @@ def test_remote_readonly_sanitizes_private_data_and_blocks_writes(mobile_env):
     )
 
 
-def test_pin_required_ticket_pairing_and_bruteforce_limit(mobile_env):
+def test_pin_required_ticket_pairing_and_bruteforce_limit(mobile_env, monkeypatch):
+    monkeypatch.setattr("opportunity_radar.mobile_access._collect_local_ipv4s",
+                        lambda: (["192.168.1.20"], []))
     client, _, opp_id = mobile_env
     tunnel_headers = {"Host": "my-pc.tailnet.ts.net", "X-Forwarded-For": "100.88.1.9"}
 

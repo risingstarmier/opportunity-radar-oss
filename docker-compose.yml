@@ -3,6 +3,7 @@ services:
     build: .
     container_name: opportunity-radar
     restart: unless-stopped
+    user: "${RADAR_UID:-1000}:${RADAR_GID:-1000}"
     # Local-only binding by default for security (no unauthenticated public exposure)
     ports:
       - "127.0.0.1:8010:8010"
@@ -10,6 +11,7 @@ services:
       - ./data:/app/data
       - ./config/source-packs:/app/config/source-packs
     environment:
+      - TZ=${TZ:-Asia/Shanghai}
       - OPPORTUNITY_RADAR_DATABASE_URL=sqlite:////app/data/opportunity_radar.db
       # Optional: leave blank and configure API keys directly in the Web UI (saved locally in SQLite)
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}

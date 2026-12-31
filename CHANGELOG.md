@@ -2,6 +2,17 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 1.9.0 · 2026-12-31
+
+- Windows x64 新增 [Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)，内置运行环境。支持桌面启动、单实例、端口冲突自动切换和控制中心退出。
+- 安装程序与个人数据分离。升级前校验备份，卸载默认保留数据。Windows 使用当前账户的 DPAPI 保护应用设置。
+- Docker 修复新目录写入和宿主机管理权限，增加一次性管理码。默认使用上海时区，可用 TZ 修改。
+- AI 找源在断线、权限不足或调用受限时提供明确提示。
+
+**English** — A self-contained Windows x64 installer adds desktop launch, upgrade backups and account-bound settings protection. Docker now supports one-time console sign-in, configurable file ownership and time zone. Source discovery reports provider failures more clearly.
+
+[Windows](docs/WINDOWS-SETUP.md) · [Docker](docs/DOCKER.md) · [v1.8.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0)
+
 ## 1.8.0 · 2026-12-31
 
 不占终端的打开方式：后台服务、一键打开与 WSL 桌面快捷方式。
