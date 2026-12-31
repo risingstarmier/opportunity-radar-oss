@@ -44,3 +44,14 @@ def test_browser_waits_for_server(monkeypatch):
         start.open_when_ready()
         assert ready.call_count == 2
         browser.assert_called_once_with(start.URL)
+
+
+def test_prepare_only_builds_frontend_without_serving(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(start, "ROOT", tmp_path)
+    calls = []
+    monkeypatch.setattr(start, "prepare_frontend", lambda: calls.append("prepared"))
+    with patch.object(start.uvicorn, "run") as run:
+        start.main(["--prepare-only"])
+    assert calls == ["prepared"]
+    assert run.call_count == 0

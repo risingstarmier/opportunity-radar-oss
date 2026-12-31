@@ -2,6 +2,20 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 1.8.0 · 2026-12-31
+
+不占终端的打开方式：后台服务、一键打开与 WSL 桌面快捷方式。
+
+- 新增 `opp-radar open`：看板已在运行就直接打开浏览器；否则在后台启动服务，等就绪后再打开。日志写入 `data/logs/server.log`，`--no-browser` 只启动并打印地址。
+- 新增 `opp-radar service install / status / uninstall`：注册、查看和移除 systemd 用户服务（Linux 与启用 systemd 的 WSL）；`service install --shortcut` 会同时在 Windows 桌面创建快捷方式。
+- 新增 WSL 一键启动 `scripts\start-wsl.cmd` 与 `scripts/start-wsl.sh`：同步依赖、构建页面、注册系统服务并打开看板；首次运行后可在桌面双击图标直接打开。
+- `opp-radar open` 在 WSL 下通过 Windows 互操作打开默认浏览器，无需 X 服务器。
+- 文档补充「后台运行与一键打开」说明。
+
+[安装与升级](https://github.com/risingstarmier/opportunity-radar-oss/blob/v1.8.0/docs/getting-started.md)
+
+**English** — Version 1.8.0 adds `opp-radar open` (start the server in the background if needed, then open the dashboard), `opp-radar service install/status/uninstall` for a `systemd --user` service, and a one-click WSL launcher (`scripts/start-wsl.cmd` / `scripts/start-wsl.sh`) with an optional Windows desktop shortcut. On WSL the browser is opened through Windows interop.
+
 ## 1.7.1 · 2026-12-31
 
 桌面端在左侧切换设置，手机端从分类列表进入。常用偏好、模型服务与数据维护各归一组。

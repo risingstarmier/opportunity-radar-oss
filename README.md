@@ -6,7 +6,7 @@
 
 [English README](README.en.md) · [下载最新版](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [观看 27 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装指南](docs/getting-started.md) · [使用手册](docs/GUIDE.md) · [更新记录](CHANGELOG.md)
 
-[![稳定版 1.7.1](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.7.1) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![稳定版 1.8.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
 ![科研看板按课题方向、机会类型和地区整理科研岗位与暑研项目](docs/images/research171.jpg)
 
@@ -27,14 +27,14 @@
 ## 在 Windows、macOS、Linux 或 WSL 安装
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，重新打开终端。首次运行需联网下载依赖并构建页面。
-2. [下载 v1.7.1 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
+2. [下载 v1.8.0 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.8.0/opportunity-radar-1.8.0.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
 3. 按下表启动。看到服务就绪后，访问 [本机看板](http://127.0.0.1:8010/)。无需注册 OR 账号，浏览、筛选与收藏无需模型密钥。
 
 | 系统 | 启动方法 |
 | --- | --- |
 | Windows | 双击 `scripts\start-windows.bat`，或在 PowerShell 执行 `.\scripts\start-windows.bat` |
 | macOS / Linux | 在项目目录执行 `bash scripts/start-mac-linux.sh` |
-| WSL 2 | 在 Linux 环境安装依赖并运行同一条 Bash 命令，从 Windows 浏览器打开看板 |
+| WSL 2 | 在 Windows 资源管理器双击 `scripts\start-wsl.cmd`：同步依赖、注册后台服务、创建桌面快捷方式并打开看板；也可在 WSL 终端运行 `bash scripts/start-wsl.sh` |
 
 熟悉 Git 的用户也可以克隆项目，随后运行对应系统的启动脚本。
 
@@ -44,6 +44,8 @@ cd opportunity-radar-oss
 ```
 
 保持服务运行才能定时同步。关闭浏览器不会停止服务，在启动终端按 Ctrl+C 可以退出。已有安装请先看[更新并保留数据](docs/getting-started.md#更新并保留数据)。新目录默认使用新的数据库。
+
+不想一直开着终端时，在项目目录运行 `.venv/bin/opp-radar open`：看板已在运行就直接打开浏览器，否则在后台启动服务后再打开。`.venv/bin/opp-radar service install` 可以注册 systemd 用户服务，详见[后台运行与一键打开](docs/getting-started.md#后台运行与一键打开)。
 
 ## 第一次使用，先建一份自己的来源名单
 

@@ -7,7 +7,7 @@
 ## 准备环境
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)。安装后重新打开终端。uv 管理 Python 环境，npm 随 Node.js 安装。
-2. [下载 v1.7.1 源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.7.1.zip)，解压到有写入权限、可以长期保留的文件夹。
+2. [下载 v1.8.0 源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.8.0.zip)，解压到有写入权限、可以长期保留的文件夹。
 3. 找到包含 `pyproject.toml` 和 `scripts` 的目录。下面的命令均在这个目录中运行。
 
 如果习惯用 Git，可以克隆主分支，后续通过 Git 更新。
@@ -23,7 +23,7 @@ cd opportunity-radar-oss
 | --- | --- |
 | Windows | 双击 `scripts\start-windows.bat`，或在 PowerShell 运行 `.\scripts\start-windows.bat` |
 | macOS、Linux | 在终端运行 `bash scripts/start-mac-linux.sh` |
-| WSL | 在 Linux 环境安装依赖并运行 `bash scripts/start-mac-linux.sh`，在 Windows 浏览器访问看板 |
+| WSL | 在 Windows 资源管理器双击 `scripts\start-wsl.cmd`（推荐），或在 WSL 终端运行 `bash scripts/start-wsl.sh` 或 `bash scripts/start-mac-linux.sh` |
 
 首次启动需要联网下载依赖并构建页面。等终端提示启动成功，浏览器会打开 [http://127.0.0.1:8010/](http://127.0.0.1:8010/)。关闭浏览器标签不会停止服务。在启动终端按 Ctrl+C 可停止服务和定时任务。
 
@@ -41,6 +41,15 @@ RADAR_PORT=8011 bash scripts/start-mac-linux.sh
 ```
 
 这时请访问 [8011 端口](http://127.0.0.1:8011/)。不要让两个运行中的实例共用个人数据库。
+
+## 后台运行与一键打开
+
+不想让终端一直开着时：
+
+- **WSL**：在 Windows 资源管理器双击 `scripts\start-wsl.cmd`，或在 WSL 终端运行 `bash scripts/start-wsl.sh`。脚本会同步依赖、构建页面、注册 systemd 用户服务，并在 Windows 桌面创建「Opportunity Radar」快捷方式；以后双击桌面图标即可打开看板。`RADAR_PORT` 同样适用。
+- **打开看板**：运行 `.venv/bin/opp-radar open`（Windows 为 `.venv\Scripts\opp-radar.exe open`）。看板已在运行就直接打开浏览器，否则在后台启动服务，等就绪后再打开；`--no-browser` 只启动并打印地址。日志写入 `data/logs/server.log`。
+- **只管理服务**：`.venv/bin/opp-radar service install` 注册并启动 systemd 用户服务（需要 Linux 或启用了 systemd 的 WSL），`service status` 查看状态，`service uninstall` 移除。`--shortcut` 会同时创建 Windows 桌面快捷方式。
+- 给 `open` 或 `service install` 加 `--port` 可临时换端口。
 
 ## Docker Compose
 

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import typer
 from sqlalchemy import select
 
+from . import launcher
 from .daily_report import generate_daily_report, get_latest_daily_report
 from .db import SessionLocal, init_db
 from .demo import seed_demo_opportunities
@@ -36,6 +38,9 @@ app = typer.Typer(
     help="Opportunity Radar: local-first universal opportunity radar, AI daily reporter & MCP server."
 )
 
+service_app = typer.Typer(help="Manage the background service (systemd --user on Linux / WSL).")
+app.add_typer(service_app, name="service")
+
 
 @app.command()
 def serve(host: str = "127.0.0.1", port: int = 8010) -> None:
@@ -43,6 +48,87 @@ def serve(host: str = "127.0.0.1", port: int = 8010) -> None:
     import uvicorn
 
     uvicorn.run("opportunity_radar.api.main:app", host=host, port=port, reload=False)
+
+
+@app.command("open")
+def open_cmd(
+    port: int = typer.Option(0, "--port", "-p", help="Local port (default: RADAR_PORT or 8010)"),
+    host: str = typer.Option(launcher.DEFAULT_HOST, "--host", help="Bind host"),
+    timeout: float = typer.Option(30.0, "--timeout", help="Seconds to wait for the server to become ready"),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Only start the server and print the URL"),
+) -> None:
+    """Start the dashboard in the background if needed, then open it in the browser."""
+    res = launcher.open_dashboard(
+        host=host, port=port or None, timeout=timeout, launch_browser=not no_browser
+    )
+    status = res["status"]
+    label = f"机会雷达 {res['version']}" if res.get("version") else "机会雷达"
+    if status == "already_running":
+        print(f"{label} 已在运行：{res['url']}")
+        return
+    if status == "started":
+        print(f"{label} 已启动（{res.get('via')}）：{res['url']}")
+        return
+    if status == "port_busy":
+        print(
+            f"端口 {res['port']} 已被其他程序占用。可用 --port 或设置 RADAR_PORT 换一个端口。",
+            file=sys.stderr,
+        )
+        raise typer.Exit(code=1)
+    print(f"机会雷达启动失败：{res.get('detail', '')}", file=sys.stderr)
+    if res.get("log"):
+        print(f"日志：{res['log']}", file=sys.stderr)
+    raise typer.Exit(code=1)
+
+
+@service_app.command("install")
+def service_install(
+    port: int = typer.Option(0, "--port", "-p", help="Local port (default: RADAR_PORT or 8010)"),
+    host: str = typer.Option(launcher.DEFAULT_HOST, "--host", help="Bind host"),
+    shortcut: bool = typer.Option(False, "--shortcut", help="Also create a Windows desktop shortcut (WSL only)"),
+    shortcut_name: str = typer.Option(launcher.SHORTCUT_NAME, "--shortcut-name", help="Desktop shortcut file name"),
+) -> None:
+    """Install or refresh the systemd user service and start it now."""
+    try:
+        res = launcher.install_service(host=host, port=port or None)
+    except launcher.LauncherError as exc:
+        print(str(exc), file=sys.stderr)
+        raise typer.Exit(code=1) from exc
+    print(f"系统服务已安装：{res['unit_path']}")
+    if res["ok"]:
+        version = (res.get("health") or {}).get("version") or ""
+        print(f"服务已启动：{res['url']}" + (f"（机会雷达 {version}）" if version else ""))
+        if res.get("linger"):
+            print("已开启 linger：WSL 或系统启动后服务会自动运行。")
+    else:
+        print(
+            f"服务已安装但 {res['url']} 未就绪，请检查：systemctl --user status {launcher.SERVICE_NAME}",
+            file=sys.stderr,
+        )
+    if shortcut:
+        result = launcher.create_desktop_shortcut(name=shortcut_name)
+        if result.get("ok"):
+            print(f"已创建桌面快捷方式：{result.get('path')}")
+        else:
+            print(f"未能创建桌面快捷方式：{result.get('detail', '')}", file=sys.stderr)
+    if not res["ok"]:
+        raise typer.Exit(code=1)
+
+
+@service_app.command("uninstall")
+def service_uninstall() -> None:
+    """Stop the systemd user service and remove its unit file."""
+    result = launcher.uninstall_service()
+    print(f"已移除系统服务：{result['unit_path']}" if result["removed"] else "当前没有安装系统服务。")
+
+
+@service_app.command("status")
+def service_status_cmd(
+    port: int = typer.Option(0, "--port", "-p", help="Local port (default: RADAR_PORT or 8010)"),
+    host: str = typer.Option(launcher.DEFAULT_HOST, "--host", help="Bind host"),
+) -> None:
+    """Show systemd unit state and the live health check."""
+    print(json.dumps(launcher.service_status(host=host, port=port or None), ensure_ascii=False, indent=2))
 
 
 @app.command()

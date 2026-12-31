@@ -79,8 +79,12 @@ def open_when_ready() -> None:
     print("页面仍未就绪。请检查服务日志。", file=sys.stderr)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    args = list(sys.argv[1:] if argv is None else argv)
     os.chdir(ROOT)
+    if "--prepare-only" in args:
+        prepare_frontend()
+        return
     with socket.socket() as sock:
         sock.settimeout(1)
         if sock.connect_ex((HOST, PORT)) == 0:

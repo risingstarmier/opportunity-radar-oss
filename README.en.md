@@ -6,7 +6,7 @@
 
 [简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
 
-[![Release 1.7.1](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.7.1) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![Release 1.8.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
 The interface and most linked guides are in Simplified Chinese. This page includes the exact Chinese labels for the main controls. Browsing, filtering and saving opportunities work without a model API key or an OR account.
 
@@ -29,14 +29,14 @@ For example, you can follow astronomy labs abroad while looking for machine lear
 ## Install on Windows, macOS, Linux or WSL
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). Reopen the terminal. The first run needs an internet connection to install dependencies and build the web app.
-2. [Download the v1.7.1 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
+2. [Download the v1.8.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.8.0/opportunity-radar-1.8.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
 3. Start the service using the instructions below. Open [the local dashboard](http://127.0.0.1:8010/) once the server is ready.
 
 | Platform | Start the app |
 | --- | --- |
 | Windows | Double-click `scripts\start-windows.bat` or run `.\scripts\start-windows.bat` in PowerShell |
 | macOS or Linux | Run `bash scripts/start-mac-linux.sh` in the project directory |
-| WSL 2 | Install dependencies inside Linux, run the same Bash command and open the dashboard in your Windows browser |
+| WSL 2 | Double-click `scripts\start-wsl.cmd` in Windows Explorer (syncs dependencies, registers a background service, creates a desktop shortcut and opens the dashboard), or run `bash scripts/start-wsl.sh` inside WSL |
 
 For a Git checkout, run the following commands, then use the launcher for your platform.
 
@@ -46,6 +46,8 @@ cd opportunity-radar-oss
 ```
 
 Leave the terminal open for scheduled tasks. Closing the browser leaves the server running. Press Ctrl+C in the terminal to stop it. If port 8010 is in use, set `RADAR_PORT` to another available port before launching. Check [service health](http://127.0.0.1:8010/api/v1/health) if the default page does not open.
+
+To skip the terminal, run `.venv/bin/opp-radar open` in the project folder: it opens the dashboard directly when the server is already running, otherwise it starts the server in the background first. `.venv/bin/opp-radar service install` registers a `systemd --user` service; see [background service and one-click open](docs/getting-started.md#后台运行与一键打开).
 
 **Updating an installation?** Back up your data first. A new folder starts with a separate database by default. Follow the [upgrade guide](docs/getting-started.md#更新并保留数据) and avoid running two instances against the same database.
 
