@@ -19,7 +19,7 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const o=a.opportunity, emp=o?.employment, job=mode==="employment";
   const deadline=formatDeadline(o?.deadline);
   const url=safeExternalHref(o?.apply_url || a.url);
-  const title=a.card?.title || o?.zh_title || a.zh_title || a.title;
+  const title=a.card?.headline || a.card?.title || o?.zh_title || a.zh_title || a.title;
   const intro=a.card?.intro ?? (o?.zh_oneliner || a.zh_oneliner || a.reason);
   const org=orgOf(a), taste=useTaste(mode), vote=taste.votes[org];
   const [note,setNote]=useState(o?.user_note || a.user_note || "");
@@ -105,7 +105,7 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
       </header>
       <div className="sheet-body" ref={body} tabIndex={0} aria-label="详情内容">
         <div className="sheet-hero">
-          <div>{org}</div><h2>{title.startsWith(org+" · ")?title.slice(org.length+3):title}</h2>
+          <div>{org}</div><h2>{title.startsWith(org+" · ")?title.slice(org.length+3):title}</h2>{a.card?.headline_kind==="关键词提炼" && a.title!==title && <p className="sheet-original-title">原题 · {a.title}</p>}
           <span className={"sheet-deadline "+deadline.tone}><CalendarDays size={15}/>{deadline.text}</span>
         </div>
         {intro && intro!==title && <p className="sheet-intro">{a.card?.intro_kind==="本机机译" ? "机译 · " : a.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{intro}</p>}

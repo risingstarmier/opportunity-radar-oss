@@ -134,7 +134,7 @@ function OpportunityCard({
   const place = resolvePlace(opp?.location);
   const alsoCount = (opp?.also_platforms ?? art.also_platforms ?? []).length;
   const redFlags = opp?.red_flags ?? [];
-  const zhTitle = art.card?.title || opp?.zh_title || art.zh_title || art.title;
+  const zhTitle = art.card?.headline || art.card?.title || opp?.zh_title || art.zh_title || art.title;
   const ust = statusOf(art);
   const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
 
@@ -186,7 +186,7 @@ function OpportunityCard({
           </button>
         </div>
 
-        <h3 title={art.title} className={`bento-title ${isLead ? "lead" : ""}`}>{zhTitle}</h3>
+        <h3 title={art.title} className={`bento-title ${isLead ? "lead" : ""}`}>{zhTitle}{art.card?.headline_kind==="关键词提炼" && art.title!==zhTitle && <span className="card-original-title" title={art.title}>原题 · {art.title}</span>}</h3>
 
         {/* Clean single-line institution + place + funding summary */}
         <div className="card-meta-inline">

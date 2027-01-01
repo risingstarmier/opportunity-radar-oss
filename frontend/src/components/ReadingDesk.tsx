@@ -38,7 +38,7 @@ type Props = {
   onToast: (message: string) => void;
 };
 
-const title = (item: BriefingArticle) => item.card?.title || item.zh_title || item.opportunity?.zh_title || item.title;
+const title = (item: BriefingArticle) => item.card?.headline || item.card?.title || item.zh_title || item.opportunity?.zh_title || item.title;
 const status = (item: BriefingArticle) => item.user_status || item.opportunity?.user_status || "new";
 const labels = {new: "未收藏", saved: "已收藏", preparing: "准备中", applied: "已投递", hidden: "已隐藏"};
 
@@ -289,7 +289,7 @@ export function ReadingDesk(props: Props) {
           const aiReason = activeAi?.reasons_by_id?.[String(item.id)];
           return <button key={item.id} className="reading-row" aria-current={item === selected}
             onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
-            <strong>{title(item)}</strong>
+            <strong>{title(item)}</strong>{item.card?.headline_kind==="关键词提炼" && item.title!==title(item) && <span className="card-original-title">原题 · {item.title}</span>}
             <span>{item.opportunity?.institution || item.source} · {item.opportunity?.location}</span>
             <span className="reading-meta"><span>{formatDeadline(item.opportunity?.deadline).text}</span>
               {aiReason && <span className="reading-ai-hit">{aiReason}</span>}
@@ -307,7 +307,7 @@ export function ReadingDesk(props: Props) {
       {selected && opp && <article key={selected.id}>
         <button className="reading-back" onClick={() => {setDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".reading-row[aria-current=true]")?.focus());}}><ChevronLeft size={16}/>返回列表</button>
         <span>{opp.platform || selected.source} · {opp.category === "job" ? "岗位" : opp.category_label}</span>
-        <h2>{title(selected)}</h2>
+        <h2>{title(selected)}</h2>{selected.card?.headline_kind==="关键词提炼" && selected.title!==title(selected) && <p className="sheet-original-title">原题 · {selected.title}</p>}
         <p>{selected.card?.intro_kind==="本机机译" ? "机译 · " : selected.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{selected.card?.intro ?? (opp.zh_oneliner || selected.summary)}</p>
 
         <dl>

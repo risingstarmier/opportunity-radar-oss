@@ -5219,3 +5219,26 @@ textarea.input {
 .semantic-panel[open] summary::after { transform:rotate(225deg); margin:4px 4px 0 0; }
 .semantic-panel summary span { margin-left:auto; text-align:right; }
 .semantic-panel summary::-webkit-details-marker { display:none; }
+
+
+/* Scan the Chinese semantic headline first; the unabridged source remains accessible. */
+.card-original-title {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet-original-title {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  margin: 6px 0 10px;
+  overflow-wrap: anywhere;
+}

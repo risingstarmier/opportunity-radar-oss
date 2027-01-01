@@ -177,7 +177,7 @@ def _useful_source_excerpt(opp):
     return ""
 
 
-def present_card(opp, cache):
+def present_card(opp, cache, *, track=""):
     """Readable display copy, with source-aware fallbacks; never alters ranking."""
     from .translation import checked, excerpt
 
@@ -216,7 +216,9 @@ def present_card(opp, cache):
                 intro, intro_kind = eligibility[:180], "申请条件"
     if intro and intro.strip() in {title, opp.title, getattr(opp, "institution", ""), getattr(opp, "location", "")}:
         intro, intro_kind = "", ""
-    return {"title": title, "intro": intro, "title_kind": title_kind, "intro_kind": intro_kind}
+    from .card_headlines import headline
+    return {"title": title, "intro": intro, "title_kind": title_kind, "intro_kind": intro_kind,
+            **headline(opp, title, title_kind, track=track)}
 
 
 # Explicit domain phrases improve readability without asking an unsafe small MT

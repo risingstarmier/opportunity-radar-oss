@@ -673,7 +673,7 @@ def _opportunity_item(
         "score": opp.fit_score,
         "reason": zh_oneliner,
         "card": {
-            "kind": kind, "excerpt": preview, **card_language.present_card(opp, translation_pair),
+            "kind": kind, "excerpt": preview, **card_language.present_card(opp, translation_pair, track=track),
             "location": card_language.gloss(opp.location),
             "eligibility": card_language.gloss(opp.eligibility),
             "funding": card_language.gloss(opp.funding),

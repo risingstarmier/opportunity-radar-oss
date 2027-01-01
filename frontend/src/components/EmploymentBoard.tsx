@@ -162,7 +162,7 @@ function EmploymentCard({
   const ust = statusOf(art);
   const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
   const redFlags = opp?.red_flags ?? [];
-  const zhTitle = art.card?.title || opp?.zh_title || art.zh_title || art.title;
+  const zhTitle = art.card?.headline || art.card?.title || opp?.zh_title || art.zh_title || art.title;
   const href = safeExternalHref(opp?.apply_url || art.url);
   const salary = emp.salary?.trim();
   const mode = emp.work_mode?.trim();
@@ -181,7 +181,7 @@ function EmploymentCard({
         </button>
       </div>
       <h3 className="emp-card-title">
-        <button type="button" title={art.title} className="job-open" onClick={onOpen}>{zhTitle}</button>
+        <button type="button" title={art.title} className="job-open" onClick={onOpen}>{zhTitle}{art.card?.headline_kind==="关键词提炼" && art.title!==zhTitle && <span className="card-original-title" title={art.title}>原题 · {art.title}</span>}</button>
       </h3>
       <div className="emp-card-meta">
         {!zhTitle.startsWith(opp?.institution || art.source) && <span>{opp?.institution || art.source}</span>}
