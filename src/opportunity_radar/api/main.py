@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
-from .. import __version__, card_language, semantic, translation
+from .. import __version__, card_facts, card_language, semantic, translation
 from ..advisor import compute_profile_match, get_or_generate_advisor
 from ..assistant import (
     chat_with_assistant,
@@ -506,6 +506,7 @@ class LocalSearchRequest(BaseModel):
 
 
 class SmartSearchRequest(BaseModel):
+    pool_ids: list[int] | None = Field(default=None, max_length=100_000)
     query: str = Field(min_length=1, max_length=400)
     use_llm: bool = True
     limit: int = Field(default=40, ge=1, le=120)
@@ -614,7 +615,6 @@ def _opportunity_item(
     signal_count: int | None = None,
     heat_reasons: list[str] | None = None,
 ) -> dict[str, Any]:
-    category_label = labels.get(opp.category, opp.category)
     summary = opp.summary or ""
     zh_title, zh_oneliner, kind, preview = card_language.display(opp, translation_pair)
     is_enriched = bool(translation.chinese(opp.zh_title) and opp.enriched_at is not None)
@@ -662,6 +662,10 @@ def _opportunity_item(
         )
     elif not sf_lbl:
         sf_lbl = subfield_label_for(sf_key)
+    card = card_language.present_card(opp, translation_pair, track=track)
+    facts = card_facts.facts(opp, track, employment, card)
+    category = facts["categories"][0]
+    category_label = facts["stage"] or {"phd": "博士", "master": "硕士"}.get(category) or labels.get(category, category)
     return {
         "id": opp.id,
         "title": opp.title,
@@ -673,7 +677,7 @@ def _opportunity_item(
         "score": opp.fit_score,
         "reason": zh_oneliner,
         "card": {
-            "kind": kind, "excerpt": preview, **card_language.present_card(opp, translation_pair, track=track),
+            "kind": kind, "excerpt": preview, **card, **facts,
             "location": card_language.gloss(opp.location),
             "eligibility": card_language.gloss(opp.eligibility),
             "funding": card_language.gloss(opp.funding),
@@ -682,7 +686,7 @@ def _opportunity_item(
         },
         "summary": summary,
         "tags": list(opp.tags or []),
-        "type": opp.category,
+        "type": category,
         "subfield": sf_key,
         "subfield_label": sf_lbl,
         "published_at": opp.published_at.isoformat() if opp.published_at else None,
@@ -699,7 +703,7 @@ def _opportunity_item(
         "user_status": opp.user_status or "new",
         "user_note": opp.user_note or "",
         "opportunity": {
-            "category": opp.category,
+            "category": category,
             "category_label": category_label,
             "subfield": sf_key,
             "subfield_label": sf_lbl,
@@ -744,7 +748,7 @@ def _opportunity_item(
 
 
 def _list_opportunities(
-    db: Session, *, category: str | None = None, platform: str | None = None, limit: int = 250
+    db: Session, *, category: str | None = None, platform: str | None = None, limit: int | None = 250
 ) -> list[dict[str, Any]]:
     cats = get_effective_categories(db)
     labels = {c["key"]: c["label"] for c in cats}
@@ -1176,7 +1180,7 @@ def delete_external_link_api(
 @app.get("/api/v1/briefing")
 def briefing(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     profile = get_profile(db)
-    items = _list_opportunities(db, limit=1000)
+    items = _list_opportunities(db, limit=None)
     heat_summary = {
         "hot": sum(1 for x in items if x.get("heat_tier") == "L3_hot"),
         "warm": sum(1 for x in items if x.get("heat_tier") == "L2_warm"),
@@ -1416,6 +1420,13 @@ def local_search_api(payload: LocalSearchRequest, db: Session = Depends(get_db))
         "engine": result["engine"],
         "semantic": result["semantic"],
         "semantic_ids": result["semantic_ids"],
+        "missing": {
+            str(row["opp"].id): [
+                clause["label"] for clause in result["parsed"]["clauses"]
+                if clause["label"] not in row["highlights"]
+            ]
+            for row in result["results"] if not row["exact"]
+        },
     }
 
 
@@ -1427,6 +1438,7 @@ def smart_search_api(
         db,
         query=payload.query,
         use_llm=payload.use_llm,
+        pool_ids=payload.pool_ids,
         limit=payload.limit,
     )
 

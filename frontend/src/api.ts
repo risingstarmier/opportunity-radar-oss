@@ -65,7 +65,7 @@ async function req<T>(path: string, options: RequestInit = {}): Promise<T> {
 function normalizeCategory(a: BriefingArticle) {
   const o = a.opportunity;
   if (!o) return;
-  const label = o.category === "phd" ? "博士" : o.category === "master" ? "硕士" : o.category === "job" ? "岗位" : null;
+  const label = a.card?.stage || (o.category === "phd" ? "博士" : o.category === "master" ? "硕士" : o.category === "job" ? "岗位" : null);
   if (label) a.label = o.category_label = label;
 }
 
@@ -300,10 +300,10 @@ export const api = {
   assistantBriefingScript: () =>
     req<BriefingScriptResponse>("/api/v1/assistant/briefing-script", { method: "POST" }),
   localSearch: (query: string, pool_ids: number[], signal: AbortSignal) =>
-    req<{ matched_ids: number[]; exact: boolean; engine: string; semantic: boolean; semantic_ids: number[] }>("/api/v1/search/local", {
+    req<{ matched_ids: number[]; exact: boolean; engine: string; semantic: boolean; semantic_ids: number[]; missing?: Record<string,string[]> }>("/api/v1/search/local", {
       method: "POST", signal, body: JSON.stringify({ query, pool_ids }),
     }),
-  smartSearch: (payload: { query: string; use_llm?: boolean; limit?: number }) =>
+  smartSearch: (payload: { query: string; pool_ids?:number[]; use_llm?: boolean; limit?: number }) =>
     req<SmartSearchResponse>("/api/v1/search/smart", {
       method: "POST",
       body: JSON.stringify(payload),

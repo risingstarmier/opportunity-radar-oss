@@ -197,7 +197,7 @@ export function allowed(item: BriefingArticle, parsed: ParsedSmartQuery): boolea
   if (parsed.excludeTerms.some(term => aliasInText(term,primary))) return false;
   const matches = (label: string) => {
     switch (facets.get(label)) {
-      case "stage": return stageKind(title, opp?.category || item.type || "", opp?.employment?.kind) === label;
+      case "stage": return (label === "博士" && patterns.jointPostdoc.test(title)) || stageKind(title, opp?.category || item.type || "", opp?.employment?.kind) === label;
       case "funding": return (opp?.funding_tier === "self_funded" ? "自费" :
         fundingKind([opp?.funding, title].join(" "))) === label;
       case "work": return workKind(item) === label;

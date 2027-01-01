@@ -157,6 +157,8 @@ def _refresh(sql):
             opp.source = SimpleNamespace(slug=sources.get(opp.source_id, ""))
             docs.append((opp.id, *map(tokens, search_zones(opp))))
             values = [facet_value(opp, k) for k in ("stage", "work", "funding")]
+            if PAT["jointPostdoc"].search(opp.title or "") and "博士" not in values:
+                values.append("博士")
             labels.extend(
                 (label, opp.id) for label in (*values, *_places(place_text(opp))) if label
             )

@@ -2440,7 +2440,10 @@
     "noFull": "不保证|未保证|非全奖|不提供全|无全额|not (?:fully funded|guaranteed)|no full (?:funding|scholarship)",
     "negative": "(?:不含|不包括|排除|除去|除了|不看|不考虑|不要|不想|不接受|非|without\\s+|exclude\\s+|not\\s+|(?<=\\s)-)([a-zA-Z]{2,18}|[\\u4e00-\\u9fff]{1,8})",
     "seniorAcademic": "教授|教职|研究员|(?<![a-z])(?:faculty|professor|research fellow|staff scientist|research associate)(?![a-z])",
-    "regularJob": "工程师|开发者|研究员|(?<![a-z])(?:engineer|manager|scientist|researcher|specialist|member of technical staff)(?![a-z])"
+    "regularJob": "工程师|开发者|研究员|(?<![a-z])(?:engineer|manager|scientist|researcher|specialist|member of technical staff)(?![a-z])",
+    "jointDegree": "(?:\\b(?:ms|msc|master'?s?)\\b|硕士)\\s*(?:and|or|[&/、和与或])\\s*(?:ph\\.?d|博士(?!后))|(?:ph\\.?d|博士(?!后))\\s*(?:and|or|[&/、和与或])\\s*(?:master|ms\\b|(?:研究型)?硕士)|硕博(?:招生|项目|连读|与暑研)",
+    "masterProgram": "\\bmaster(?:'s)?\\s+(?:of|student|program(?:me)?|scholarship|degree)\\b|硕士(?:招生|项目|研究生)",
+    "jointPostdoc": "(?:ph\\.?d|博士)\\s*(?:and|or|[&/、和与或])\\s*(?:post[ -]?doc|博士后)|(?:post[ -]?doc(?:toral)?|博士后)\\s*(?:and|or|[&/、和与或])\\s*(?:ph\\.?d|博士)"
   },
   "macro": [
     "东亚",

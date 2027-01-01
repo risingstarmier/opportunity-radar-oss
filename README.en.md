@@ -4,13 +4,17 @@
 
 **Opportunity Radar (OR) is an open-source, local-first research opportunity finder, job alert reader and application tracker.** Follow public university notices, lab websites, company career pages and RSS feeds from your own computer. Compare funded PhD positions, scholarships, summer research internships and industry jobs, then track applications and export deadlines to your calendar.
 
-[Download for Windows](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe) · [简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
+[Download for Windows](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe) · [简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
 
-[![Release 1.9.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![Release 2.1.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
 The interface and most linked guides are in Simplified Chinese. This page includes the exact Chinese labels for the main controls. Browsing, filtering and saving opportunities work without a model API key or an OR account.
 
-![Research dashboard with subject filters, funding details and academic opportunities](docs/images/research171.jpg)
+**2.1.0**　Try “full-stack engineer” or “top quark” after syncing relevant sources. Open a result to review the original listing, eligibility and application link. Directories are marked separately.
+
+The local index combines SQLite FTS5, BM25, bilingual synonyms and structured filters. Coverage depends on the feeds you enable and the last successful sync. Explicit AI filtering sends the query and candidates from the current selection to your configured provider. Optional cloud embeddings are a separate setting that also sends text. Provider charges may apply. Verify condensed headlines and dates against the source.
+
+![Research dashboard with subject filters, funding details and academic opportunities](docs/images/research210.png)
 
 ## Which board should I use?
 
@@ -24,7 +28,7 @@ The interface and most linked guides are in Simplified Chinese. This page includ
 
 For example, you can follow astronomy labs abroad while looking for machine learning internships in Shanghai. Each board keeps separate recommendation preferences and source selection drafts. Both use the same installed sources and application history. Switch boards without copying notes or maintaining a second spreadsheet.
 
-![Jobs dashboard with company, location, compensation, job category and application filters](docs/images/jobs171.jpg)
+![Jobs dashboard with company, location, compensation, job category and application filters](docs/images/jobs210.png)
 
 ## Choose how to run it
 
@@ -32,15 +36,15 @@ Run the service on your computer and optionally pair a phone. Browsing, saving o
 
 | Environment | Download | Instructions |
 | --- | --- | --- |
-| Windows x64 | **[Download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)** | [Install, upgrade and uninstall](docs/WINDOWS-SETUP.md#english) |
-| Docker Compose | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip) | [Sign in, configure and back up](docs/DOCKER.md#english) |
-| macOS, Linux, WSL or development | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip) | Use the launchers below |
+| Windows x64 | **[Download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe)** | [Install, upgrade and uninstall](docs/WINDOWS-SETUP.md#english) |
+| Docker Compose | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip) | [Sign in, configure and back up](docs/DOCKER.md#english) |
+| macOS, Linux, WSL or development | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip) | Use the launchers below |
 
 ### Windows installer
 
 Run Setup.exe, then open **机会雷达 (Windows)** from the desktop or Start menu. The control window starts the local service and opens your default browser. No terminal, WSL, Docker, Python or Node.js installation is required.
 
-The installer is unsigned. Windows may show an unknown publisher warning. [SHA-256 checksums](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt) · [Previous v1.8.0 source release](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0)
+The installer is unsigned. Windows may show an unknown publisher warning. [SHA-256 checksums](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/SHA256SUMS.txt) · [Previous release v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0)
 
 ### Docker Compose
 
@@ -57,7 +61,7 @@ Wait for the service to be healthy before running the last command. Enter its si
 ### Run from source
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). Reopen the terminal. The first run needs an internet connection to install dependencies and build the web app.
-2. [Download the v1.9.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
+2. [Download the v2.1.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
 3. Start the service using the instructions below. Open [the local dashboard](http://127.0.0.1:8010/) once the server is ready.
 
 | Platform | Start the app |

@@ -4,11 +4,19 @@
 
 **机会雷达（OR）是一款开源的科研机会搜索、招聘信息订阅和申请进度管理工具。** 在自己的电脑上订阅高校、实验室和企业的公开招聘页，查找暑研、全奖博士、奖学金、科研助理、实习与全职岗位。找到合适的机会后，可以对照条件、收藏原文、记录申请进度，再把截止日期导入日历。
 
-[下载 Windows 安装包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe) · [English README](README.en.md) · [下载最新版](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [观看 27 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装指南](docs/getting-started.md) · [使用手册](docs/GUIDE.md) · [更新记录](CHANGELOG.md)
+[下载 Windows 安装包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe) · [English README](README.en.md) · [下载最新版](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [观看 27 秒演示](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [安装指南](docs/getting-started.md) · [使用手册](docs/GUIDE.md) · [更新记录](CHANGELOG.md)
 
-[![稳定版 1.9.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+[![稳定版 2.1.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
 
-![科研看板按课题方向、机会类型和地区整理科研岗位与暑研项目](docs/images/research171.jpg)
+**2.1.0**　试着搜「对撞机中的顶夸克」或「想找全栈程序员的工作」。默认在已同步的机会中检索。具体岗位优先展示，来源目录单独标记。点击标题查看原文与完整条件，再决定要不要收藏。
+
+![科研看板按课题方向、机会类型和地区整理科研岗位与暑研项目](docs/images/research210.png)
+
+### 搜索怎样工作
+
+- 本地检索结合 SQLite FTS5、BM25 和中英文同义词。地区、阶段、资助与工作方式参与筛选。部分匹配会提示缺少的条件。结果取决于已启用的信源和最近同步情况。
+- 看板上的 AI 筛选需要配置模型。主动发起后，查询和当前筛选范围内的候选信息会发给所选服务商。可选的云端向量检索是独立设置，启用后也会发送文本。在线服务可能产生费用。
+- 标题可能由关键词提炼。报名截止和会议时间分别展示，目录页需逐项核实开放时间。申请前请核对原文。
 
 ## 你在找什么机会？
 
@@ -22,7 +30,7 @@
 
 比如你既想申请海外天文暑研，又在看上海的机器学习实习。可以在科研版关注天文台和课题组，在就业版筛选上海的岗位。两边分别记住推荐偏好，共用来源库和「我的申请」。切换看板后，已经收藏的项目和写下的备注仍在原处。
 
-![就业看板浏览实习和招聘岗位，按地区、工作方式与薪资筛选](docs/images/jobs171.jpg)
+![就业看板浏览实习和招聘岗位，按地区、工作方式与薪资筛选](docs/images/jobs210.png)
 
 ## 选择安装方式
 
@@ -30,15 +38,15 @@
 
 | 使用场景 | 下载与启动 | 使用说明 |
 | --- | --- | --- |
-| Windows 64 位电脑 | **[下载 Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)**，双击安装 | [图标、数据、升级与卸载](docs/WINDOWS-SETUP.md) |
-| 已有 Docker Compose | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，解压后在项目目录运行下方命令 | [登录、时区与备份](docs/DOCKER.md) |
-| macOS、Linux、WSL 或参与开发 | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，使用启动脚本 | [源码安装](docs/getting-started.md) |
+| Windows 64 位电脑 | **[下载 Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe)**，双击安装 | [图标、数据、升级与卸载](docs/WINDOWS-SETUP.md) |
+| 已有 Docker Compose | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip)，解压后在项目目录运行下方命令 | [登录、时区与备份](docs/DOCKER.md) |
+| macOS、Linux、WSL 或参与开发 | [下载源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip)，使用启动脚本 | [源码安装](docs/getting-started.md) |
 
 ### Windows 安装版
 
 双击安装向导，完成后打开桌面上的「机会雷达 (Windows)」。控制中心会启动本机服务并打开默认浏览器。无需安装 WSL、Docker、Python 或 Node.js，也无需输入命令。
 
-安装包尚未签名，Windows 可能提示未知发布者。[核对 SHA-256](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt) · [保留的 v1.8.0 源码版](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0)
+安装包尚未签名，Windows 可能提示未知发布者。[核对 SHA-256](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/SHA256SUMS.txt) · [回退到 v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0)
 
 ### Docker Compose
 
@@ -53,7 +61,7 @@ docker compose exec opportunity-radar python -m opportunity_radar.docker_console
 ### 从源码启动
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)，重新打开终端。首次运行需联网下载依赖并构建页面。
-2. [下载 v1.9.0 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
+2. [下载 v2.1.0 源码压缩包](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip)，解压到可长期保留的目录，找到包含 `pyproject.toml` 的文件夹。
 3. 按下表启动。看到服务就绪后，访问 [本机看板](http://127.0.0.1:8010/)。无需注册 OR 账号，浏览、筛选与收藏无需模型密钥。
 
 | 系统 | 启动方法 |

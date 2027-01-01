@@ -28,7 +28,11 @@ export function useIndexedSearch(
     const current = enabled && result?.pool === items && result.q === q ? result : null;
     if (current?.reply) {
       const byId = new Map(items.map(it => [it.id, it]));
-      const ranked = current.reply.matched_ids.map(id => byId.get(id)).filter((it): it is BriefingArticle => !!it);
+      const { missing, matched_ids } = current.reply;
+      const ranked = matched_ids.flatMap(id => {
+        const item = byId.get(id);
+        return item ? [missing?.[id]?.length ? {...item, missing:missing[id]} : item] : [];
+      });
       return { items: ranked, related: current.reply.semantic_ids.length, parsed: parseSmartQuery(q), pending: false, exactMode: current.reply.exact };
     }
     // Give small boards immediate feedback. Never rescore a large pool on each keystroke.

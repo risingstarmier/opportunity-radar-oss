@@ -1,9 +1,10 @@
+import { useModelSearch } from "../lib/useModelSearch";
 import { CardOriginal } from "./CardOriginal";
 import { useTaste,personalize } from "./Taste";
 import { useDiscovery } from "./Discovery";
 import { Dictation } from "./Dictation";
-import type { SmartSearchResponse, VoiceSettingsPublic } from "../types";
-import { useState, useEffect, useMemo, useRef } from "react";
+import type { VoiceSettingsPublic } from "../types";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Bookmark, ChevronLeft, Compass, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { api } from "../api";
@@ -49,16 +50,13 @@ export function ReadingDesk(props: Props) {
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(false);
   const [sort, setSort] = useState("match");
-  const [aiSearch, setAiSearch] = useState<SmartSearchResponse | null>(null);
-  const [aiSearching, setAiSearching] = useState(false);
-  const [useLexicalOverride, setUseLexicalOverride] = useState(false);
-  const searchSeq = useRef(0);
+
 
   useEffect(() => {
     if (props.externalId === null) return;
     setTracked(false);
     setSearch("");
-    setAiSearch(null);
+    resetModel();
     setFocus(props.externalId);
     setDetail(true);
     props.clearExternal();
@@ -83,50 +81,7 @@ export function ReadingDesk(props: Props) {
 
   const localSmart = useIndexedSearch(basePool, search, undefined, Boolean(props.remoteBadge || tracked));
 
-  const runAiSemanticSearch = async (rawQ: string) => {
-    const q = rawQ.trim();
-    if (!q || !props.hasApiKey || props.remoteBadge) return;
-    const reqId = ++searchSeq.current;
-    setAiSearching(true);
-    setUseLexicalOverride(false);
-    try {
-      const res = await api.smartSearch({ query: q, use_llm: true, limit: 45 });
-      if (searchSeq.current === reqId) {
-        setAiSearch(res);
-      }
-    } catch {
-      /* gracefully fall back to localSmart */
-    } finally {
-      if (searchSeq.current === reqId) setAiSearching(false);
-    }
-  };
-
-  // Auto-invoke AI semantic search after 600ms debounce when API key is configured & query is multi-clause / natural language / low local hits
-  useEffect(() => {
-    const q = search.trim();
-    searchSeq.current += 1;
-    setAiSearching(false);
-    setUseLexicalOverride(false);
-    if (!q) {
-      setAiSearch(null);
-      return;
-    }
-    if (aiSearch && aiSearch.query !== q) {
-      setAiSearch(null);
-    }
-    if (localSmart.pending || !props.hasApiKey || props.remoteBadge || q.length < 2) return;
-    const shouldAutoAi =
-      localSmart.parsed.isNaturalLanguage ||
-      localSmart.parsed.clauses.length >= 2 ||
-      localSmart.items.length <= 3;
-    if (!shouldAutoAi) return;
-    const timer = window.setTimeout(() => {
-      void runAiSemanticSearch(q);
-    }, 580);
-    return () => window.clearTimeout(timer);
-  }, [search, props.hasApiKey, props.remoteBadge, localSmart.pending]);
-
-  const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
+  const {activeAi, aiSearching, runModel, resetModel, failed} = useModelSearch(basePool, search, !!props.hasApiKey && !props.remoteBadge && !tracked);
 
   const research=useTaste("research"), employment=useTaste("employment");
   const jobMode=localStorage.getItem("or-board-mode")==="employment";
@@ -140,7 +95,7 @@ export function ReadingDesk(props: Props) {
     }
     if (sort === "date") {
       const day = (item: BriefingArticle) => {
-        const value = formatDeadline(item.opportunity?.deadline).days;
+        const value = formatDeadline(item.card?.directory ? undefined : item.opportunity?.deadline).days;
         return value === null || value < 0 ? Infinity : value;
       };
       list = [...list].sort((a, b) => day(a) - day(b));
@@ -200,7 +155,7 @@ export function ReadingDesk(props: Props) {
               onKeyDown={e => {
                 if (e.key === "Enter" && search.trim() && props.hasApiKey) {
                   e.preventDefault();
-                  void runAiSemanticSearch(search);
+                  void runModel();
                 }
               }}
             />
@@ -209,18 +164,18 @@ export function ReadingDesk(props: Props) {
                 type="button"
                 className="reader-clear-btn"
                 aria-label="清空搜索"
-                onClick={() => { setSearch(""); setAiSearch(null); }}
+                onClick={() => { setSearch(""); resetModel(); }}
               >
                 <X size={14} />
               </button>
             )}
           </div>
-          {props.hasApiKey && !props.remoteBadge && search.trim().length >= 2 && (
+          {props.hasApiKey && !tracked && !props.remoteBadge && search.trim().length >= 2 && (
             <button
               type="button"
               className="btn sm primary reader-ai-btn"
               disabled={aiSearching}
-              onClick={() => void runAiSemanticSearch(search)}
+              onClick={() => void runModel()}
               title="调用已配置的模型理解语义并精准重排"
             >
               <Sparkles size={13} className={aiSearching ? "spin" : ""} />
@@ -231,23 +186,18 @@ export function ReadingDesk(props: Props) {
             <Dictation
               voice={props.voice}
               mode="search"
-              onText={(spoken) => {
-                setSearch(spoken);
-                if (props.hasApiKey && spoken.trim().length >= 2) {
-                  void runAiSemanticSearch(spoken);
-                }
-              }}
+              onText={setSearch}
               onToast={props.onToast}
               label="语音搜索"
             />
           )}
         </div>
-        {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && shown.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
+        {search.trim() && (failed || aiSearching || activeAi || (!localSmart.exactMode && shown.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
           <div className="smart-search-banner" role="status">
             <div className="smart-search-main">
               <Sparkles size={13} className={aiSearching ? "spin" : ""} />
               <span>
-                {aiSearching
+                {failed ? "模型暂不可用，显示本地结果" : aiSearching
                   ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索本地库…`
                   : activeAi
                     ? activeAi.summary
@@ -258,7 +208,7 @@ export function ReadingDesk(props: Props) {
             </div>
             <div className="smart-search-actions">
               {activeAi && (
-                <button type="button" className="link-inline-btn" onClick={() => setUseLexicalOverride(true)}>
+                <button type="button" className="link-inline-btn" onClick={() => resetModel()}>
                   切回关键词匹配 ({localSmart.items.length})
                 </button>
               )}
@@ -289,9 +239,10 @@ export function ReadingDesk(props: Props) {
           const aiReason = activeAi?.reasons_by_id?.[String(item.id)];
           return <button key={item.id} className="reading-row" aria-current={item === selected}
             onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
-            <strong>{title(item)}</strong>{item.card?.headline_kind==="关键词提炼" && item.title!==title(item) && <span className="card-original-title">原题 · {item.title}</span>}
-            <span>{item.opportunity?.institution || item.source} · {item.opportunity?.location}</span>
-            <span className="reading-meta"><span>{formatDeadline(item.opportunity?.deadline).text}</span>
+            <strong>{title(item)}</strong>
+            <span>{[item.card?.org ?? item.opportunity?.institution, item.card?.place || item.opportunity?.location].filter(Boolean).join(" · ")}</span>
+            {!!item.missing?.length && <span>未确认 · {item.missing.join("、")}</span>}
+            <span className="reading-meta"><span>{item.card?.directory ? "目录 · 分项核对" : formatDeadline(item.opportunity?.deadline).text}</span>
               {aiReason && <span className="reading-ai-hit">{aiReason}</span>}
               {item.opportunity?.recent_change && <span>记录有变化</span>}{status(item) !== "new" && <span>{labels[status(item)]}</span>}</span>
           </button>;
@@ -306,18 +257,19 @@ export function ReadingDesk(props: Props) {
       </section>
       {selected && opp && <article key={selected.id}>
         <button className="reading-back" onClick={() => {setDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".reading-row[aria-current=true]")?.focus());}}><ChevronLeft size={16}/>返回列表</button>
-        <span>{opp.platform || selected.source} · {opp.category === "job" ? "岗位" : opp.category_label}</span>
+        <span>{opp.platform || selected.source} · {selected.card?.stage || (opp.category === "job" ? "岗位" : opp.category_label)}</span>
         <h2>{title(selected)}</h2>{selected.card?.headline_kind==="关键词提炼" && selected.title!==title(selected) && <p className="sheet-original-title">原题 · {selected.title}</p>}
-        <p>{selected.card?.intro_kind==="本机机译" ? "机译 · " : selected.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{selected.card?.intro ?? (opp.zh_oneliner || selected.summary)}</p>
+        {!selected.card?.directory && <p>{selected.card?.intro_kind==="本机机译" ? "机译 · " : selected.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{selected.card?.intro ?? (opp.zh_oneliner || selected.summary)}</p>}
 
         <dl>
-          <dt>机构</dt><dd>{opp.institution}</dd>
-          <dt>截止日期</dt><dd>{formatDeadline(opp.deadline).text.replace(/^截止 /,"")}</dd>
-          <dt>申请条件</dt><dd>{opp.eligibility || "见原文"}</dd>
+          <dt>机构</dt><dd>{selected.card?.org || opp.platform || selected.source}</dd>
+          {selected.card?.event && <><dt>会期</dt><dd>{selected.card.event}</dd></>}
+          <dt>截止日期</dt><dd>{selected.card?.directory ? "以各项目日期为准" : formatDeadline(opp.deadline).text.replace(/^截止 /,"")}</dd>
+          <dt>申请条件</dt><dd>{(selected.card?.condition ?? opp.eligibility) || "见原文"}</dd>
           {opp.category === "job" || opp.employment?.kind === "internship" ? <>
-            <dt>薪资</dt><dd>{opp.employment?.salary || opp.funding || "见原文"}</dd>
+            <dt>薪资</dt><dd>{(selected.card?.pay ?? opp.employment?.salary) || (selected.card?.aid ?? opp.funding) || "见原文"}</dd>
             {opp.employment?.work_mode && <><dt>工作方式</dt><dd>{opp.employment.work_mode}</dd></>}
-          </> : <><dt>资助</dt><dd>{opp.funding || "见原文"}</dd></>}
+          </> : <><dt>资助</dt><dd>{(selected.card?.aid ?? opp.funding) || "见原文"}</dd></>}
         </dl><CardOriginal item={selected}/>
         {opp.recent_change && <div className="change-note"><strong>采集记录有变化，请核对官网</strong>
           {opp.recent_change.lines.map(line=><div key={line}>{line}</div>)}</div>}

@@ -2,11 +2,11 @@
 
 [English](#english) · [项目首页](../README.md) · [Docker 部署](DOCKER.md)
 
-**[下载 Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)**　[校验文件](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt)　[版本说明](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0)
+**[下载 Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe)**　[校验文件](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/SHA256SUMS.txt)　[版本说明](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0)
 
 请下载名为 `Setup.exe` 的文件。Release 页面上的 ZIP 和 tar.gz 供源码或 Docker 部署使用。
 
-v1.9.0，适用于 Windows x64。安装器内含应用、Python 运行时、前端和内置信源包。日常使用无需安装 Python、Node.js、Docker 或 WSL。此版本尚未签名，Windows 可能显示未知发布者提示。请核对校验文件并保持系统防护开启。
+v2.1.0，适用于 Windows x64。安装器内含应用、Python 运行时、前端和内置信源包。日常使用无需安装 Python、Node.js、Docker 或 WSL。此版本尚未签名，Windows 可能显示未知发布者提示。请核对校验文件并保持系统防护开启。
 
 ## 下载后先检查
 
@@ -53,15 +53,15 @@ Get-FileHash -Algorithm SHA256 .\Setup.exe
 
 ## 回退
 
-[v1.8.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) 是之前的源码版，没有官方 Windows 安装器。如果之前使用源码、Docker 或 WSL，请保留旧目录和当时的数据库副本。退出 Windows 控制中心后，用旧版原来的方式启动。不要把新版 Windows 数据库直接交给旧版。
+[v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) 提供旧版 Windows 安装器和源码。回退前退出控制中心，另存当前资料，卸载并保留个人数据。恢复升级前的同版本资料副本，再安装旧版。不要同时启动两个版本或让旧版读取新数据库。
 
 已使用过 Windows 原生安装器的用户，先停止服务，备份当前用户目录。卸载时选保留数据。需要恢复升级前状态时，用原 Windows 账户将现有 data 和 source-packs 分别改名留存，再从同一次 upgrade-backups 子目录复制对应文件夹到用户目录。确认数据完好后，运行原便携版或原安装包。请勿把含加密设置的数据库交给不支持解密的旧版本，勿覆盖唯一备份。
 
 ## English
 
-1. On a Windows x64 PC, [download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe) into a dedicated folder. The installer is unsigned. Windows may display an unknown publisher warning. Compare the optional PowerShell check above with [SHA256SUMS.txt](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/SHA256SUMS.txt). Do not run a mismatched file.
+1. On a Windows x64 PC, [download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe) into a dedicated folder. The installer is unsigned. Windows may display an unknown publisher warning. Compare the optional PowerShell check above with [SHA256SUMS.txt](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/SHA256SUMS.txt). Do not run a mismatched file.
 2. Double-click Setup.exe and follow the Chinese wizard. It installs for your account. Open **机会雷达 (Windows)** on the desktop or Start menu. No development tools are required.
 3. The controller opens the browser when ready. If 8010 is busy, use the address shown in the controller. Closing the browser leaves the service running. Choose **停止并退出** to stop it. This version does not start automatically at sign-in.
 4. Open **来源 → 初始组合** to select sources. Sync and return to **机会看板**. Phone access is off by default. Set a PIN in the browser, then enable LAN access in the controller on a trusted private network. HTTP is unencrypted.
 5. Before upgrading, stop the service and copy `%LOCALAPPDATA%\OpportunityRadar` to a safe location. Rerun the installer. It checks backups in `upgrade-backups` before replacing the program. Settings are protected with Windows DPAPI for the current account. Keep backups private.
-6. Uninstall through Windows Settings → Apps. Select **否** to keep your data. Confirming deletion twice also removes upgrade backups. To return to [v1.8.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0), start the previous source, Docker or WSL installation with its own pre-upgrade data. The older release has no Windows installer.
+6. Uninstall through Windows Settings → Apps. Select **否** to keep your data. Confirming deletion twice also removes upgrade backups. To return to [v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0), save the current profile separately, restore the matching pre-upgrade profile and run the older installer. Never share a live database between versions.

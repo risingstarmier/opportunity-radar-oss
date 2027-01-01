@@ -40,10 +40,16 @@ def stage_kind(title: str, category: str, kind: str) -> str:
         return "实习"
     if PAT["seniorAcademic"].search(title) and not PAT["degree"].search(title):
         return ""
-    if category in {"job", "summer_intern"} and PAT["regularJob"].search(title):
+    if PAT["regularJob"].search(title) and (
+        category in {"job", "summer_intern"} or not PAT["degree"].search(title)
+    ):
         return ""
     if category == "summer_intern" or kind == "internship":
         return "实习"
+    if category in {"master", "phd"} and PAT["jointDegree"].search(title):
+        return "博士"
+    if PAT["masterProgram"].search(title) and not PAT["degree"].search(title):
+        return "硕士"
     if category == "phd" or (
         category not in {"job", "conference", "master"} and PAT["degree"].search(title)
     ):

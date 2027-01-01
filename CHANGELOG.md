@@ -2,7 +2,16 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
-> 以下 2.0.x 为本地审核版本记录，尚未推送或发布。
+## 2.1.0 · 2027-01-01
+
+- 科研和就业共用一套结果卡片。区分博士与博士后、硕博合招与单一学位、岗位与目录。详情保留资格条件和原文，列表优先显示机构、地点、资助或薪资和时限。
+- 引入 SQLite FTS5 增量索引、BM25、中英文检索规则和可选语义检索。AI 筛选限于当前候选范围。没有配置模型时仍可本地搜索。
+- 完善移动端高级筛选、推荐顺序、中文速览和星图。保留简约版、双看板、申请管理、Windows 和 Docker。
+- 升级前备份数据。回退请用 [v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) 及升级前的资料副本。[验证记录](PROGRESS.md)
+
+**English** — Shared research and job cards, mobile filters, incremental FTS5 search, scoped model reranking and optional semantic retrieval. Back up the profile before upgrading. Restore the matching backup if returning to 1.9.0.
+
+> 以下 2.0.x 记录了本次发布包含的本地迭代。
 
 ## 2.0.3 · 2027-01-01
 

@@ -38,8 +38,10 @@ export function stageKind(title: string, category: string, kind?: string) {
   if (patterns.postdoc.test(title)) return "博士后";
   if (patterns.internship.test(title)) return "实习";
   if (patterns.seniorAcademic.test(title) && !patterns.degree.test(title)) return "";
-  if (["job","summer_intern"].includes(category) && patterns.regularJob.test(title)) return "";
+  if (patterns.regularJob.test(title) && (["job","summer_intern"].includes(category) || !patterns.degree.test(title))) return "";
   if (category === "summer_intern" || kind === "internship") return "实习";
+  if (["phd","master"].includes(category) && patterns.jointDegree.test(title)) return "博士";
+  if (patterns.masterProgram.test(title) && !patterns.degree.test(title)) return "硕士";
   if (category === "phd" || (!["job","master","conference"].includes(category) && patterns.degree.test(title))) return "博士";
   return "";
 }

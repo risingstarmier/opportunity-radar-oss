@@ -9,7 +9,7 @@ export const topicMap:Record<Mode,Record<string,RegExp>>={
   research:{"博士":/博士(?!后)|\bphd\b/i,"硕士":/硕士|master/i,"暑研":/暑研|暑期科研|summer.intern/i,"科研岗位":/研究员|博士后|postdoc|research scientist|科研岗位/i,"学术会议":/会议|conference/i,"奖学金":/奖学金|奖助学金|全奖|scholarship/i},
   employment:{"实习":/实习|intern/i,"全职":/全职|full[ -]?time/i,"校招":/校招|应届|new grad/i,"远程":/远程|remote/i,"开源项目":/开源|open source|gsoc/i,"创业":/创业|孵化器|founder/i}
 };
-export const orgOf=(a:Item)=>a.opportunity?.institution?.trim() || a.platform || a.source;
+export const orgOf=(a:Item)=>(a.card?.org ?? a.opportunity?.institution?.trim()) || a.platform || a.source;
 const split=(s:string)=>s.toLowerCase().split(/[,，、;；\n]+/).map(x=>x.trim()).filter(Boolean);
 
 // Learn only from explicit activity, using a board-local vocabulary. Never transmit preferences.
@@ -24,10 +24,14 @@ function terms(a: Item) {
   }));
 }
 
+const directoryLast = (a:Item,b:Item) => Number(!!a.card?.directory) - Number(!!b.card?.directory);
+
 export function personalize(list:Item[],mode:Mode,c:Choices,history=list) {
   const reasons = new Map<number,string[]>();
   if (!(c.learn || c.topics.length || c.words || c.place || Object.keys(c.votes).length)) {
-    return {items:list,reasons};
+    // Put confirmed vacancies ahead of mixed research and employment feeds on first use.
+    const priority = (a:Item) => Number(mode==="employment" && a.track==="employment");
+    return {items:[...list].sort((a,b)=>directoryLast(a,b)||priority(b)-priority(a)),reasons};
   }
   const freq = new Map<string,number>(), signals = new Map<string,number>();
   const weights:Record<string,number> = {saved:1,preparing:2,applied:3};
@@ -47,11 +51,11 @@ export function personalize(list:Item[],mode:Mode,c:Choices,history=list) {
     const why:string[]=[];
     const stage=stageKind(title,o?.category||a.type||"",o?.employment?.kind);
     const topics=c.topics.filter(t=>{
-      if(t==="博士" || t==="实习") return stage===t;
+      if(t==="博士" || t==="实习") return stage===t || (t==="博士" && !!a.card?.categories?.includes("phd"));
       if(t==="远程") return workKind(a)==="远程";
       if(t==="全职" && stage==="实习") return false;
       if(mode==="employment" && a.track==="employment" && t==="创业") return false;
-      if(t==="硕士" && stage) return false;
+      if(t==="硕士" && stage) return !!a.card?.categories?.includes("master");
       return topicMap[mode][t]?.test([title,o?.category_label,o?.funding,o?.employment?.kind].join(" "));
     });
     let score=Math.min(3,topics.length)*5;
@@ -102,5 +106,5 @@ export function personalize(list:Item[],mode:Mode,c:Choices,history=list) {
     reasons.set(a.id,why);
     return {a,index,score};
   });
-  return {items:rows.sort((x,y)=>y.score-x.score||x.index-y.index).map(row=>row.a),reasons};
+  return {items:rows.sort((x,y)=>directoryLast(x.a,y.a)||y.score-x.score||x.index-y.index).map(row=>row.a),reasons};
 }

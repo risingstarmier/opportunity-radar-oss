@@ -235,3 +235,19 @@ def test_broad_query_expands_until_full_and_never_caps_board(db, monkeypatch):
     assert top["shortlist"] and len(top["results"]) == 2
     board = hybrid_search_opportunities(db, query="AI", pool_ids=[7, 10], limit=2)
     assert not board["shortlist"] and {r["opp"].id for r in board["results"]} == {7, 10}
+
+
+def test_model_respects_board_even_for_valid_results(db):
+    calls = []
+
+    def chat(messages, **kwargs):
+        calls.append(messages[-1]["content"])
+        return SimpleNamespace(content='{"matched_ids":[7,10]}')
+
+    for allowed, excluded in [(7, 10), (10, 7)]:
+        result = smart_search_opportunities(
+            db, query="上海 AI 实习", pool_ids=[allowed], client_override=SimpleNamespace(chat=chat)
+        )
+        assert result["matched_ids"] == [allowed]
+        assert f"id={excluded} |" not in calls[-1]
+        assert f"id={allowed} |" in calls[-1]
