@@ -1882,6 +1882,228 @@
       "data analyst",
       "data analytics",
       "data analysis"
+    ],
+    "配音": [
+      "dubbing",
+      "voice over",
+      "voice-over",
+      "voiceover",
+      "voice actor",
+      "voice acting",
+      "voice talent",
+      "配音员"
+    ],
+    "顶夸克": [
+      "top quark",
+      "top-quark",
+      "ttbar",
+      "t quark",
+      "top pair",
+      "top quarks"
+    ],
+    "对撞机": [
+      "collider",
+      "lhc"
+    ],
+    "产品工程": [
+      "product engineer",
+      "product development engineer",
+      "product software engineer",
+      "product-focused engineer",
+      "产品研发工程师",
+      "产品开发工程师",
+      "产品工程师"
+    ],
+    "演化": [
+      "evolution",
+      "evolutionary"
+    ],
+    "精密测量": [
+      "precision measurement",
+      "metrology"
+    ],
+    "转录": [
+      "transcription",
+      "transcribing"
+    ],
+    "光学": [
+      "optics",
+      "optical"
+    ],
+    "低温": [
+      "low temperature",
+      "cryogenic",
+      "cryogenics"
+    ],
+    "探测器": [
+      "detector",
+      "detectors"
+    ],
+    "太阳物理": [
+      "solar physics",
+      "heliophysics"
+    ],
+    "白矮星": [
+      "white dwarf",
+      "white dwarfs"
+    ],
+    "双星": [
+      "binaries",
+      "binary stars",
+      "binary systems"
+    ],
+    "宇宙网": [
+      "cosmic web"
+    ],
+    "博士前": [
+      "predoctoral",
+      "pre-doctoral",
+      "pre-doc",
+      "predoc"
+    ],
+    "暑期学生": [
+      "summer student",
+      "summer students"
+    ],
+    "无人机": [
+      "drone",
+      "drones",
+      "uav"
+    ],
+    "集群": [
+      "swarm",
+      "cluster",
+      "essaim"
+    ],
+    "编程": [
+      "programming",
+      "programmation"
+    ],
+    "隐私": [
+      "privacy"
+    ],
+    "智能体": [
+      "agent",
+      "agents",
+      "agentic"
+    ],
+    "视频处理": [
+      "video processing"
+    ],
+    "化学": [
+      "chemistry",
+      "chemical"
+    ],
+    "感知": [
+      "perception",
+      "sensing"
+    ],
+    "开发者效率": [
+      "developer productivity",
+      "developer experience"
+    ],
+    "金融": [
+      "finance",
+      "financial",
+      "fintech"
+    ],
+    "运维": [
+      "devops",
+      "operations",
+      "sre"
+    ],
+    "苹果手机": [
+      "ios",
+      "iphone"
+    ],
+    "安卓": [
+      "android"
+    ],
+    "移动端": [
+      "mobile",
+      "ios",
+      "android"
+    ],
+    "搜索质量": [
+      "search quality",
+      "search relevance"
+    ],
+    "音频工程": [
+      "audio engineering",
+      "audio engineer"
+    ],
+    "自由职业": [
+      "freelance",
+      "freelancer",
+      "freelancing"
+    ],
+    "教育": [
+      "education",
+      "educational",
+      "edtech"
+    ],
+    "架构师": [
+      "architect",
+      "architects"
+    ],
+    "销售总监": [
+      "sales director",
+      "director of sales"
+    ],
+    "产品营销": [
+      "product marketing"
+    ],
+    "税务": [
+      "tax",
+      "taxation"
+    ],
+    "亚太": [
+      "apac",
+      "asia pacific",
+      "asia-pacific"
+    ],
+    "存储": [
+      "storage",
+      "databases"
+    ],
+    "计算": [
+      "compute",
+      "computing",
+      "computation"
+    ],
+    "业务系统": [
+      "business systems",
+      "business system"
+    ],
+    "分析": [
+      "analyst",
+      "analytics",
+      "analysis"
+    ],
+    "安全研究": [
+      "safety research",
+      "researcher, safety",
+      "security research",
+      "ai safety"
+    ],
+    "观测宇宙学": [
+      "observational cosmology"
+    ],
+    "低温探测器": [
+      "low temperature detector",
+      "cryogenic detector",
+      "低温探测器"
+    ],
+    "高能理论": [
+      "high energy theory",
+      "theoretical particle physics",
+      "high-energy theory",
+      "theoretical high energy"
+    ],
+    "应用人工智能": [
+      "applied ai",
+      "applied artificial intelligence",
+      "应用AI"
     ]
   },
   "canonical": {
@@ -2071,7 +2293,27 @@
     "弦论": "弦理论",
     "大模型评测": "模型评估",
     "模型评测": "模型评估",
-    "数据分析师": "数据分析"
+    "数据分析师": "数据分析",
+    "程序员": "工程师",
+    "声音演绎": "配音",
+    "配音演员": "配音",
+    "旁白录制": "配音",
+    "t夸克": "顶夸克",
+    "产品市场营销": "产品营销",
+    "语音转录": "转录",
+    "苹果手机端": "苹果手机",
+    "ios": "苹果手机",
+    "亚太区": "亚太",
+    "暑期学生计划": "暑期学生",
+    "暑期研究": "暑研",
+    "前后端通吃": "全栈",
+    "全端开发": "全栈",
+    "pre-doc": "博士前",
+    "全栈开发": "全栈",
+    "数据存储": "存储",
+    "软件工程师": "工程师",
+    "开发工程师": "工程师",
+    "研发工程师": "工程师"
   },
   "facets": {
     "city": [
@@ -2278,5 +2520,51 @@
     "方面",
     "研究",
     "能做"
+  ],
+  "spoken": [
+    [
+      "^(?:我也?|请)?(?:想要?|打算|希望|准备)?(?:找份?|从事|做做?|参加|投递|去)(?=[\\u4e00-\\u9fffa-zA-Z])",
+      ""
+    ],
+    [
+      "(?:这一?方面|相关|方向|这块)的?(?:工作|岗位|职位|机会)?$",
+      ""
+    ],
+    [
+      "(?:偏向?|侧重|主做)?产品(?:方向|端|类)?的?(?:研发|开发|软件)?工程师",
+      "产品工程"
+    ],
+    [
+      "(?:给|为)(?:视频|影视|电影|游戏)配(?:声音|音)",
+      "配音"
+    ],
+    [
+      "(?:前(?:端)?[和与、]?后端|后端[和与、]?前端)(?:都做|都能做|一起做|一体)",
+      "全栈"
+    ],
+    [
+      "(?:粒子)?对撞机(?:里|中|上)的?(?=(?:顶|t)夸克)",
+      ""
+    ],
+    [
+      "引力的?量子理论",
+      "量子引力"
+    ],
+    [
+      "星系的形成",
+      "星系形成"
+    ],
+    [
+      "(?:的)?研讨活动",
+      "会议"
+    ],
+    [
+      "方向的开发$",
+      ""
+    ],
+    [
+      "(?:用于)?探测低温信号的仪器",
+      "低温探测器"
+    ]
   ]
 }

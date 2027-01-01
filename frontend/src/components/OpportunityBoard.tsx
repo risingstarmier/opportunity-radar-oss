@@ -193,7 +193,7 @@ function OpportunityCard({
           <span>{opp?.institution || art.source}</span>
           <span>·</span>
           <span>
-            <MapPin size={11} style={{ verticalAlign: "-1px" }} /> {place.label}
+            <MapPin size={11} style={{ verticalAlign: "-1px" }} /> {art.card?.location && /[\u4e00-\u9fff]/.test(art.card.location) ? art.card.location : place.label}
           </span>
           {!compact && (
             <>
@@ -216,7 +216,7 @@ function OpportunityCard({
         )}
 
         <p className={`bento-oneliner ${isLead ? "lead" : ""}`}>
-          {opp?.zh_oneliner || art.zh_oneliner || art.reason}
+          {art.card?.kind==="机器翻译" && "机译 · "}{opp?.zh_oneliner || art.zh_oneliner || art.reason}
         </p>
       </div>
 

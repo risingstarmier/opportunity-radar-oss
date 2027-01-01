@@ -179,16 +179,17 @@ def test_index_queue(db):
         )
     )
     db.flush()
-    db.get(Opportunity, 13).title = "星云观测"
+    new_id = len(DATA["items"]) + 1
+    db.get(Opportunity, new_id).title = "星云观测"
     db.commit()
-    assert db.connection().exec_driver_sql("SELECT id FROM radar_dirty").scalars().all() == [13]
+    assert db.connection().exec_driver_sql("SELECT id FROM radar_dirty").scalars().all() == [new_id]
     found = hybrid_search_opportunities(db, query="星云")
-    assert found["candidate_count"] == 1 and found["results"][0]["opp"].id == 13
+    assert found["candidate_count"] == 1 and found["results"][0]["opp"].id == new_id
     db.commit()
     assert db.connection().exec_driver_sql("SELECT count(*) FROM radar_dirty").scalar() == 0
     db.get(Source, 1).slug = "moonbeam"
     db.commit()
-    assert len(hybrid_search_opportunities(db, query="moonbeam")["results"]) == 13
+    assert len(hybrid_search_opportunities(db, query="moonbeam")["results"]) == new_id
 
 
 def test_bm25_and_pool_scope(db):

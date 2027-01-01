@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
-from .. import __version__, semantic
+from .. import __version__, card_language, semantic, translation
 from ..advisor import compute_profile_match, get_or_generate_advisor
 from ..assistant import (
     chat_with_assistant,
@@ -146,10 +146,12 @@ SourceType = Literal[
 async def lifespan(_app: FastAPI):
     init_db()
     start_autopilot_scheduler()
+    stop_translation = translation.start(SessionLocal, engine)
     stop_semantic = semantic.start(SessionLocal, engine)
     try:
         yield
     finally:
+        stop_translation()
         stop_semantic()
         stop_autopilot_scheduler()
 
@@ -603,6 +605,7 @@ def _opportunity_item(
     source_slug: str,
     labels: dict[str, str],
     *,
+    translation_pair: tuple[str, str] | None = None,
     idx: int = 0,
     match_score: int = 75,
     match_reasons: list[str] | None = None,
@@ -613,19 +616,26 @@ def _opportunity_item(
 ) -> dict[str, Any]:
     category_label = labels.get(opp.category, opp.category)
     summary = opp.summary or ""
-    fallback_oneliner = summary.split("\n", 1)[-1][:180] if summary else "查看官方机会页面"
-    zh_title = opp.zh_title or opp.title
-    zh_oneliner = opp.zh_oneliner or fallback_oneliner
-    is_enriched = bool(opp.zh_title and opp.enriched_at is not None)
+    zh_title, zh_oneliner, kind, preview = card_language.display(opp, translation_pair)
+    is_enriched = bool(translation.chinese(opp.zh_title) and opp.enriched_at is not None)
+    employment = build_employment_view(opp)
     funding_tier = (
         opp.funding_tier
         if opp.funding_tier and opp.funding_tier != "unknown"
         else infer_funding_tier(opp.funding)
     )
     track = ""
-    if opp.source.source_type in {"inspire_jobs","inspire_conf","ajo_rss"}:
+    try:
+        host = urlsplit(opp.source.url or "").hostname
+    except ValueError:
+        host = None
+    if opp.source.source_type in {"inspire_jobs","inspire_conf","ajo_rss","astro_web"}:
         track = "research"
     elif opp.source.source_type in {"greenhouse","ashby","lever"}:
+        track = "employment"
+    elif host in {"jobs.inria.fr", "careers.cern", "www.nature.com", "www.eso.org", "rsaa.anu.edu.au"}:
+        track = "research"
+    elif host == "weworkremotely.com":
         track = "employment"
     checked = opp.source.last_checked_at
     if checked and checked.tzinfo is None:
@@ -645,7 +655,7 @@ def _opportunity_item(
     if not sf_key:
         sf_key, sf_lbl = classify_subfield(
             title=opp.title or "",
-            zh_title=zh_title,
+            zh_title=opp.zh_title or "",
             summary=summary,
             institution=opp.institution or "",
             tags=list(opp.tags or []),
@@ -662,6 +672,14 @@ def _opportunity_item(
         "also_platforms": list(opp.also_platforms or []),
         "score": opp.fit_score,
         "reason": zh_oneliner,
+        "card": {
+            "kind": kind, "excerpt": preview,
+            "location": card_language.gloss(opp.location),
+            "eligibility": card_language.gloss(opp.eligibility),
+            "funding": card_language.gloss(opp.funding),
+            "mode": card_language.gloss(employment.get("work_mode")),
+            "salary": card_language.gloss(employment.get("salary")),
+        },
         "summary": summary,
         "tags": list(opp.tags or []),
         "type": opp.category,
@@ -705,7 +723,7 @@ def _opportunity_item(
             "fit_label": opp.fit_label or "",
             "fit_reason": opp.fit_reason or "",
             "evidence_quote": opp.evidence_quote or "",
-            "employment": build_employment_view(opp),
+            "employment": employment,
             "is_enriched": is_enriched,
             "detail_fetched": bool(opp.detail_text and len(opp.detail_text) >= 40),
             "detail_chars": len(opp.detail_text or ""),
@@ -764,11 +782,13 @@ def _list_opportunities(
         hs, ht, sc, hr = compute_opportunity_heat(opp, match_score=ms)
         scored.append((opp, slug, ms, rs, hs, ht, sc, hr))
     scored.sort(key=lambda x: (x[2], x[4], float(x[0].fit_score or 0.0), x[0].id), reverse=True)
+    translations = translation.cached(db, [row[0].id for row in scored[:limit]])
     return [
         _opportunity_item(
             opp,
             slug,
             labels,
+            translation_pair=translations.get(opp.id),
             idx=i + 1,
             match_score=ms,
             match_reasons=rs,
@@ -1156,7 +1176,7 @@ def delete_external_link_api(
 @app.get("/api/v1/briefing")
 def briefing(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     profile = get_profile(db)
-    items = _list_opportunities(db, limit=500)
+    items = _list_opportunities(db, limit=1000)
     heat_summary = {
         "hot": sum(1 for x in items if x.get("heat_tier") == "L3_hot"),
         "warm": sum(1 for x in items if x.get("heat_tier") == "L2_warm"),
@@ -1254,10 +1274,11 @@ def applications(request: Request, db: Session = Depends(get_db)) -> dict[str, A
         .options(contains_eager(Opportunity.source))
         .where(Opportunity.user_status.in_(["saved", "preparing", "applied"]))
         .order_by(Opportunity.id.desc())
-    )
+    ).all()
     items = []
+    translations = translation.cached(db, [row.id for row in rows])
     for row in rows:
-        item = _opportunity_item(row, row.source.slug, labels)
+        item = _opportunity_item(row, row.source.slug, labels, translation_pair=translations.get(row.id))
         item["paused"] = not (row.active and row.source.enabled and
                               row.source.lifecycle_status in ("ACTIVE", "PROBATION"))
         items.append(item)

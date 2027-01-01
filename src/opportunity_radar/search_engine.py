@@ -103,6 +103,7 @@ _CJK_PARTICLE_SPLIT_RE = re.compile(
 _LATIN_TOK_RE = re.compile(r"[a-zA-Z0-9+#.*-]{2,28}")
 _CJK_RUN_RE = re.compile(r"[\u4e00-\u9fff]+")
 
+_SPOKEN = [(re.compile(k, re.IGNORECASE), v) for k,v in RULES["spoken"]]
 _STOP_TOKENS = frozenset(RULES["stop"])
 
 
@@ -172,6 +173,8 @@ def normalize_spoken_query(raw_query: str) -> dict[str, Any]:
             r"^[\s,，。！？!?呃嗯啊噢哦]+|[\s,，。！？!?呢吗吧呀啊]+$", "", working
         ).strip()
 
+    for pattern, replacement in _SPOKEN:
+        cleaned = pattern.sub(replacement, cleaned).strip() or cleaned
     low_clean = cleaned.lower()
 
     # 3. Concept-first extraction (longest-match covering so "博士后" doesn't also trigger "博士")

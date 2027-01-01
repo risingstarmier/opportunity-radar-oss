@@ -9,6 +9,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .translation import chinese
+
 _ENRICH_LOCK = threading.Lock()
 
 
@@ -241,7 +243,9 @@ def _enrich_opportunities_impl(
             region_filtered += 1
             continue
 
-        if not force and opp.enriched_hash == ch and opp.zh_title:
+        # Cache the completed request even if it omitted the Chinese title.
+        # A manual forced analysis can still request a replacement.
+        if not force and opp.enriched_hash == ch and (opp.enriched_at or opp.zh_title):
             skipped_cached += 1
             continue
 
@@ -333,8 +337,10 @@ def _enrich_opportunities_impl(
                 default=opp.category,
                 valid_keys=valid_cat_keys,
             )
-            opp.zh_title = str(row.get("zh_title") or opp.title).strip()[:120]
-            opp.zh_oneliner = str(row.get("zh_oneliner") or "").strip()[:220]
+            for key, field_size in (("zh_title", 120), ("zh_oneliner", 220)):
+                value = str(row.get(key) or "").strip()[:field_size]
+                if chinese(value):
+                    setattr(opp, key, value)
             if row.get("institution"):
                 opp.institution = str(row["institution"]).strip()[:200]
             if row.get("location"):

@@ -164,8 +164,8 @@ function EmploymentCard({
   const redFlags = opp?.red_flags ?? [];
   const zhTitle = opp?.zh_title || art.zh_title || art.title;
   const href = safeExternalHref(opp?.apply_url || art.url);
-  const salary = emp.salary?.trim();
-  const mode = emp.work_mode?.trim();
+  const salary = art.card?.salary || emp.salary?.trim();
+  const mode = art.card?.mode || emp.work_mode?.trim();
 
   return (
     <article className="emp-card" style={{ animationDelay: `${Math.min(idx, 5) * 22}ms` }}>
@@ -181,11 +181,11 @@ function EmploymentCard({
         </button>
       </div>
       <h3 className="emp-card-title">
-        <button type="button" className="job-open" onClick={onOpen}>{zhTitle}</button>
+        <button type="button" title={art.title} className="job-open" onClick={onOpen}>{zhTitle}</button>
       </h3>
       <div className="emp-card-meta">
         {!zhTitle.startsWith(opp?.institution || art.source) && <span>{opp?.institution || art.source}</span>}
-        {opp?.location && <span><MapPin size={13} />{opp.location}</span>}
+        {opp?.location && <span><MapPin size={13} />{art.card?.location || opp.location}</span>}
         {mode && <span><Laptop size={13} />{mode}</span>}
       </div>
       <div className="job-facts">
@@ -196,7 +196,7 @@ function EmploymentCard({
         </span>
       </div>
       {(opp?.zh_oneliner || art.zh_oneliner || art.reason) && (
-        <p className="emp-oneliner">{opp?.zh_oneliner || art.zh_oneliner || art.reason}</p>
+        <p className="emp-oneliner">{art.card?.kind==="机器翻译" && "机译 · "}{opp?.zh_oneliner || art.zh_oneliner || art.reason}</p>
       )}
       <div className="emp-card-footer">
         <span className="read-cue">{platformOf(art)}</span>

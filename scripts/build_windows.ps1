@@ -22,6 +22,7 @@ $argsList = @(
     '--paths','src','--icon','build/radar.ico','--add-data','build/radar.ico:.',
     '--add-data','frontend/dist:frontend/dist','--add-data','config/categories.yaml:config',
     '--add-data','src/opportunity_radar/search_rules.json:opportunity_radar',
+    '--add-data','src/opportunity_radar/card_terms.json:opportunity_radar',
     '--add-data','config/external-links.yaml:config','--collect-submodules','uvicorn',
     '--collect-data','certifi','--exclude-module','pytest','--exclude-module','PIL',
     '--specpath','.'

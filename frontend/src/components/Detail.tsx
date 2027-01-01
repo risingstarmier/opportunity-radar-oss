@@ -1,3 +1,4 @@
+import { CardOriginal } from "./CardOriginal";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { X, ArrowUpRight, ChevronLeft, ChevronRight, CalendarDays, EyeOff, MessageCircle, ScanSearch, ArrowDown, ArrowUp } from "lucide-react";
 import { orgOf, saveTaste, useTaste } from "./Taste";
@@ -41,9 +42,9 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const similar=job && !!funding && ((!!pay && funding.includes(pay)) ||
     [emp?.treatment,emp?.benefits].some(v=>v?.replace(/\s/g,"")===funding));
   const facts=[
-    [job?"工作地点":"项目地点",o?.location],
-    ...(job?[["薪资",emp?.salary || "原文未明确"],["工作方式",emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
-    [job?"其他资助":"资助",similar?undefined:o?.funding],["申请条件",o?.eligibility],
+    [job?"工作地点":"项目地点",a.card?.location || o?.location],
+    ...(job?[["薪资",a.card?.salary || emp?.salary || "原文未明确"],["工作方式",a.card?.mode || emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
+    [job?"其他资助":"资助",similar?undefined:a.card?.funding || o?.funding],["申请条件",a.card?.eligibility || o?.eligibility],
   ].filter(([,v])=>v && v!=="详见官网" && v!=="见官网");
   const leave=(action:()=>void)=>{
     if(!pending && (note===saved || window.confirm("备注尚未保存，确定放弃修改？"))) action();
@@ -108,6 +109,7 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
           <span className={"sheet-deadline "+deadline.tone}><CalendarDays size={15}/>{deadline.text}</span>
         </div>
         {intro && intro!==title && <p className="sheet-intro">{intro}</p>}
+        <CardOriginal item={a}/>
         {o?.source_failed && <p className="sheet-warning">来源上次更新失败，请以官网为准。</p>}
         {!!o?.red_flags?.length && <div className="sheet-warning"><strong>请核实</strong>　{o.red_flags.join(" · ")}</div>}
         {o?.recent_change && <p className="sheet-warning">更新于 {new Date(o.recent_change.at).toLocaleDateString()} · {o.recent_change.lines.join(" · ")}</p>}
@@ -132,13 +134,11 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
             placeholder={job?"记下面试安排、联系人或简历版本":"记下联系导师、推荐信或材料进度"}/>
         </div>
         <details className="sheet-block">
-          <summary>来源与原文 · {platformOf(a)}</summary>
-          {a.title!==title && <p>{a.title}</p>}
+          <summary>来源信息 · {platformOf(a)}</summary>
           {similar && <p>{o?.funding}</p>}
           <p>{o?.source_checked_at?"上次检查 "+new Date(o.source_checked_at).toLocaleString("zh-CN"):"暂无检查记录"}{o?.detail_fetched?" · 已获取原文":""}</p>
           {!!(o?.also_platforms || a.also_platforms)?.length && <p>其他来源 · {(o?.also_platforms || a.also_platforms)?.join("、")}</p>}
           {o?.evidence_quote && <blockquote>{o.evidence_quote}</blockquote>}
-          {a.summary && <p>{a.summary}</p>}
           <button onClick={()=>leave(sources)}>查看来源</button>
         </details>
         <details className="sheet-block">

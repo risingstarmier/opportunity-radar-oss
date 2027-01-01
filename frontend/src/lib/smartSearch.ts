@@ -1,7 +1,7 @@
 import type { BriefingArticle } from "../types";
 import { formatDeadline } from "./opportunity";
 
-import { patterns, aliases as CONCEPT_SYNONYMS, canonical, facets, fundingKind, stageKind, workKind,
+import { spoken, patterns, aliases as CONCEPT_SYNONYMS, canonical, facets, fundingKind, stageKind, workKind,
   macro as MACRO_REGION_KEYS, stop as STOP_TOKENS } from "./searchPolicy";
 
 const SORTED_CONCEPT_KEYS = [...new Set([...Object.keys(CONCEPT_SYNONYMS), ...canonical.keys()])]
@@ -87,6 +87,7 @@ export function parseSmartQuery(rawQuery: string): ParsedSmartQuery {
     cleaned = working.replace(/^[\s,，。！？!?呃嗯啊噢哦]+|[\s,，。！？!?呢吗吧呀啊]+$/g, "").trim();
   }
 
+  for (const [pattern, value] of spoken) cleaned = cleaned.replace(pattern, value).trim() || cleaned;
   let residual = cleaned.toLowerCase();
   const clauses: SearchClause[] = [];
   const seenLabels = new Set<string>();

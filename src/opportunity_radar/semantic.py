@@ -223,6 +223,18 @@ def similarities(db, parsed, pool_ids):
     q = parsed["cleaned"].strip()
     if len(q) < 2 or re.fullmatch(r"[a-zA-Z\d_.-]+", q):
         return {}
+    # Give multilingual encoders a precise domain term alongside the spoken text.
+    # Avoid geography expansions, generic categories and unconstrained n-grams.
+    anchors = []
+    for clause in parsed["clauses"]:
+        if not clause.get("is_concept") or clause.get("facet"):
+            continue
+        for term in clause["aliases"][:4]:
+            if term.isascii() and (" " in term or "-" in term) and term not in q.lower():
+                anchors.append(term)
+                break
+    if anchors:
+        q += " " + " ".join(anchors[:3])
     mode, key = config(db)
     if mode == "off":
         return {}

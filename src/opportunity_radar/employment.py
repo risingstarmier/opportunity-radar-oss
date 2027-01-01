@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 from .search_policy import PAT, work_kind
@@ -155,7 +156,7 @@ def infer_employment_kind(
     category: str = "",
     title: str = "",
     summary: str = "",
-    tags: list[str] | None = None,
+    tags: list[str] | tuple[str, ...] | None = None,
     config_kind: str = "",
 ) -> str:
     """Conservative fallback classifier used before/without LLM enrichment."""
@@ -206,7 +207,7 @@ def infer_employment_fallback(
     summary: str = "",
     funding: str = "",
     eligibility: str = "",
-    tags: list[str] | None = None,
+    tags: list[str] | tuple[str, ...] | None = None,
     detail_text: str = "",
 ) -> dict[str, str]:
     """Best-effort extraction from existing fields; never fabricates numbers."""
@@ -254,18 +255,26 @@ def infer_employment_fallback(
     return {k: v for k, v in out.items() if v}
 
 
+# Only cache the pure extraction. User state, manual overrides and location
+# checks are reapplied on each read. Bypass the cache for very long descriptions.
+_cached_fallback = lru_cache(maxsize=1024)(infer_employment_fallback)
+
+
 def build_employment_view(opp: Any) -> dict[str, str]:
     """Merge stored LLM-employable meta with conservative fallbacks for the API."""
     stored_raw = getattr(opp, "employment_meta", None)
     stored = normalize_employment_meta(stored_raw)
-    fallback = infer_employment_fallback(
+    summary = str(getattr(opp, "summary", "") or "")
+    detail = str(getattr(opp, "detail_text", "") or "")
+    extract = _cached_fallback if len(summary) + len(detail) <= 8000 else infer_employment_fallback
+    fallback = extract(
         category=str(getattr(opp, "category", "") or ""),
         title=str(getattr(opp, "title", "") or ""),
-        summary=str(getattr(opp, "summary", "") or ""),
+        summary=summary,
         funding=str(getattr(opp, "funding", "") or ""),
         eligibility=str(getattr(opp, "eligibility", "") or ""),
-        tags=list(getattr(opp, "tags", None) or []),
-        detail_text=str(getattr(opp, "detail_text", "") or ""),
+        tags=tuple(map(str, getattr(opp, "tags", None) or [])),
+        detail_text=detail,
     )
     view: dict[str, str] = {}
     for key in ("kind", *FIELD_LIMITS.keys()):

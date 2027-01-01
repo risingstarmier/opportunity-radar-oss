@@ -35,3 +35,13 @@ assert.equal(rank({learn:true},"employment",[rows[4]]).items[0].id,0);
 rows[4].opportunity.deadline="2001-01-01";
 assert.equal(rank({votes:{org4:1}},"employment").items.at(-1).id,4);
 console.log("Recommendation checks passed");
+
+const work = ["Product Manager","Product Engineer","Full Stack Engineer","Dubbing Specialist"].map(
+  (title,id)=>({id,title,source:"org"+id,track:"employment",opportunity:{location:id===2?"London":"Paris"}}));
+const suggest=words=>personalize(work,"employment",{...base,words});
+assert.equal(suggest("偏产品的研发工程师").items[0].id,1);
+assert.equal(suggest("想做配音方面的工作").items[0].id,3);
+assert.equal(suggest("想找全栈程序员的工作").items[0].id,2);
+assert.equal(suggest("全栈,不要伦敦").items.at(-1).id,2);
+assert.equal(suggest("全栈,全栈").reasons.get(2).length,1);
+assert.equal(suggest("巴黎的全栈工程师").reasons.get(2).length,0);

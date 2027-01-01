@@ -1,6 +1,7 @@
 import rules from "../../../src/opportunity_radar/search_rules.json";
 import type { BriefingArticle } from "../types";
 
+export const spoken = rules.spoken.map(([pattern, value]) => [new RegExp(pattern, "gi"), value] as const);
 export const aliases: Record<string, string[]> = rules.aliases;
 export const canonical = new Map(Object.entries(rules.canonical));
 export const facets = new Map(Object.entries(rules.facets).flatMap(([facet, labels]) =>
