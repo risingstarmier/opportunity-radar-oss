@@ -292,6 +292,10 @@ export const api = {
     }),
   assistantBriefingScript: () =>
     req<BriefingScriptResponse>("/api/v1/assistant/briefing-script", { method: "POST" }),
+  localSearch: (query: string, pool_ids: number[], signal: AbortSignal) =>
+    req<{ matched_ids: number[]; exact: boolean; engine: string }>("/api/v1/search/local", {
+      method: "POST", signal, body: JSON.stringify({ query, pool_ids }),
+    }),
   smartSearch: (payload: { query: string; use_llm?: boolean; limit?: number }) =>
     req<SmartSearchResponse>("/api/v1/search/smart", {
       method: "POST",

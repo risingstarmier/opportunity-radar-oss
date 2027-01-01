@@ -35,7 +35,8 @@ import { AdvisorBento } from "./AdvisorBento";
 import { EmploymentBoard, belongsToJobs } from "./EmploymentBoard";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
-import { allowed, smartFilterAndRankArticles } from "../lib/smartSearch";
+import { allowed } from "../lib/smartSearch";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
 import {
   FUNDING_META,
   FUNDING_ORDER,
@@ -606,10 +607,7 @@ export function OpportunityBoard({
     return list;
   }, [visiblePool, funnel, cat, subfield, highFitOnly, heatFilter, hideRedFlags]);
 
-  const localSmart = useMemo(
-    () => smartFilterAndRankArticles(preSearchPool, search),
-    [preSearchPool, search],
-  );
+  const localSmart = useIndexedSearch(preSearchPool, search);
 
   const runAiSemanticSearch = async (rawQ: string) => {
     const q = rawQ.trim();
@@ -641,7 +639,7 @@ export function OpportunityBoard({
     if (aiSearch && aiSearch.query !== q) {
       setAiSearch(null);
     }
-    if (!hasApiKey || q.length < 2) return;
+    if (localSmart.pending || !hasApiKey || q.length < 2) return;
     const shouldAutoAi =
       localSmart.parsed.isNaturalLanguage ||
       localSmart.parsed.clauses.length >= 2 ||
@@ -651,7 +649,7 @@ export function OpportunityBoard({
       void runAiSemanticSearch(q);
     }, 580);
     return () => window.clearTimeout(timer);
-  }, [search, hasApiKey]);
+  }, [search, hasApiKey, localSmart.pending]);
 
   const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
 
@@ -1225,7 +1223,7 @@ export function OpportunityBoard({
             </div>
           ) : baseFiltered.length === 0 ? (
             <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-              <div>当前筛选下暂无机会，可清空搜索词或切回「全部」。</div>
+              <div role="status">{localSmart.pending ? "正在检索…" : "当前筛选下暂无机会，可清空搜索词或切回「全部」。"}</div>
               {visiblePool.length === 0 && (
                 <div style={{ marginTop: 12, display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
                   <button

@@ -5152,15 +5152,18 @@ textarea.input {
   border-radius: 12px;
 }
 .opp-china-map-scroll .opp-china-map-svg {
-  min-width: 100%;
+  width: 100%;
+  height: auto;
+  max-height: none;
 }
-.china-province-label {
-  font-size: 9.4px;
-  stroke-width: 3px;
-}
-.china-province-labels {
-  pointer-events: none;
-}
+.opp-china-map-scroll.enlarged .opp-china-map-svg { min-width: max(820px, 140%); }
+.china-marker { pointer-events: none; color: var(--muted); }
+.china-marker.has-data { pointer-events: auto; cursor: pointer; color: var(--accent); }
+.china-marker .china-total { fill: #0066cc; stroke: var(--surface); }
+.china-marker.active .china-total, .china-marker:hover .china-total { fill: #00448c; }
+.china-marker:focus-visible { outline: 2px solid var(--accent); }
+.china-province.active path { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.opp-china-map-svg .china-province-label { font-size: 11.5px; stroke-width: 2.4px; }
 .opp-firefly-regions .opp-map-region-list {
   max-height: 440px;
 }
@@ -5186,9 +5189,7 @@ textarea.input {
     max-width: 100%;
     min-width: 0;
   }
-  .opp-china-map-scroll .opp-china-map-svg {
-    min-width: 640px;
-  }
+
   .source-bulk-actions {
     width: 100%;
   }

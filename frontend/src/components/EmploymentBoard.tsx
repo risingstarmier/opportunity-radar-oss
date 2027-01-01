@@ -1,4 +1,4 @@
-import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
 import { workKind } from "../lib/searchPolicy";
 import { Detail } from "./Detail";
 import { useTaste, personalize } from "./Taste";
@@ -359,8 +359,8 @@ export function EmploymentBoard({
     if (platform !== "all" && !platforms.includes(platform)) setPlatform("all");
     if (kindFilter !== "all" && !kindCounts[kindFilter]) setKindFilter("all");
   }, [platform, platforms, kindFilter, kindCounts]);
-  const matches = useMemo(() => {
-    const list = kindPool.filter((it) => {
+  const searchPool = useMemo(() => {
+    return kindPool.filter((it) => {
       if (regionFilter === "china" && !isChinaItem(it)) return false;
       if (regionFilter === "overseas" && isChinaItem(it)) return false;
       if (highFitOnly && it.opportunity?.fit_label !== "high") return false;
@@ -371,8 +371,8 @@ export function EmploymentBoard({
       if (platform !== "all" && platformOf(it) !== platform) return false;
       return true;
     });
-    return smartFilterAndRankArticles(list, search, item => KIND_META[kindOf(item)].label);
-  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, search, work, platform]);
+  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, work, platform]);
+  const matches = useIndexedSearch(searchPool, search, item => KIND_META[kindOf(item)].label);
 
   const filtered = useMemo(() => {
     const list = matches.items;
@@ -504,7 +504,7 @@ export function EmploymentBoard({
           </select>
         </div>}
         {hasFilters && <div className="job-results" role="status">
-          <span>{matches.exactMode ? "找到" : "部分匹配"} {filtered.length} 条{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
+          <span>{matches.pending ? "正在检索…" : (matches.exactMode ? "找到 " : "部分匹配 ") + filtered.length + " 条"}{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
           <button onClick={clearFilters}>清除筛选</button>
         </div>}
       </section>
@@ -519,7 +519,7 @@ export function EmploymentBoard({
 
       {!loading && pool.length > 0 && filtered.length === 0 && (
         <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-          没有匹配的岗位。试试其他关键词或清除筛选。
+          {matches.pending ? "正在检索…" : "没有匹配的岗位。试试其他关键词或清除筛选。"}
         </div>
       )}
 

@@ -97,7 +97,7 @@ from ..progress import finish_progress, get_all_progress, start_progress, update
 from ..recipes import export_recipe_yaml, import_recipe_yaml
 from ..rss_export import build_daily_reports_rss, build_integrations_info, build_opportunities_rss
 from ..scheduler import run_autopilot_cycle, start_autopilot_scheduler, stop_autopilot_scheduler
-from ..search_engine import smart_search_opportunities
+from ..search_engine import hybrid_search_opportunities, smart_search_opportunities
 from ..settings import (
     LLM_PROVIDERS,
     add_custom_external_link,
@@ -494,6 +494,11 @@ class MemoryUpdateRequest(BaseModel):
 class AssistantChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1200)
     focused_opportunity_id: int | None = None
+
+
+class LocalSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=400)
+    pool_ids: list[int] = Field(max_length=100_000)
 
 
 class SmartSearchRequest(BaseModel):
@@ -1334,6 +1339,20 @@ def assistant_chat_api(
 @app.post("/api/v1/assistant/briefing-script")
 def assistant_briefing_script_api(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     return generate_voice_briefing_script(db)
+
+
+@app.post("/api/v1/search/local")
+def local_search_api(payload: LocalSearchRequest, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+    """Filter before ranking to prevent other boards from consuming the result limit."""
+    result = hybrid_search_opportunities(
+        db, query=payload.query, pool_ids=payload.pool_ids,
+        limit=len(payload.pool_ids), respect_region_policy=False,
+    )
+    return {
+        "matched_ids": [row["opp"].id for row in result["results"]],
+        "exact": result["exact_mode"],
+        "engine": result["engine"],
+    }
 
 
 @app.post("/api/v1/search/smart")

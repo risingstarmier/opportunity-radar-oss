@@ -35,7 +35,7 @@ import {
   CHINA_MAP_H,
   CHINA_MAP_W,
   CHINA_PROVINCES,
-  CHINA_PROVINCE_BY_SHORT,
+  SEA_INSET,
   classifyChinaLocation,
   type ChinaLocationBucket,
 } from "../lib/chinaMap";
@@ -54,7 +54,7 @@ const VIEW_OPTIONS: Array<{ key: FireflyView; label: string }> = [
   { key: "constellation", label: "星座星图" },
   { key: "timeline", label: "截止时间轴" },
   { key: "map", label: "世界地图" },
-  { key: "china", label: "中国分区" },
+  { key: "china", label: "中国地图" },
 ];
 
 const CHINA_BUCKET_LABEL: Record<ChinaLocationBucket, string> = {
@@ -151,6 +151,7 @@ export function OpportunityFireflies() {
   const [cat, setCat] = useState<CatFilter>("all");
   const [fundingFilter, setFundingFilter] = useState<"all" | FundingKey>("all");
   const [selected, setSelected] = useState<BriefingArticle | null>(null);
+  const [zoomChina, setZoomChina] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
 
   const allItems = useMemo(
@@ -386,36 +387,7 @@ export function OpportunityFireflies() {
 
   const isChinaMap = view === "china";
 
-  const chinaMapDots = useMemo(() => {
-    const dots: Array<{
-      key: string;
-      art: BriefingArticle;
-      province: string;
-      x: number;
-      y: number;
-      funding: FundingKey;
-      color: string;
-    }> = [];
-    for (const row of chinaVisible) {
-      for (const province of row.loc.provinces) {
-        const anchor = CHINA_PROVINCE_BY_SHORT[province]?.label;
-        if (!anchor) continue;
-        const spread = 15;
-        const jx = (seeded(row.art.id * 17 + province.charCodeAt(0) * 3) - 0.5) * spread * 2;
-        const jy = (seeded(row.art.id * 29 + province.charCodeAt(1)) - 0.5) * spread * 1.5;
-        dots.push({
-          key: `${row.art.id}-${province}`,
-          art: row.art,
-          province,
-          x: Math.max(8, Math.min(CHINA_MAP_W - 8, anchor[0] + jx)),
-          y: Math.max(8, Math.min(CHINA_MAP_H - 8, anchor[1] + 8 + jy * 0.55)),
-          funding: row.funding,
-          color: row.color,
-        });
-      }
-    }
-    return dots;
-  }, [chinaVisible]);
+
 
   const totalPlatforms = platformGroups.length;
 
@@ -787,14 +759,18 @@ export function OpportunityFireflies() {
                 <div>
                   <div className="opp-group-title">
                     {isChinaMap ? <MapPin size={15} /> : <MapIcon size={15} />}
-                    {isChinaMap ? "中国省份分布" : "世界地图分布"}
+                    {isChinaMap ? "中国地图" : "世界地图分布"}
                   </div>
                   <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 0" }}>
                     {isChinaMap
-                      ? "点击地区筛选机会，圆点颜色表示资助类型"
+                      ? "选择地区查看机会，数字为该地区的机会数"
                       : "每只萤火虫落在对应国家附近 · 颜色表示资助力度 · 点击查看"}
                   </p>
                 </div>
+                {isChinaMap && (
+                  <button className="subtab-btn" type="button" aria-pressed={zoomChina}
+                    onClick={() => setZoomChina(v => !v)}>{zoomChina ? "适应窗口" : "放大地图"}</button>
+                )}
                 {selectedRegion !== "all" && (
                   <button
                     type="button"
@@ -806,115 +782,70 @@ export function OpportunityFireflies() {
                 )}
               </div>
               {isChinaMap ? (
-                <div className="opp-china-map-scroll">
-                <svg
-                  className="opp-map-svg opp-china-map-svg"
-                  viewBox={`0 0 ${CHINA_MAP_W} ${CHINA_MAP_H}`}
-                  role="img"
-                  aria-label="中国各地区机会分布"
-                >
-                  <defs>
-                    {Object.entries(FUNDING_META).map(([key, meta]) => (
-                      <radialGradient key={key} id={`map-firefly-${key}`}>
-                        <stop offset="0%" stopColor={meta.color} stopOpacity="0.42" />
-                        <stop offset="100%" stopColor={meta.color} stopOpacity="0" />
-                      </radialGradient>
+                <div className={zoomChina ? "opp-china-map-scroll enlarged" : "opp-china-map-scroll"}>
+                  <svg className="opp-map-svg opp-china-map-svg"
+                    viewBox={`-6 -5 ${CHINA_MAP_W} ${CHINA_MAP_H}`}
+                    role="group" aria-label="中国各地区机会分布">
+                    <g aria-hidden="true">
+                      <rect x="14" y="352" width="89" height="167" rx="6" fill="var(--surface)" stroke="var(--border)" />
+                      <g transform="translate(-123 209) scale(.4)" fill="var(--muted)">
+                        {SEA_INSET.lines.map((path, i) => <path key={i} {...path} stroke="var(--muted)" strokeWidth="2" />)}
+                        {SEA_INSET.islands.map((path, i) => <path key={i} {...path} />)}
+                        {CHINA_PROVINCES.filter(p => ["台湾", "海南"].includes(p.short)).map(p =>
+                          <path key={p.short} {...p.paths[p.paths.length - 1]} fill="var(--border-strong)" />)}
+                      </g>
+                      <text x="58" y="509" textAnchor="middle" className="china-province-label">南海诸岛</text>
+                    </g>
+                    {[false, true].map(labels => (
+                      <g key={String(labels)}>
+                        {CHINA_PROVINCES.map(province => {
+                          const { short, center: [cx, cy], label: [x, y] } = province;
+                          const count = chinaProvinceCounts[short] || 0;
+                          const active = selectedRegion === short;
+                          const select = () => {
+                            if (!count) return;
+                            setSelectedRegion(active ? "all" : short);
+                            setSelected(null);
+                          };
+                          const title = `${province.name} · ${count} 个机会`;
+                          const state = `${count ? "has-data" : ""} ${active ? "active" : ""}`;
+                          if (!labels) return (
+                            <g key={short} className={`china-province ${state}`} onClick={select}>
+                              <title>{title}</title>
+                              {province.paths.map((path, i) => <path key={i} {...path} />)}
+                            </g>
+                          );
+                          return (
+                            <g key={short}>
+                              {(cx !== x || cy !== y) && <g pointerEvents="none" color={count ? "var(--accent)" : "var(--muted)"}>
+                                <line x1={cx} y1={cy} x2={x} y2={y} stroke="currentColor" strokeWidth=".8" />
+                                <circle cx={cx} cy={cy} r="2.1" fill="currentColor" />
+                              </g>}
+                              <g className={`china-marker ${state}`} onClick={select}
+                                aria-label={title} aria-pressed={count ? active : undefined}
+                                role={count ? "button" : undefined} tabIndex={count ? 0 : undefined}
+                                onKeyDown={event => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    select();
+                                  }
+                                }}>
+                                <title>{title}</title>
+                                <g transform={`translate(${x} ${y})`} textAnchor="middle">
+                                  <rect x="-16" y="-15" width="32" height="32" rx="8" fill="transparent" />
+                                  <text className={`china-province-label ${state}`} y={count ? -2 : 4}>{short}</text>
+                                  {count > 0 && <>
+                                    <rect x="-14" y="1" width="28" height="15" rx="7.5" className="china-total" />
+                                    <text fill="white" y="12.5" fontSize="11" fontWeight="700">{count > 999 ? "999+" : count}</text>
+                                  </>}
+                                </g>
+                              </g>
+                            </g>
+                          );
+                        })}
+                      </g>
                     ))}
-                  </defs>
-                  <g className="map-grid">
-                    {[0, 80, 160, 240, 320, 400, 480, 560, 640].map((x) => (
-                      <line key={`cvx-${x}`} x1={x} y1={0} x2={x} y2={CHINA_MAP_H} />
-                    ))}
-                    {[0, 60, 120, 180, 240, 300, 360, 420].map((y) => (
-                      <line key={`chy-${y}`} x1={0} y1={y} x2={CHINA_MAP_W} y2={y} />
-                    ))}
-                  </g>
-                  <g className="china-province-layer">
-                    {CHINA_PROVINCES.map((province) => {
-                      const count = chinaProvinceCounts[province.short] || 0;
-                      const active = selectedRegion === province.short;
-                      const selectable = count > 0;
-                      const select = () => {
-                        if (!selectable) return;
-                        setSelectedRegion(active ? "all" : province.short);
-                        setSelected(null);
-                      };
-                      return (
-                        <g
-                          key={province.short}
-                          className={`china-province ${selectable ? "has-data" : ""} ${active ? "active" : ""}`}
-                          role={selectable ? "button" : undefined}
-                          tabIndex={selectable ? 0 : undefined}
-                          onClick={select}
-                          onKeyDown={(event) => {
-                            if (selectable && (event.key === "Enter" || event.key === " ")) {
-                              event.preventDefault();
-                              select();
-                            }
-                          }}
-                        >
-                          <title>{`${province.name} · ${count} 个机会`}</title>
-                          {province.paths.map((d, idx) => (
-                            <path key={idx} d={d} />
-                          ))}
-                        </g>
-                      );
-                    })}
-                  </g>
-                  <g>
-                    {chinaMapDots.map((point) => {
-                      const r = 2.7;
-                      return (
-                        <g
-                          key={point.key}
-                          className="map-firefly"
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => setSelected(point.art)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              setSelected(point.art);
-                            }
-                          }}
-                        >
-                          <title>{`${point.art.opportunity?.zh_title || point.art.title} · ${point.province}`}</title>
-                          <circle cx={point.x} cy={point.y} r={r * 3.5} fill={`url(#map-firefly-${point.funding})`} />
-                          <circle
-                            cx={point.x}
-                            cy={point.y}
-                            r={r}
-                            fill={point.color}
-                            stroke="var(--surface)"
-                            strokeWidth={0.7}
-                          />
-                        </g>
-                      );
-                    })}
-                  </g>
-                  <g className="china-province-labels" aria-hidden="true">
-                    {CHINA_PROVINCES.map((province) => {
-                      const count = chinaProvinceCounts[province.short] || 0;
-                      const offset = [0, -6];
-                      const x = province.label[0] + offset[0];
-                      const y = province.label[1] + offset[1];
-                      return (
-                        <text
-                          key={province.short}
-                          x={x}
-                          y={y}
-                          className={`china-province-label ${count > 0 ? "has-data" : ""}`}
-                          textAnchor="middle"
-                        >
-                          {province.short}
-                          {count > 0 ? (
-                            <tspan className="china-province-label-count" dx="2">· {count}</tspan>
-                          ) : null}
-                        </text>
-                      );
-                    })}
-                  </g>
-                </svg>
+                  </svg>
                 </div>
               ) : (
                 <svg
@@ -989,7 +920,7 @@ export function OpportunityFireflies() {
               )}
               {isChinaMap && chinaGroups.length === 0 && (
                 <p className="muted" style={{ fontSize: 12.5, margin: "8px 0 0" }}>
-                  当前筛选下暂无可定位到省份的机会。
+                  当前筛选下没有可定位的机会。
                 </p>
               )}
               <div className="opp-firefly-legend">
@@ -1004,7 +935,7 @@ export function OpportunityFireflies() {
             <aside className="opp-map-side opp-firefly-regions">
               <div className="opp-group-head" style={{ marginBottom: 8 }}>
                 <div className="opp-group-title">
-                  <MapPin size={14} /> {isChinaMap ? "省份分布" : "地区分布"}
+                  <MapPin size={14} /> 地区分布
                 </div>
                 <span className="opp-group-count">
                   {isChinaMap ? chinaVisible.length : mapVisible.length} 个机会
@@ -1028,7 +959,7 @@ export function OpportunityFireflies() {
               </div>
               {isChinaMap && (
                 <p className="muted opp-map-list-note">
-                  多地点岗位按省份分别计数；点击省份可查看对应机会。
+                  同一机会涉及多个地区时，在各地分别计数。
                 </p>
               )}
               {isChinaMap && selectedRegion !== "all" && (

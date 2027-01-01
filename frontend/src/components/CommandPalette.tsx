@@ -1,7 +1,7 @@
 import { Dictation } from "./Dictation";
 import type { VoiceSettingsPublic } from "../types";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
 import {
   ArrowRight,
   Bell,
@@ -98,11 +98,8 @@ export function CommandPalette({
     return actions.filter((a) => `${a.label} ${a.hint}`.toLowerCase().includes(q));
   }, [actions, query]);
 
-  const filteredOpps = useMemo(() => {
-    const q = query.trim();
-    if (!q) return items.slice(0, 5);
-    return smartFilterAndRankArticles(items, q).items.slice(0, 8);
-  }, [items, query]);
+  const ranked = useIndexedSearch(items, query);
+  const filteredOpps = useMemo(() => ranked.items.slice(0, query.trim() ? 8 : 5), [ranked.items, query]);
 
   const askAssistantAction: CommandAction | null = useMemo(() => {
     const q = query.trim();

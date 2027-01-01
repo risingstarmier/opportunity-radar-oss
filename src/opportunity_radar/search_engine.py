@@ -15,7 +15,7 @@ import re
 from collections import OrderedDict
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
 from .advisor import _deadline_days, compute_profile_match
@@ -289,6 +289,54 @@ def _alias_in_text(alias: str, text_low: str) -> bool:
     return alias in text_low
 
 
+def search_zones(opp: Opportunity, category_label: str = "") -> tuple[str, str, str, str]:
+    title_zone = f"{opp.zh_title or ''} {opp.title or ''}".lower()
+    meta_zone = (
+        f"{opp.location or ''} {opp.institution or ''} {opp.platform or ''} "
+        f"{opp.category or ''} {category_label} {opp.subfield or ''} {opp.subfield_label or ''} "
+        f"{opp.funding_tier or ''} {' '.join(opp.tags or [])}"
+    ).lower()
+    view = getattr(opp, "_index_view", None) or build_employment_view(opp)
+    employment = " ".join(str(v) for v in {**view, **(opp.employment_meta or {})}.values())
+    source = getattr(opp, "source", None)
+    cond_zone = (
+        f"{employment} {getattr(source, 'slug', '')} "
+        f"{opp.funding or ''} {opp.eligibility or ''} {opp.zh_oneliner or ''} "
+        f"{' '.join(opp.stage_tags or [])} {opp.user_note or ''}"
+    ).lower()
+    body_zone = f"{(opp.summary or '')[:900]} {(opp.detail_text or '')[:1000]} {opp.evidence_quote or ''}".lower()
+
+    return title_zone, meta_zone, cond_zone, body_zone
+
+
+def place_text(opp: Opportunity) -> str:
+    location = (opp.location or "").lower().strip()
+    if location not in {"", "待确认", "未知", "unknown", "见官网"}:
+        return location
+    return f"{opp.title or ''} {opp.zh_title or ''} {opp.institution}".lower()
+
+
+def place_matches(label: str, place: str) -> bool:
+    return any(_alias_in_text(a.lower(), place) for a in [label, *CONCEPT_SYNONYMS[label]])
+
+
+def facet_value(opp: Opportunity, facet: str) -> str:
+    title = f"{opp.title or ''} {opp.zh_title or ''}".lower()
+    meta = opp.employment_meta or {}
+    if facet == "stage":
+        return stage_kind(title, opp.category, meta.get("kind", ""))
+    if facet == "funding":
+        if opp.funding_tier == "self_funded":
+            return "自费"
+        return funding_kind(f"{opp.funding or ''} {title}")
+    if facet == "work":
+        return work_kind(
+            meta.get("work_mode") or (getattr(opp, "_index_view", None) or build_employment_view(opp)).get("work_mode", ""),
+            f"{title} {(opp.location or '').lower().strip()} {opp.summary or ''}",
+        )
+    raise ValueError(facet)
+
+
 def allowed(opp: Opportunity, parsed: dict[str, Any]) -> bool:
     if parsed.get("only_open"):
         days = _deadline_days(opp.deadline)
@@ -307,28 +355,9 @@ def allowed(opp: Opportunity, parsed: dict[str, Any]) -> bool:
 
     def matches(label: str) -> bool:
         facet = FACET[label]
-        if facet == "stage":
-            return (
-                stage_kind(title, opp.category, (opp.employment_meta or {}).get("kind", ""))
-                == label
-            )
-        if facet == "funding":
-            kind = funding_kind(f"{opp.funding or ''} {title}")
-            return ("自费" if opp.funding_tier == "self_funded" else kind) == label
-        if facet == "work":
-            return (
-                work_kind(
-                    mode or build_employment_view(opp).get("work_mode", ""),
-                    f"{title} {location} {opp.summary or ''}",
-                )
-                == label
-            )
-        place = (
-            location
-            if location not in {"", "待确认", "未知", "unknown", "见官网"}
-            else f"{title} {opp.institution}".lower()
-        )
-        return any(_alias_in_text(a.lower(), place) for a in [label, *CONCEPT_SYNONYMS[label]])
+        if facet in {"city", "region"}:
+            return place_matches(label, place_text(opp))
+        return facet_value(opp, facet) == label
 
     return not any(matches(k) for k in parsed.get("excluded_facets", [])) and all(
         any(matches(k) for k in cl["choices"]) for cl in parsed["clauses"] if cl.get("facet")
@@ -348,20 +377,7 @@ def score_opportunity_against_parsed(
     if not allowed(opp, parsed):
         return (-1.0, 0.0, [])
 
-    title_zone = f"{opp.zh_title or ''} {opp.title or ''}".lower()
-    meta_zone = (
-        f"{opp.location or ''} {opp.institution or ''} {opp.platform or ''} "
-        f"{opp.category or ''} {category_label} {opp.subfield or ''} {opp.subfield_label or ''} "
-        f"{opp.funding_tier or ''} {' '.join(opp.tags or [])}"
-    ).lower()
-    employment = " ".join(str(v) for v in (opp.employment_meta or {}).values())
-    cond_zone = (
-        f"{employment} "
-        f"{opp.funding or ''} {opp.eligibility or ''} {opp.zh_oneliner or ''} "
-        f"{' '.join(opp.stage_tags or [])} {opp.user_note or ''}"
-    ).lower()
-    body_zone = f"{(opp.summary or '')[:900]} {(opp.detail_text or '')[:1000]} {opp.evidence_quote or ''}".lower()
-
+    title_zone, meta_zone, cond_zone, body_zone = search_zones(opp, category_label)
     primary_blob = f"{title_zone} {meta_zone} {opp.funding or ''}".lower()
     clauses: list[dict[str, Any]] = parsed.get("clauses") or []
     if not clauses:
@@ -412,6 +428,8 @@ def hybrid_search_opportunities(
     query: str,
     respect_region_policy: bool = True,
     limit: int = 80,
+    pool_ids: list[int] | None = None,
+    _include_partial: bool = False,
 ) -> dict[str, Any]:
     """Fast deterministic bilingual search across all active opportunities (0ms LLM cost)."""
     parsed = normalize_spoken_query(query)
@@ -421,30 +439,59 @@ def hybrid_search_opportunities(
     region_mode = str(profile.get("region_mode") or "global")
     exclude_regions = list(profile.get("exclude_regions") or [])
 
-    rows = (
-        db.execute(
-            select(Opportunity)
-            .options(contains_eager(Opportunity.source))
-            .join(Source, Source.id == Opportunity.source_id)
-            .where(
-                Opportunity.active.is_(True),
-                Opportunity.user_status != "hidden",
-                Opportunity.fit_label != "irrelevant",
-                Source.enabled.is_(True),
-                Source.lifecycle_status.in_(["ACTIVE", "PROBATION"]),
-            )
-        )
-        .scalars()
-        .all()
-    )
+    from .search_index import candidates, id_set
+
+    filters = [
+        Opportunity.active.is_(True),
+        Opportunity.user_status != "hidden",
+        Opportunity.fit_label != "irrelevant",
+        Source.enabled.is_(True),
+        Source.lifecycle_status.in_(["ACTIVE", "PROBATION"]),
+    ]
+    if pool_ids is not None:
+        filters.append(id_set(pool_ids))
+    stmt = select(Opportunity).options(contains_eager(Opportunity.source)).join(Source).where(*filters)
+    # Intersect text with facets first. Facet-only hits can qualify as partial
+    # only when they cover at least half the clauses and no exact result exists.
+    n = len(parsed["clauses"])
+    facets = sum(bool(c.get("facet")) for c in parsed["clauses"])
+    defer_partial = not _include_partial and n / 2 <= facets < n
+    ranks = candidates(db, parsed, cats, include_partial=not defer_partial)
+    total_pool = None
+    if ranks is not None:
+        total_pool = db.scalar(select(func.count(Opportunity.id)).join(Source).where(*filters))
 
     full_hits: list[tuple[Opportunity, float, int, int, list[str]]] = []
     partial_hits: list[tuple[Opportunity, float, float, int, int, list[str]]] = []
     cross_region_hits: list[tuple[Opportunity, float, int, list[str]]] = []
 
-    for opp in rows:
+    inspected = 0
+    region_check = respect_region_policy and (region_mode != "global" or bool(exclude_regions))
+    batch_size = max(400, limit * 6)
+    shortlist = bool(
+        ranks and len(ranks) > max(2048, batch_size) and not region_check
+        and pool_ids is None and limit > 0 and any(ranks.values())
+    )
+
+    def iter_candidates():
+        if ranks is None:
+            yield from db.scalars(stmt)
+        elif not shortlist:
+            yield from db.scalars(stmt.where(id_set(list(ranks))))
+        else:
+            # Only bounded top-k queries use two-stage ranking. Expand past disabled,
+            # excluded and partial results until enough fully verified hits exist.
+            ordered = sorted(ranks, key=lambda i: (ranks[i], i), reverse=True)
+            for start in range(0, len(ordered), batch_size):
+                batch = ordered[start : start + batch_size]
+                yield from db.scalars(stmt.where(id_set(batch)))
+                if len(full_hits) >= limit:
+                    break
+
+    for opp in iter_candidates():
+        inspected += 1
         blob = f"{opp.zh_title or ''} {opp.title or ''} {opp.institution or ''} {opp.location or ''} {(opp.summary or '')[:300]}"
-        in_region = matches_region_policy(
+        in_region = not region_check or matches_region_policy(
             text_blob=blob,
             region_mode=region_mode,
             exclude_regions=exclude_regions,
@@ -458,7 +505,9 @@ def hybrid_search_opportunities(
 
         ms, _ = compute_profile_match(opp, profile, memory=memory)
         hs, _ht, _sc, _hr = compute_opportunity_heat(opp, match_score=ms)
-        combined = lex_score + ms * 0.25 + hs * 0.1
+        # Keep the exact-match gate and bound BM25's contribution to the final score.
+        relevance = ranks.get(opp.id, 0.0) if ranks else 0.0
+        combined = lex_score + ms * 0.25 + hs * 0.1 + 12 * relevance / (1 + relevance)
 
         if respect_region_policy and not in_region:
             if coverage >= 0.999 or (len(parsed["clauses"]) <= 1 and coverage > 0):
@@ -469,6 +518,12 @@ def hybrid_search_opportunities(
             full_hits.append((opp, combined, ms, hs, matched_lbls))
         elif coverage >= 0.5:
             partial_hits.append((opp, coverage, combined, ms, hs, matched_lbls))
+
+    if defer_partial and ranks is not None and not full_hits:
+        return hybrid_search_opportunities(
+            db, query=query, respect_region_policy=respect_region_policy,
+            limit=limit, pool_ids=pool_ids, _include_partial=True,
+        )
 
     full_hits.sort(key=lambda x: (x[1], x[2], x[3], x[0].id), reverse=True)
     partial_hits.sort(key=lambda x: (x[1], x[2], x[3], x[0].id), reverse=True)
@@ -509,7 +564,10 @@ def hybrid_search_opportunities(
         "exact_mode": exact_mode,
         "cross_region_count": len(cross_region_hits),
         "cross_region_samples": [x[0] for x in cross_region_hits[:5]],
-        "total_pool": len(rows),
+        "total_pool": total_pool if ranks is not None else inspected,
+        "engine": "sqlite_fts5" if ranks is not None else "scan",
+        "candidate_count": inspected,
+        "shortlist": shortlist,
     }
 
 

@@ -166,6 +166,9 @@ def restore_db_backup(filename: str) -> dict[str, Any]:
         live_conn.close()
         snap_conn.close()
 
+    from .search_index import initialize
+
+    initialize(engine)
     return {
         "ok": True,
         "restored": clean,

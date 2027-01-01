@@ -24,3 +24,16 @@ for(const [q, expected] of data.cases) {
 }
 console.log(data.cases.length,"queries,",failed,"failures");
 process.exitCode = failed ? 1 : 0;
+
+const geo = await build({
+  entryPoints: [fileURLToPath(new URL("../src/lib/chinaMap.ts", import.meta.url))],
+  bundle: true, write: false, format: "esm", platform: "node",
+});
+const { CHINA_PROVINCES, resolveChinaProvinces } = await import("data:text/javascript;base64," +
+  Buffer.from(geo.outputFiles[0].contents).toString("base64"));
+assert.equal(new Set(CHINA_PROVINCES.map(p => p.adcode)).size, 34);
+for (const [place, label] of [["Hong Kong", "香港"], ["澳門", "澳门"], ["Macao", "澳门"],
+  ["臺北", "台湾"], ["Taipei", "台湾"], ["Xi’an", "陕西"], ["HK", "香港"]]) {
+  assert.deepEqual(resolveChinaProvinces(place), [label]);
+}
+assert.equal(resolveChinaProvinces("香港、深圳、台北、新竹、澳门").length, 4);

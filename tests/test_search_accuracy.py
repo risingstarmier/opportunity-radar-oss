@@ -9,13 +9,14 @@ from sqlalchemy.orm import Session
 from opportunity_radar.db import Base
 from opportunity_radar.models import Opportunity, Source
 from opportunity_radar.search_engine import hybrid_search_opportunities, smart_search_opportunities
+from opportunity_radar.search_index import initialize
 
 DATA = json.loads(Path(__file__).with_name("search_cases.json").read_text(encoding="utf8"))
 QUERY = DATA["cases"][0][0]
 
 
-@pytest.fixture()
-def db():
+@pytest.fixture(params=["scan", "sqlite_fts5"])
+def db(request):
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as session:
@@ -55,12 +56,16 @@ def db():
                 )
             )
         session.commit()
+        session.info["engine"] = request.param
+        if request.param == "sqlite_fts5":
+            assert initialize(engine)
         yield session
 
 
 @pytest.mark.parametrize("query,expected", DATA["cases"])
 def test_search(db, query, expected):
     result = hybrid_search_opportunities(db, query=query)
+    assert result["engine"] == db.info["engine"]
     assert sorted(x["opp"].id for x in result["results"]) == expected
 
 
@@ -119,3 +124,113 @@ def test_semantic_recheck_at_response_time(db):
     result = smart_search_opportunities(db, query=QUERY, client_override=SimpleNamespace(chat=chat))
     assert result["mode"] == "ai_semantic"
     assert result["matched_ids"] == []
+
+
+def test_incremental_changes_and_rollback(db):
+    def ids(q):
+        return {x["opp"].id for x in hybrid_search_opportunities(db, query=q)["results"]}
+
+    assert ids("星云") == set()
+    db.get(Opportunity, 7).user_note = "星云"
+    db.get(Opportunity, 7).location = "杭州"
+    assert ids("星云") == {7}
+    assert ids("上海远程实习") == set()
+    db.rollback()
+    assert ids("星云") == set()
+    assert ids("上海远程实习") == {7}
+    db.get(Opportunity, 7).employment_meta = {"work_mode": "Hybrid", "salary": "月薪面议"}
+    db.commit()
+    assert ids("上海混合办公") == {7}
+    assert ids("月薪面议") == {7}
+    db.get(Opportunity, 7).user_status = "hidden"
+    db.commit()
+    assert not ids("月薪面议")
+    db.get(Opportunity, 7).user_status = "new"
+    db.get(Source, 1).enabled = False
+    db.commit()
+    assert not ids("月薪面议")
+    db.get(Source, 1).enabled = True
+    db.commit()
+    assert ids("月薪面议") == {7}
+    db.delete(db.get(Opportunity, 7))
+    db.commit()
+    assert not ids("月薪面议")
+    if db.info["engine"] == "sqlite_fts5":
+        sql = db.connection().exec_driver_sql
+        for table, key in [("fts", "rowid"), ("facets", "id"), ("dates", "id")]:
+            assert sql(f"SELECT count(*) FROM radar_{table} WHERE {key}=7").scalar() == 0
+
+
+def test_index_queue(db):
+    assert initialize(db.get_bind())
+    sql = db.connection().exec_driver_sql
+    db.get(Opportunity, 1).heat_score = 42
+    db.flush()
+    assert sql("SELECT count(*) FROM radar_dirty").scalar() == 0
+    db.add(
+        Opportunity(
+            source_id=1,
+            title="星云研究",
+            url="https://example.org/new",
+            canonical_url="https://example.org/new",
+            apply_url="https://example.org/new",
+            category="job",
+            location="北京",
+        )
+    )
+    db.flush()
+    db.get(Opportunity, 13).title = "星云观测"
+    db.commit()
+    assert db.connection().exec_driver_sql("SELECT id FROM radar_dirty").scalars().all() == [13]
+    found = hybrid_search_opportunities(db, query="星云")
+    assert found["candidate_count"] == 1 and found["results"][0]["opp"].id == 13
+    db.commit()
+    assert db.connection().exec_driver_sql("SELECT count(*) FROM radar_dirty").scalar() == 0
+    db.get(Source, 1).slug = "moonbeam"
+    db.commit()
+    assert len(hybrid_search_opportunities(db, query="moonbeam")["results"]) == 13
+
+
+def test_bm25_and_pool_scope(db):
+    assert initialize(db.get_bind())
+    db.get(Opportunity, 1).summary = "星云 星云 星云 星云"
+    db.get(Opportunity, 2).summary = "星云 星空 星空 星空"
+    db.commit()
+    from opportunity_radar.search_engine import normalize_spoken_query
+    from opportunity_radar.search_index import candidates
+
+    weights = candidates(db, normalize_spoken_query("星云"), {})
+    assert weights[1] > weights[2] > 0
+    result = hybrid_search_opportunities(db, query="星云", pool_ids=[2])
+    assert [r["opp"].id for r in result["results"]] == [2]
+    assert hybrid_search_opportunities(db, query="星云", pool_ids=[])["results"] == []
+    partial = hybrid_search_opportunities(db, query="上海 星云")
+    assert not partial["exact_mode"] and {x["opp"].id for x in partial["results"]} == {7, 10}
+
+
+def test_unavailable_fts_falls_back(db):
+    assert initialize(db.get_bind())
+    db.connection().exec_driver_sql("DROP TABLE radar_fts")
+    result = hybrid_search_opportunities(db, query="AI")
+    assert result["engine"] == "scan" and result["results"]
+    db.commit()
+    db.get(Opportunity, 1).user_note = "星云"
+    db.commit()
+    assert [r["opp"].id for r in hybrid_search_opportunities(db, query="星云")["results"]] == [1]
+    db.commit()
+    assert initialize(db.get_bind())
+    result = hybrid_search_opportunities(db, query="星云")
+    assert result["engine"] == "sqlite_fts5" and result["results"][0]["opp"].id == 1
+
+
+def test_broad_query_expands_until_full_and_never_caps_board(db, monkeypatch):
+    from opportunity_radar import search_index
+
+    # The initial batches contain no eligible record. Lower-ranked IDs still qualify.
+    monkeypatch.setattr(
+        search_index, "candidates", lambda *a, **kw: {i: 1.0 for i in range(1, 2200)}
+    )
+    top = hybrid_search_opportunities(db, query="AI", limit=2, respect_region_policy=False)
+    assert top["shortlist"] and len(top["results"]) == 2
+    board = hybrid_search_opportunities(db, query="AI", pool_ids=[7, 10], limit=2)
+    assert not board["shortlist"] and {r["opp"].id for r in board["results"]} == {7, 10}

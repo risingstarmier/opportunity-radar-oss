@@ -8,7 +8,8 @@ import { ArrowUpRight, Bookmark, ChevronLeft, Compass, SlidersHorizontal, Sparkl
 import { api } from "../api";
 import type { BriefingArticle, UserOpportunityStatus } from "../types";
 import { formatDeadline, safeExternalHref } from "../lib/opportunity";
-import { allowed, smartFilterAndRankArticles } from "../lib/smartSearch";
+import { allowed } from "../lib/smartSearch";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
 import { BrandMark } from "./BrandMark";
 import "./reading.css";
 
@@ -79,7 +80,7 @@ export function ReadingDesk(props: Props) {
     [props.items, tracked, applications.data, props.remoteBadge],
   );
 
-  const localSmart = useMemo(() => smartFilterAndRankArticles(basePool, search), [basePool, search]);
+  const localSmart = useIndexedSearch(basePool, search, undefined, Boolean(props.remoteBadge || tracked));
 
   const runAiSemanticSearch = async (rawQ: string) => {
     const q = rawQ.trim();
@@ -112,7 +113,7 @@ export function ReadingDesk(props: Props) {
     if (aiSearch && aiSearch.query !== q) {
       setAiSearch(null);
     }
-    if (!props.hasApiKey || props.remoteBadge || q.length < 2) return;
+    if (localSmart.pending || !props.hasApiKey || props.remoteBadge || q.length < 2) return;
     const shouldAutoAi =
       localSmart.parsed.isNaturalLanguage ||
       localSmart.parsed.clauses.length >= 2 ||
@@ -122,7 +123,7 @@ export function ReadingDesk(props: Props) {
       void runAiSemanticSearch(q);
     }, 580);
     return () => window.clearTimeout(timer);
-  }, [search, props.hasApiKey, props.remoteBadge]);
+  }, [search, props.hasApiKey, props.remoteBadge, localSmart.pending]);
 
   const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
 
@@ -294,7 +295,7 @@ export function ReadingDesk(props: Props) {
         {feed.controls(true)}
         {!shown.length && <div className="reading-empty" role="status">
           {props.loading || (tracked && applications.isLoading) ? "正在读取…" : props.error || (tracked && applications.isError) ? "无法连接服务，请检查启动状态。" :
-            search ? "没有符合条件的项目。" : tracked ? "还没有收藏的项目。" : props.remoteBadge ? "还没有机会，请先在电脑上添加来源。" : "还没有机会。"}
+            localSmart.pending ? "正在检索…" : search ? "没有符合条件的项目。" : tracked ? "还没有收藏的项目。" : props.remoteBadge ? "还没有机会，请先在电脑上添加来源。" : "还没有机会。"}
           {!props.loading && !props.error && (!props.remoteBadge || search || tracked) && <button onClick={search ? () => setSearch("") :
             tracked ? () => navigate(false) : props.onSetup}>{search ? "清除搜索" : tracked ? "去发现" : "选择方向"}</button>}
         </div>}
