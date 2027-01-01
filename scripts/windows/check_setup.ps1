@@ -23,7 +23,7 @@ function Test-RadarInstall([switch]$BeforeUpgrade) {
         Write-Output 'PASS baseline installer 1.8.0'
         return
     }
-    if ((Get-ItemProperty $reg).DisplayVersion -ne '2.0.0') {throw 'Unexpected revision'}
+    if ((Get-ItemProperty $reg).DisplayVersion -ne '2.0.1') {throw 'Unexpected revision'}
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash dist/OpportunityRadar/OpportunityRadar.exe).Hash) {
         throw "Wrong payload"
     }

@@ -84,7 +84,7 @@ def exercise(tmp, exe):
                         assert all(k not in res.text for k in markers)
                         return res.json()
 
-                    assert call("health")["version"] == "2.0.0"
+                    assert call("health")["version"] == "2.0.1"
                     assert len(call("source-packs")) >= 15
                     assert not call("mobile/network")["option_a_lan"]["ready"]
                     if attempt == 0:

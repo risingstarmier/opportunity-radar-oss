@@ -19,8 +19,8 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const o=a.opportunity, emp=o?.employment, job=mode==="employment";
   const deadline=formatDeadline(o?.deadline);
   const url=safeExternalHref(o?.apply_url || a.url);
-  const title=o?.zh_title || a.zh_title || a.title;
-  const intro=o?.zh_oneliner || a.zh_oneliner || a.reason;
+  const title=a.card?.title || o?.zh_title || a.zh_title || a.title;
+  const intro=a.card?.intro ?? (o?.zh_oneliner || a.zh_oneliner || a.reason);
   const org=orgOf(a), taste=useTaste(mode), vote=taste.votes[org];
   const [note,setNote]=useState(o?.user_note || a.user_note || "");
   const [saved,setSaved]=useState(note);
@@ -42,9 +42,9 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const similar=job && !!funding && ((!!pay && funding.includes(pay)) ||
     [emp?.treatment,emp?.benefits].some(v=>v?.replace(/\s/g,"")===funding));
   const facts=[
-    [job?"工作地点":"项目地点",a.card?.location || o?.location],
-    ...(job?[["薪资",a.card?.salary || emp?.salary || "原文未明确"],["工作方式",a.card?.mode || emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
-    [job?"其他资助":"资助",similar?undefined:a.card?.funding || o?.funding],["申请条件",a.card?.eligibility || o?.eligibility],
+    [job?"工作地点":"项目地点",o?.location],
+    ...(job?[["薪资",emp?.salary || "原文未明确"],["工作方式",emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
+    [job?"其他资助":"资助",similar?undefined:o?.funding],["申请条件",o?.eligibility],
   ].filter(([,v])=>v && v!=="详见官网" && v!=="见官网");
   const leave=(action:()=>void)=>{
     if(!pending && (note===saved || window.confirm("备注尚未保存，确定放弃修改？"))) action();
@@ -108,13 +108,13 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
           <div>{org}</div><h2>{title.startsWith(org+" · ")?title.slice(org.length+3):title}</h2>
           <span className={"sheet-deadline "+deadline.tone}><CalendarDays size={15}/>{deadline.text}</span>
         </div>
-        {intro && intro!==title && <p className="sheet-intro">{intro}</p>}
-        <CardOriginal item={a}/>
+        {intro && intro!==title && <p className="sheet-intro">{a.card?.intro_kind==="本机机译" ? "机译 · " : a.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{intro}</p>}
+
         {o?.source_failed && <p className="sheet-warning">来源上次更新失败，请以官网为准。</p>}
         {!!o?.red_flags?.length && <div className="sheet-warning"><strong>请核实</strong>　{o.red_flags.join(" · ")}</div>}
         {o?.recent_change && <p className="sheet-warning">更新于 {new Date(o.recent_change.at).toLocaleDateString()} · {o.recent_change.lines.join(" · ")}</p>}
         <dl>{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <div className="sheet-tools">
+        <CardOriginal item={a}/><div className="sheet-tools">
           {deadline.isoDate && deadline.tone!=="expired" && <button onClick={calendar}><CalendarDays size={15}/>加入日历</button>}
           {ask && <button onClick={()=>leave(ask)}><MessageCircle size={15}/>问助理</button>}
           {analyze && <button disabled={busy} onClick={analyze} title="获取原文并调用已配置的模型"><ScanSearch size={15}/>{busy?"分析中…":"分析原文"}</button>}

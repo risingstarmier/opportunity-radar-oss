@@ -38,7 +38,7 @@ type Props = {
   onToast: (message: string) => void;
 };
 
-const title = (item: BriefingArticle) => item.zh_title || item.opportunity?.zh_title || item.title;
+const title = (item: BriefingArticle) => item.card?.title || item.zh_title || item.opportunity?.zh_title || item.title;
 const status = (item: BriefingArticle) => item.user_status || item.opportunity?.user_status || "new";
 const labels = {new: "未收藏", saved: "已收藏", preparing: "准备中", applied: "已投递", hidden: "已隐藏"};
 
@@ -290,7 +290,7 @@ export function ReadingDesk(props: Props) {
           return <button key={item.id} className="reading-row" aria-current={item === selected}
             onClick={() => {setFocus(item.id);setDetail(true);if(matchMedia("(max-width:760px)").matches)window.scrollTo(0,0);}}>
             <strong>{title(item)}</strong>
-            <span>{item.opportunity?.institution || item.source} · {item.card?.location || item.opportunity?.location}</span>
+            <span>{item.opportunity?.institution || item.source} · {item.opportunity?.location}</span>
             <span className="reading-meta"><span>{formatDeadline(item.opportunity?.deadline).text}</span>
               {aiReason && <span className="reading-ai-hit">{aiReason}</span>}
               {item.opportunity?.recent_change && <span>记录有变化</span>}{status(item) !== "new" && <span>{labels[status(item)]}</span>}</span>
@@ -308,17 +308,17 @@ export function ReadingDesk(props: Props) {
         <button className="reading-back" onClick={() => {setDetail(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(".reading-row[aria-current=true]")?.focus());}}><ChevronLeft size={16}/>返回列表</button>
         <span>{opp.platform || selected.source} · {opp.category === "job" ? "岗位" : opp.category_label}</span>
         <h2>{title(selected)}</h2>
-        <p>{opp.zh_oneliner || selected.summary}</p>
-        <CardOriginal item={selected}/>
+        <p>{selected.card?.intro_kind==="本机机译" ? "机译 · " : selected.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{selected.card?.intro ?? (opp.zh_oneliner || selected.summary)}</p>
+
         <dl>
           <dt>机构</dt><dd>{opp.institution}</dd>
           <dt>截止日期</dt><dd>{formatDeadline(opp.deadline).text.replace(/^截止 /,"")}</dd>
-          <dt>申请条件</dt><dd>{selected.card?.eligibility || opp.eligibility || "见原文"}</dd>
+          <dt>申请条件</dt><dd>{opp.eligibility || "见原文"}</dd>
           {opp.category === "job" || opp.employment?.kind === "internship" ? <>
-            <dt>薪资</dt><dd>{selected.card?.salary || opp.employment?.salary || opp.funding || "见原文"}</dd>
-            {opp.employment?.work_mode && <><dt>工作方式</dt><dd>{selected.card?.mode || opp.employment.work_mode}</dd></>}
-          </> : <><dt>资助</dt><dd>{selected.card?.funding || opp.funding || "见原文"}</dd></>}
-        </dl>
+            <dt>薪资</dt><dd>{opp.employment?.salary || opp.funding || "见原文"}</dd>
+            {opp.employment?.work_mode && <><dt>工作方式</dt><dd>{opp.employment.work_mode}</dd></>}
+          </> : <><dt>资助</dt><dd>{opp.funding || "见原文"}</dd></>}
+        </dl><CardOriginal item={selected}/>
         {opp.recent_change && <div className="change-note"><strong>采集记录有变化，请核对官网</strong>
           {opp.recent_change.lines.map(line=><div key={line}>{line}</div>)}</div>}
         {opp.source_failed && <p role="status">来源更新失败，信息可能已过时。</p>}

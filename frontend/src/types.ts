@@ -55,7 +55,7 @@ export interface OpportunityInfo {
 }
 
 export interface BriefingArticle {
-  card?: { kind:string; excerpt:string; location:string; eligibility:string; funding:string; salary:string; mode:string };
+  card?: { title?:string; intro?:string; title_kind?:string; intro_kind?:string; kind:string; excerpt:string; location:string; eligibility:string; funding:string; salary:string; mode:string };
   track?: "employment" | "research" | "";
   id: number;
   title: string;

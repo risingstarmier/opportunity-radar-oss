@@ -162,10 +162,10 @@ function EmploymentCard({
   const ust = statusOf(art);
   const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
   const redFlags = opp?.red_flags ?? [];
-  const zhTitle = opp?.zh_title || art.zh_title || art.title;
+  const zhTitle = art.card?.title || opp?.zh_title || art.zh_title || art.title;
   const href = safeExternalHref(opp?.apply_url || art.url);
-  const salary = art.card?.salary || emp.salary?.trim();
-  const mode = art.card?.mode || emp.work_mode?.trim();
+  const salary = emp.salary?.trim();
+  const mode = emp.work_mode?.trim();
 
   return (
     <article className="emp-card" style={{ animationDelay: `${Math.min(idx, 5) * 22}ms` }}>
@@ -185,7 +185,7 @@ function EmploymentCard({
       </h3>
       <div className="emp-card-meta">
         {!zhTitle.startsWith(opp?.institution || art.source) && <span>{opp?.institution || art.source}</span>}
-        {opp?.location && <span><MapPin size={13} />{art.card?.location || opp.location}</span>}
+        {opp?.location && <span><MapPin size={13} />{opp.location}</span>}
         {mode && <span><Laptop size={13} />{mode}</span>}
       </div>
       <div className="job-facts">
@@ -195,8 +195,8 @@ function EmploymentCard({
           <CalendarClock size={14} />{dl.tagText}
         </span>
       </div>
-      {(opp?.zh_oneliner || art.zh_oneliner || art.reason) && (
-        <p className="emp-oneliner">{art.card?.kind==="机器翻译" && "机译 · "}{opp?.zh_oneliner || art.zh_oneliner || art.reason}</p>
+      {(art.card?.intro ?? (opp?.zh_oneliner || art.zh_oneliner || art.reason)) && (
+        <p className="emp-oneliner">{art.card?.intro_kind === "本机机译" ? "机译 · " : art.card?.intro_kind === "原文摘要" ? "原文 · " : ""}{art.card?.intro ?? (opp?.zh_oneliner || art.zh_oneliner || art.reason)}</p>
       )}
       <div className="emp-card-footer">
         <span className="read-cue">{platformOf(art)}</span>

@@ -134,7 +134,7 @@ function OpportunityCard({
   const place = resolvePlace(opp?.location);
   const alsoCount = (opp?.also_platforms ?? art.also_platforms ?? []).length;
   const redFlags = opp?.red_flags ?? [];
-  const zhTitle = opp?.zh_title || art.zh_title || art.title;
+  const zhTitle = art.card?.title || opp?.zh_title || art.zh_title || art.title;
   const ust = statusOf(art);
   const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
 
@@ -186,14 +186,14 @@ function OpportunityCard({
           </button>
         </div>
 
-        <h3 className={`bento-title ${isLead ? "lead" : ""}`}>{zhTitle}</h3>
+        <h3 title={art.title} className={`bento-title ${isLead ? "lead" : ""}`}>{zhTitle}</h3>
 
         {/* Clean single-line institution + place + funding summary */}
         <div className="card-meta-inline">
           <span>{opp?.institution || art.source}</span>
           <span>·</span>
           <span>
-            <MapPin size={11} style={{ verticalAlign: "-1px" }} /> {art.card?.location && /[\u4e00-\u9fff]/.test(art.card.location) ? art.card.location : place.label}
+            <MapPin size={11} style={{ verticalAlign: "-1px" }} /> {place.label}
           </span>
           {!compact && (
             <>
@@ -216,7 +216,7 @@ function OpportunityCard({
         )}
 
         <p className={`bento-oneliner ${isLead ? "lead" : ""}`}>
-          {art.card?.kind==="机器翻译" && "机译 · "}{opp?.zh_oneliner || art.zh_oneliner || art.reason}
+          {art.card?.intro_kind === "本机机译" ? "机译 · " : art.card?.intro_kind === "原文摘要" ? "原文 · " : ""}{art.card?.intro ?? (opp?.zh_oneliner || art.zh_oneliner || art.reason) ?? ""}
         </p>
       </div>
 
