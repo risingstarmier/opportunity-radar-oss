@@ -106,8 +106,8 @@ def display(opp, cache):
 # by v2.0.0 client-side lexical search and recommendation. Never feed these
 # presentation fields back into ranking or into the persisted source record.
 
-_META_LINE = re.compile(r"^(?:公司|机构|部门|工作方式|地点|薪酬|地区|截止|时间|级别|类型|Company|Location|Department|Work mode|Salary|Deadline)\s*[:：·]", re.I)
-_ROLE_LINE = re.compile(r"\b(?:you will|you'll|this (?:role|position)|responsible for|we (?:expect|seek|are looking)|experience (?:in|with)|applicants?|candidates?|project (?:aims|focuses)|research|discuss|develop|design|investigate|join)\b", re.I)
+_META_LINE = re.compile(r"^(?:公司|机构|部门|工作方式|地点|薪酬|地区|截止|时间|级别|类型|Company|Location|Department|Work mode|Salary|Deadline)\s*[:：·]", re.IGNORECASE)
+_ROLE_LINE = re.compile(r"\b(?:you will|you'll|this (?:role|position)|responsible for|we (?:expect|seek|are looking)|experience (?:in|with)|applicants?|candidates?|project (?:aims|focuses)|research|discuss|develop|design|investigate|join)\b", re.IGNORECASE)
 _BROKEN_MT = re.compile(r"([\u4e00-\u9fff]{2,5})\1|全速工程师|顶夸石|大赦国际|<unk>|�")
 _TITLE_ENGLISH = re.compile(r"[A-Za-z]{2,}")
 _SPECIAL_TITLES = {
@@ -130,7 +130,7 @@ def _natural_title(title, opp, machine):
     lower = main.casefold()
     if lower in _SPECIAL_TITLES:
         return _SPECIAL_TITLES[lower], "术语对照"
-    project = re.fullmatch(r"ESO Summer Research Program(?:me)?\s*[–—-]\s*Project\s+([A-Za-z0-9]+)", main, re.I)
+    project = re.fullmatch(r"ESO Summer Research Program(?:me)?\s*[–—-]\s*Project\s+([A-Za-z0-9]+)", main, re.IGNORECASE)
     if project:
         return f"ESO 暑期研究项目 · 项目 {project.group(1)}", "术语对照"
     complete = _complete_gloss(main)
@@ -141,9 +141,9 @@ def _natural_title(title, opp, machine):
         # Only acronyms/proper identifiers are allowed to remain; mixed
         # untranslated English phrases are less comprehensible than the original.
         words = _TITLE_ENGLISH.findall(literal)
-        if all(w.isupper() for w in words) and not _BROKEN_MT.search(literal):
-            if len(pieces) == 1 or main == pieces[0] or literal.find(" — ") >= 0:
-                return literal, "术语对照"
+        if (all(w.isupper() for w in words) and not _BROKEN_MT.search(literal)
+                and (len(pieces) == 1 or main == pieces[0] or literal.find(" — ") >= 0)):
+            return literal, "术语对照"
     value = checked(main, machine)
     if value and _term_faithful(main, value):
         important = {m[0] for m in re.finditer(r"\b[A-Z][A-Z0-9-]{1,}\b", main)}
@@ -197,7 +197,7 @@ def present_card(opp, cache, *, track=""):
         # translation of that very excerpt, not a different fallback line.
         if original and original == excerpt(opp.summary or "") and _ROLE_LINE.search(original) and not chinese(original) and not _looks_company_only(opp, original):
             candidate = checked(original, mt_line)
-            if candidate and _term_faithful(original, candidate) and not ("航运" in candidate and re.search(r"\b(ship|shipping)\b", original, re.I)):
+            if candidate and _term_faithful(original, candidate) and not ("航运" in candidate and re.search(r"\b(ship|shipping)\b", original, re.IGNORECASE)):
                 org = (getattr(opp, "institution", "") or "").strip()
                 if not (org and not chinese(org) and org.casefold() in original.casefold() and org.casefold() not in candidate.casefold()):
                     intro, intro_kind = candidate, "本机机译"
@@ -280,11 +280,11 @@ _PRESENT_TERMS = {
 }
 _PRESENT_PHRASE = re.compile(
     r"(?<![a-z0-9])(?:" + "|".join(map(re.escape, sorted(_PRESENT_TERMS, key=len, reverse=True))) + r")(?![a-z0-9])",
-    re.I | re.ASCII,
+    re.IGNORECASE | re.ASCII,
 )
 _MORE_BROKEN = re.compile(r"后传博士|量子田|纳米肿瘤|量量信息|热液态|分层放大|强战区|阿斯托罗|阿斯罗本|黑暗能源|工作人员科学家|正直问题数据|增长的(?:小组中开展|的)|团结和团结|开放国际公司|超超伽|工程师谁|位置[:：]")
-_ORG_SUFFIX = re.compile(r"(?<![A-Za-z])(?:U\.|Univ\.?|University|College|Inst\.?|Institute|Laboratory|Observatory|Ltd\.?|Inc\.?)(?![A-Za-z])",re.I)
-_COMPANY_INTRO = re.compile(r"^\s*(?:ABOUT\s+|About (?:the company|us)|Our mission|We are (?:an?|the)\s|We are building)",re.I)
+_ORG_SUFFIX = re.compile(r"(?<![A-Za-z])(?:U\.|Univ\.?|University|College|Inst\.?|Institute|Laboratory|Observatory|Ltd\.?|Inc\.?)(?![A-Za-z])",re.IGNORECASE)
+_COMPANY_INTRO = re.compile(r"^\s*(?:ABOUT\s+|About (?:the company|us)|Our mission|We are (?:an?|the)\s|We are building)",re.IGNORECASE)
 
 
 def _present_gloss(value):
@@ -305,15 +305,15 @@ def _term_faithful(source, target):
 
 
 def _complete_gloss(main):
-    role_topic = re.fullmatch(r"(.+?)\s+in\s+(.+)", main, re.I)
+    role_topic = re.fullmatch(r"(.+?)\s+in\s+(.+)", main, re.IGNORECASE)
     if role_topic:
         role, topic = (_complete_gloss(part) for part in role_topic.groups())
         if role and topic:
             return f"{topic} · {role}"
     label = _present_gloss(main)
-    label = re.sub(r"\b(?:in|of|at|for|with|on|the)\b", " ", label, flags=re.I)
-    label = re.sub(r"\band\b", "与", label, flags=re.I)
-    label = re.sub(r"\b(?:or)\b", "或", label, flags=re.I)
+    label = re.sub(r"\b(?:in|of|at|for|with|on|the)\b", " ", label, flags=re.IGNORECASE)
+    label = re.sub(r"\band\b", "与", label, flags=re.IGNORECASE)
+    label = re.sub(r"\b(?:or)\b", "或", label, flags=re.IGNORECASE)
     label = re.sub(r"(?<=[\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])", "", label)
     label = re.sub(r"\s+", " ", label).strip()
     label = label.replace("(", "（").replace(")", "）").replace(" （", "（")
@@ -325,4 +325,4 @@ def _looks_company_only(opp, original):
     if getattr(opp,"category","") != "job":
         return False
     lines = [s.strip() for s in (opp.summary or "").splitlines() if s.strip() and not _META_LINE.match(s.strip())]
-    return bool(lines and _COMPANY_INTRO.match(lines[0]) and not re.search(r"\b(?:you will|you.ll|this (?:role|position)|responsible for|we (?:expect|seek|are looking)|applicants?|candidates?|your responsibilities|you have|you bring)\b", original or "", re.I))
+    return bool(lines and _COMPANY_INTRO.match(lines[0]) and not re.search(r"\b(?:you will|you.ll|this (?:role|position)|responsible for|we (?:expect|seek|are looking)|applicants?|candidates?|your responsibilities|you have|you bring)\b", original or "", re.IGNORECASE))

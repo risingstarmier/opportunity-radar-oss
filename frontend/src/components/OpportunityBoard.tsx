@@ -1071,7 +1071,7 @@ export function OpportunityBoard({
         </div>
         {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && baseFiltered.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
           <div className="board-ai-search-bar fade-in" role="status">
-            <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0, flex: 1 }}>
+            <div className="board-ai-search-main">
               <Sparkles size={13} color="var(--accent-text)" className={aiSearching ? "spin" : ""} style={{ flexShrink: 0 }} />
               <span style={{ fontSize: 12.5 }}>
                 {aiSearching

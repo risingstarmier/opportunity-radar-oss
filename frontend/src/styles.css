@@ -964,6 +964,29 @@ textarea.input {
   flex-wrap: wrap;
 }
 
+.board-ai-search-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .board-ai-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .board-ai-search-main {
+    flex: none;
+    width: 100%;
+  }
+  .board-ai-search-main > span {
+    overflow-wrap: anywhere;
+  }
+}
+
 .opp-quick-search input {
   border: none;
   outline: none;
@@ -995,7 +1018,7 @@ textarea.input {
 @media (max-width: 720px) {
   .bento-grid,
   .bento-grid.dense-4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1004,6 +1027,7 @@ textarea.input {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -2220,7 +2244,7 @@ textarea.input {
 
 @media (max-width: 900px) {
   .emp-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -5224,6 +5248,7 @@ textarea.input {
 /* Scan the Chinese semantic headline first; the unabridged source remains accessible. */
 .card-original-title {
   display: block;
+  max-width: 100%;
   color: var(--muted);
   font-size: 12px;
   font-weight: 400;
@@ -5235,7 +5260,7 @@ textarea.input {
   text-overflow: ellipsis;
 }
 .sheet-original-title {
-  color: var(--muted);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.55;

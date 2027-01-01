@@ -2,6 +2,47 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+> 以下 2.0.x 为本地审核版本记录，尚未推送或发布。
+
+## 2.0.3 · 2027-01-01
+
+移动端卡片横向溢出修复，中文关键词标题覆盖补齐（本地审核版，未发布）。
+
+- 移动端卡片网格改为可收缩轨道（`minmax(0, 1fr)`），卡片与就业卡片标题按钮约束到容器宽度；「原题」次级行单行省略，390px 宽度不再横向溢出或被裁切。
+- AI 搜索状态条在 ≤600px 改为纵向堆叠（状态文字占满一行、操作按钮换行排列），修复 390px 下多操作时文字被挤成竖排的问题。
+- 申请进度、AI 助理聚焦条、命令面板和星图/时间轴/地图视图统一优先使用 `card.headline`；详情页不再重复显示原文标题，且「原题 ·」行改用次级正文色。
+- 修正关键词词典：`dark sector` → 暗区、`fpga` → FPGA，补充 `deal operations` 交易运营与通用 `strategist` 策略师；机构兜底不再把招聘网站或「城市, 州」文本当作雇主，同时保留 `institution == platform` 的真实雇主（如 Anthropic）与会议名（如 ICML）。
+- 新增对应回归测试，并为 2.0.0–2.0.2 补齐版本记录。
+
+**English** — 2.0.3 fixes mobile horizontal overflow for Chinese keyword headlines (shrinkable grid tracks, constrained original-title line and job card button), stacks the AI search status bar on ≤600px, rolls `card.headline` into applications, assistant focus, command palette and map/timeline/star views, de-duplicates the original title in details, and corrects dictionary/fallback terms (keeping real employers whose `institution == platform`) with regression tests.
+
+## 2.0.2 · 2027-01-01
+
+中文关键词速览标题（本地审核版，未发布）。
+
+- 新增 `card_headlines.py`，从原文标题提取可核对的「方向 · 岗位／项目类型」中文关键词标题，作为可选字段 `card.headline`、`headline_kind`、`headline_keywords` 返回；原有字段、索引和排序输入不变。
+- 科研/就业卡片、详情与简约阅读优先显示中文主标题，并在下方以「原题 ·」保留原文；来源本身为中文的标题优先保留。
+
+**English** — 2.0.2 adds concise Chinese keyword headlines (`card.headline`) extracted from source titles, shown on research/employment cards, details and the reading view with the original title beneath.
+
+## 2.0.1 · 2027-01-01
+
+卡片展示层修复（本地审核版，未发布）。
+
+- 新增展示层 `card.title`、`card.intro` 与类型字段，卡片、详情和简约阅读统一使用；`zh_title` 与推荐输入保持不变。
+- 已有中文标题/摘要与专业术语对照优先；术语不忠实或残缺时回退原文，不用逐词机译作为主标题。
+
+**English** — 2.0.1 introduces a presentation-only card layer (`card.title`, `card.intro`) with faithful localization that falls back to the source rather than guessing a translation.
+
+## 2.0.0 · 2027-01-01
+
+发现与中文卡片收尾（本地审核版，未发布）。
+
+- 修复四组口语检索（配音、顶夸克、全栈、产品研发），扩充双语术语与查询规则，区分职位 URL 中有意义的参数。
+- 双看板独立筛选并扩大读取候选上限；资料卡片优先显示已验证的中文标题与摘要，支持可选本机英译中模型。
+
+**English** — 2.0.0 finalizes discovery, colloquial-query fixes and Chinese card presentation for the local review line.
+
 ## 1.9.0 · 2026-12-31
 
 - Windows x64 新增 [Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/Setup.exe)，内置运行环境。支持桌面启动、单实例、端口冲突自动切换和控制中心退出。

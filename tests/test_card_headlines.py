@@ -42,3 +42,24 @@ def test_intern_degree_requirement_is_not_a_doctoral_admission():
     assert "博士生岗位" not in h["headline"]
     assert "客户经理" in make("Account Executive, Mid-Market (Berlin, Germany) — Figma",institution="Figma")["headline"]
     assert "中型市场" in make("Account Executive, Mid-Market (Berlin, Germany) — Figma",institution="Figma")["headline"]
+
+
+def test_physics_terms_and_generic_strategist_role_are_not_mistranslated():
+    assert make("Research Scientist, Dark Sector — Fermilab",institution="Fermilab")["headline"]=="暗区 · 研究科学家"
+    assert make("FPGA Engineer — OpenAI")["headline"]=="FPGA · 工程师"
+    assert make("Deal Operations Strategist — SomeCo",institution="SomeCo")["headline"]=="交易运营 · 策略师"
+
+
+def test_employer_fallback_never_shows_platform_location_or_location_like_text():
+    unknown="Unknown Opportunity at Some Company"
+    # A known job board repeated in the institution field is not the employer.
+    assert make(unknown,institution="Nature Careers",platform="Nature Careers")["headline"]=="岗位机会"
+    # institution == platform is usually the employer's own ATS; keep it.
+    assert make(unknown,institution="Some Company",platform="Some Company")["headline"]=="岗位机会 · Some Company"
+    assert make(unknown,institution="Anthropic",platform="Anthropic")["headline"]=="岗位机会 · Anthropic"
+    assert make("ICML 2027",institution="ICML",platform="ICML",category="conference")["headline"]=="学术会议 · ICML"
+    # "City, ST[, Country]" scraped locations (including accented names) are not employers.
+    assert make(unknown,institution="Greenboro, NC, US")["headline"]=="岗位机会"
+    assert make(unknown,institution="São Paulo, BR")["headline"]=="岗位机会"
+    # A real employer name is still kept.
+    assert make(unknown,institution="Some Company")["headline"]=="岗位机会 · Some Company"

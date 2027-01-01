@@ -51,7 +51,7 @@ _TOPICS = {
     "neutrino": "中微子",
     "plasma acceleration": "等离子体加速",
     "nanophotonics": "纳米光子学",
-    "dark sector": "暗部门",
+    "dark sector": "暗区",
     "dark matter": "暗物质",
     "dark energy": "暗能量",
     "large-scale structure": "宇宙大尺度结构",
@@ -96,7 +96,7 @@ _TOPICS = {
     "signal processing": "信号处理",
     "fault-tolerance": "容错技术",
     "reliability assessment": "可靠性评估",
-    "fpga": "FPGA加速器",
+    "fpga": "FPGA",
     "ocean dynamics": "海洋动力学",
     "stochastic models": "随机模型",
     "inverse problems": "反问题",
@@ -219,14 +219,27 @@ _CATEGORY = {"phd":"博士生机会","master":"硕士机会","summer_intern":"�
              "postdoc":"博士后机会","research_job":"科研岗位","job":"岗位机会","internship":"实习机会","competition":"竞赛机会"}
 _GENERIC_SUBFIELD = re.compile(r"综合|跨方向|其他|通用|多方向|未知|未分类|待确认")
 _CJK = re.compile(r"[\u4e00-\u9fff]")
-_LONG_WORDS = re.compile(r"[a-z]{3,}", re.I)
-_ORG_SUFFIX = re.compile(r"(?<![A-Za-z])(?:U\.|Univ\.?|University|College|Inst\.?|Institute|Laboratory|Observatory|Ltd\.?|Inc\.?)(?![A-Za-z])",re.I)
-_TOPIC_RE = re.compile(r"(?<![a-z0-9])(?:"+"|".join(map(re.escape, sorted(_TOPICS,key=len,reverse=True)))+r")(?![a-z0-9])",re.I|re.ASCII)
+_LONG_WORDS = re.compile(r"[a-z]{3,}", re.IGNORECASE)
+_ORG_SUFFIX = re.compile(r"(?<![A-Za-z])(?:U\.|Univ\.?|University|College|Inst\.?|Institute|Laboratory|Observatory|Ltd\.?|Inc\.?)(?![A-Za-z])",re.IGNORECASE)
+# "City, ST" or "City, ST, Country" — scraped locations, never an institution name.
+_LOCATION_LIKE = re.compile(r"^[^\W\d_][\w .'-]*,\s*[A-Z]{2}(?:,\s*[A-Z]{2})?$")
+# institution == platform is usually the employer's own ATS (OpenAI on
+# OpenAI, Anthropic on Anthropic). Only treat it as a leaked job board when
+# the name is a known listing platform or carries an obvious board word.
+_JOB_BOARDS = {
+    "nature careers", "linkedin", "indeed", "glassdoor", "handshake",
+    "wellfound", "jobs.ac.uk", "academic positions", "academicpositions",
+    "euraxess", "science careers", "sciencecareers", "higheredjobs",
+    "researchgate", "ziprecruiter", "monster", "seek", "boss直聘",
+    "智联招聘", "前程无忧", "猎聘", "拉勾", "实习僧", "牛客", "应届生求职网",
+}
+_JOB_BOARD_WORD = re.compile(r"\b(?:careers?|jobs?|recruiting|recruitment|hiring)\b|招聘|求职|人才网", re.IGNORECASE)
+_TOPIC_RE = re.compile(r"(?<![a-z0-9])(?:"+"|".join(map(re.escape, sorted(_TOPICS,key=len,reverse=True)))+r")(?![a-z0-9])",re.IGNORECASE|re.ASCII)
 _BAD_PRIMARY = re.compile(r"后传博士|量子田|纳米肿瘤|量量信息|热液态|分层放大|强战区|化学平台|集体通信|大规模滥用|工作人员科学家|黑暗能源|全速|顶夸石|大赦国际|沼泽地|位置[:：]")
 
 
 def _has(text, phrase):
-    return bool(re.search(r"(?<![a-z0-9])"+re.escape(phrase)+r"(?![a-z0-9])",text,re.I|re.ASCII))
+    return bool(re.search(r"(?<![a-z0-9])"+re.escape(phrase)+r"(?![a-z0-9])",text,re.IGNORECASE|re.ASCII))
 
 
 def _native(text):
@@ -239,6 +252,15 @@ def _native(text):
 def _short_org(opp):
     org=(getattr(opp,"institution","") or "").strip()
     if not org or org in {"待确认","官方机构"}:
+        return ""
+    platform=(getattr(opp,"platform","") or "").strip()
+    # The institution field is scraped; do not present a job board or a
+    # location as the employer. Fall back to the generic role label instead.
+    if org.casefold() in _JOB_BOARDS:
+        return ""
+    if platform and org.casefold()==platform.casefold() and _JOB_BOARD_WORD.search(org):
+        return ""
+    if _LOCATION_LIKE.match(org):
         return ""
     if len(org)<=30:
         return org
@@ -256,7 +278,7 @@ def headline(opp, title, title_kind, *, track=""):
         return {"headline":original,"headline_kind":"完整标题","headline_keywords":[]}
     # Complete, readable dictionary title is ideal, unlike a machine-rendered
     # sentence. Do not promote a half-translated string.
-    explicit_intern = bool(re.search(r"\b(?:summer\s+intern(?:ship)?|internship|intern)\b",original,re.I))
+    explicit_intern = bool(re.search(r"\b(?:summer\s+intern(?:ship)?|internship|intern)\b",original,re.IGNORECASE))
     if title_kind=="术语对照" and _native(title) and len(title)<=52 and not _BAD_PRIMARY.search(title) and not explicit_intern:
         return {"headline":title,"headline_kind":"完整标题","headline_keywords":[]}
 
@@ -272,7 +294,7 @@ def headline(opp, title, title_kind, *, track=""):
     if explicit_intern:
         # Education requirements in an internship title (BS/MS/PhD) are
         # qualifications, not evidence that this is a doctoral admission.
-        role="暑期实习" if re.search(r"\bsummer\s+intern",body,re.I) else "实习"
+        role="暑期实习" if re.search(r"\bsummer\s+intern",body,re.IGNORECASE) else "实习"
     if not role:
         cat=getattr(opp,"category","")
         role=("科研岗位" if track=="research" and cat=="job" else _CATEGORY.get(cat,"机会"))
@@ -403,10 +425,11 @@ _TOPICS.update({
     "security observability": "安全可观测性",
     "artificial intelligence": "人工智能",
     "ai": "人工智能",
+    "deal operations": "交易运营",
 })
-_TOPIC_RE = re.compile(r"(?<![a-z0-9])(?:"+"|".join(map(re.escape, sorted(_TOPICS,key=len,reverse=True)))+r")(?![a-z0-9])",re.I|re.ASCII)
+_TOPIC_RE = re.compile(r"(?<![a-z0-9])(?:"+"|".join(map(re.escape, sorted(_TOPICS,key=len,reverse=True)))+r")(?![a-z0-9])",re.IGNORECASE|re.ASCII)
 # Role refinements have precedence over broad single-word roles.
-_ROLES = tuple((
+_ROLES = (
     ("research experience for undergraduates","本科生科研项目"),
     ("reu student","本科生科研项目"),
     ("scholarships","奖学金"),("scholarship","奖学金"),
@@ -422,6 +445,7 @@ _ROLES = tuple((
     ("creative strategist","创意策划"),
     ("deployment strategist","部署策略师"),
     ("development strategist","发展策略师"),
+    ("strategist","策略师"),
     ("executive assistant","行政助理"),
     ("enterprise lead","企业业务负责人"),
     ("public sector partnerships lead","公共部门合作负责人"),
@@ -442,4 +466,4 @@ _ROLES = tuple((
     ("developer experience engineer","开发者体验工程师"),
     ("enterprise solutions engineer","企业解决方案工程师"),
     ("it engineer","IT工程师"),
-)) + _ROLES
+) + _ROLES

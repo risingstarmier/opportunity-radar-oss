@@ -190,7 +190,7 @@ export function CommandPalette({
                     }}
                   >
                     <ArrowRight size={13} className="cmdk-icon" />
-                    <span className="cmdk-label">{o.zh_title || o.title}</span>
+                    <span className="cmdk-label">{o.card?.headline || o.card?.title || o.zh_title || o.title}</span>
                     <span className="cmdk-hint">
                       {o.subfield_label ? `${o.subfield_label} · ` : ""}
                       {o.opportunity?.location} · {o.match_score == null ? "未评分" : o.match_score + " 分"}

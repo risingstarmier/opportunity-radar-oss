@@ -41,6 +41,8 @@ import {
 } from "../lib/chinaMap";
 
 type FireflyView = "constellation" | "timeline" | "map" | "china";
+const titleOf = (art: BriefingArticle) =>
+  art.card?.headline || art.card?.title || art.opportunity?.zh_title || art.zh_title || art.title;
 
 const DEFAULT_FILTER_CATS: Array<[CatFilter, string]> = [
   ["phd", "全奖博士"],
@@ -112,7 +114,7 @@ function FireflyDetail({
         </button>
       </div>
       <h3 className="opp-firefly-detail-title">
-        {opp?.zh_title || art.zh_title || art.title}
+        {titleOf(art)}
       </h3>
       <p className="muted" style={{ margin: "4px 0 10px", fontSize: 12.5 }}>
         {opp?.institution || art.source} · <MapPin size={11} /> {opp?.location || place.label}
@@ -505,7 +507,7 @@ export function OpportunityFireflies() {
                             ].color,
                         }}
                       />
-                      <strong>{(hovered || selected)!.opportunity?.zh_title || (hovered || selected)!.title}</strong>
+                      <strong>{titleOf((hovered || selected)!)}</strong>
                       <span className="muted">
                         · {formatDeadline((hovered || selected)!.opportunity?.deadline).tagText}
                       </span>
@@ -627,7 +629,7 @@ export function OpportunityFireflies() {
                             <g
                               key={art.id}
                               className={`constellation-firefly ${urgent ? "is-urgent" : ""}`}
-                              aria-label={art.opportunity?.zh_title || art.title}
+                              aria-label={titleOf(art)}
                               style={{ animationDelay: `-${(seeded(art.id) * 5.2).toFixed(2)}s` }}
                               role="button"
                               tabIndex={0}
@@ -643,7 +645,7 @@ export function OpportunityFireflies() {
                                 }
                               }}
                             >
-                              <title>{`${art.opportunity?.zh_title || art.title} · ${dl.tagText} · ${FUNDING_META[fkey].label}`}</title>
+                              <title>{`${titleOf(art)} · ${dl.tagText} · ${FUNDING_META[fkey].label}`}</title>
                               <g className="firefly-floater" style={{ animationDelay: `-${(seeded(art.id * 5) * 6).toFixed(2)}s` }}>
                                 <circle
                                   className="firefly-halo"
@@ -730,7 +732,7 @@ export function OpportunityFireflies() {
                               style={{ background: FUNDING_META[funding].color }}
                             />
                             <span className="opp-timeline-title">
-                              {opp?.zh_title || art.zh_title || art.title}
+                              {titleOf(art)}
                             </span>
                             <span className="opp-timeline-meta">
                               <span className={`opp-tag funding-tag ${FUNDING_META[funding].cls}`}>
@@ -902,7 +904,7 @@ export function OpportunityFireflies() {
                             }
                           }}
                         >
-                          <title>{`${point.art.opportunity?.zh_title || point.art.title} · ${point.place.label}`}</title>
+                          <title>{`${titleOf(point.art)} · ${point.place.label}`}</title>
                           <circle cx={point.x} cy={point.y} r={r * 4.2} fill={`url(#map-firefly-${fkey})`} />
                           <circle
                             cx={point.x}
@@ -974,7 +976,7 @@ export function OpportunityFireflies() {
                         className={`opp-china-visible-item ${selected?.id === row.art.id ? "active" : ""}`}
                         onClick={() => setSelected(row.art)}
                       >
-                        <span>{row.art.opportunity?.zh_title || row.art.title}</span>
+                        <span>{titleOf(row.art)}</span>
                         <small>{row.art.opportunity?.location || "地点待确认"}</small>
                       </button>
                     ))

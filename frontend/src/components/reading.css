@@ -14,7 +14,7 @@
 .reader h1,.reader h2 { margin:0;line-height:1.35;font-size:26px;letter-spacing:-.025em }
 .reading-heading { justify-content:space-between;flex-wrap:wrap }
 .reader input { margin:20px 0 16px;font-size:16px;width:100% }
-.reader .reading-row:not(.btn) { padding:17px;display:grid;text-align:left;gap:4px;width:100%;margin:3px 0;min-width:0 }
+.reader .reading-row:not(.btn) { padding:17px;display:grid;grid-template-columns:minmax(0,1fr);text-align:left;gap:4px;width:100%;margin:3px 0;min-width:0 }
 .reader .reading-row[aria-current=true]:not(.btn) { background:var(--accent-soft) }
 .reader .reading-row[aria-current=true] strong,.reader summary,.reader a { color:var(--accent-text) }
 .reader span,.reader dt { color:var(--text-secondary);font-size:14px }
