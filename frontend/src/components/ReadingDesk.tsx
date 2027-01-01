@@ -8,7 +8,7 @@ import { ArrowUpRight, Bookmark, ChevronLeft, Compass, SlidersHorizontal, Sparkl
 import { api } from "../api";
 import type { BriefingArticle, UserOpportunityStatus } from "../types";
 import { formatDeadline, safeExternalHref } from "../lib/opportunity";
-import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { allowed, smartFilterAndRankArticles } from "../lib/smartSearch";
 import { BrandMark } from "./BrandMark";
 import "./reading.css";
 
@@ -131,7 +131,7 @@ export function ReadingDesk(props: Props) {
   const shown = useMemo(() => {
     let list: BriefingArticle[];
     if (activeAi && activeAi.mode === "ai_semantic") {
-      const byId = new Map(basePool.map((it) => [it.id, it]));
+      const byId = new Map(basePool.filter(it => allowed(it, localSmart.parsed)).map((it) => [it.id, it]));
       list = activeAi.matched_ids.map((id) => byId.get(id)).filter((x): x is BriefingArticle => Boolean(x));
     } else {
       list = [...localSmart.items];

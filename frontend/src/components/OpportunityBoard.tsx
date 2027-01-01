@@ -35,7 +35,7 @@ import { AdvisorBento } from "./AdvisorBento";
 import { EmploymentBoard, belongsToJobs } from "./EmploymentBoard";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
-import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { allowed, smartFilterAndRankArticles } from "../lib/smartSearch";
 import {
   FUNDING_META,
   FUNDING_ORDER,
@@ -659,7 +659,7 @@ export function OpportunityBoard({
   const baseFiltered = useMemo(() => {
     let list: BriefingArticle[];
     if (search.trim() && activeAi && activeAi.mode === "ai_semantic") {
-      const byId = new Map(preSearchPool.map((it) => [it.id, it]));
+      const byId = new Map(preSearchPool.filter(it => allowed(it, localSmart.parsed)).map((it) => [it.id, it]));
       list = activeAi.matched_ids.map((id) => byId.get(id)).filter((x): x is BriefingArticle => Boolean(x));
     } else {
       list = localSmart.items;

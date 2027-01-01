@@ -1,7 +1,8 @@
+import { fundingKind } from "./searchPolicy";
 import type { BriefingArticle } from "../types";
 
 export type CatFilter = "all" | string;
-export type FundingKey = "full" | "salary" | "travel" | "self_funded" | "unknown";
+export type FundingKey = "full" | "partial" | "salary" | "travel" | "self_funded" | "unknown";
 export type DeadlineTone = "urgent" | "soon" | "later" | "rolling" | "unknown" | "expired";
 export type RegionGroup = "cn" | "na" | "eu" | "uk" | "apac" | "latam" | "mea" | "other";
 
@@ -40,6 +41,7 @@ export const FUNDING_META: Record<
   FundingKey,
   { label: string; short: string; cls: string; color: string }
 > = {
+  partial: { label: "部分资助", short: "部分资助", cls: "funding-travel", color: "#b45309" },
   full: { label: "奖学金与学费资助", short: "奖学金", cls: "funding-full", color: "#0f766e" },
   salary: { label: "带薪 / 津贴", short: "带薪", cls: "funding-salary", color: "#0369a1" },
   travel: { label: "差旅 / 住宿支持", short: "差旅", cls: "funding-travel", color: "#b45309" },
@@ -47,7 +49,7 @@ export const FUNDING_META: Record<
   unknown: { label: "以官网为准", short: "见官网", cls: "funding-unknown", color: "#78716c" },
 };
 
-export const FUNDING_ORDER: FundingKey[] = ["full", "salary", "travel", "self_funded", "unknown"];
+export const FUNDING_ORDER: FundingKey[] = ["full", "partial", "salary", "travel", "self_funded", "unknown"];
 
 export interface PlaceDef {
   key: string;
@@ -146,9 +148,11 @@ export function regionGroup(key: string): RegionGroup {
 }
 
 export function fundingKey(funding: string | undefined, tierHint?: string): FundingKey {
-  if (/无资助|自费|unfunded|unpaid/i.test(funding || "")) return "self_funded";
+  const kind = fundingKind(funding || "");
+  if (kind === "自费" || tierHint === "self_funded" || /unpaid/i.test(funding || "")) return "self_funded";
+  if (kind === "部分奖学金") return "partial";
   if (/未明确|待确认|待核实|以官网为准|不保证|未说明|未披露|无奖学金|not guaranteed/i.test(funding || "")) return "unknown";
-  if (tierHint && ["full", "salary", "travel", "self_funded", "unknown"].includes(tierHint)) {
+  if (tierHint && ["full", "partial", "salary", "travel", "self_funded", "unknown"].includes(tierHint)) {
     if (tierHint !== "unknown") return tierHint as FundingKey;
   }
   const text = String(funding || "").toLowerCase();

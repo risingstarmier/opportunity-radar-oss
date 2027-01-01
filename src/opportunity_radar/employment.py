@@ -3,6 +3,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .search_policy import PAT, work_kind
+
 EMPLOYMENT_KIND_LABELS: dict[str, str] = {
     "internship": "实习机会",
     "recruitment": "招聘机会",
@@ -121,19 +123,6 @@ _DURATION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"每年\s*[0-9一二三四五六七八九十]+\s*期"),
     re.compile(r"(?:春季|秋季|暑期|寒假)\s*(?:批次|入学|入职)"),
 ]
-_WORK_MODE_TERMS = [
-    ("远程", "远程"),
-    ("remote", "远程"),
-    ("混合办公", "混合"),
-    ("hybrid", "混合"),
-    ("现场", "现场"),
-    ("坐班", "现场"),
-    ("on-site", "现场"),
-    ("onsite", "现场"),
-    ("需到岗", "需到岗"),
-]
-
-
 def _clean_text(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
@@ -235,9 +224,8 @@ def infer_employment_fallback(
     )
     salary = ""
     funding_clean = _clean_text(funding)
-    if funding_clean and not _SALARY_ABSENT_RE.search(funding_clean):
-        if _SALARY_RE.search(funding_clean):
-            salary = funding_clean[: FIELD_LIMITS["salary"]]
+    if funding_clean and not _SALARY_ABSENT_RE.search(funding_clean) and _SALARY_RE.search(funding_clean):
+        salary = funding_clean[: FIELD_LIMITS["salary"]]
     if not salary:
         match = _SALARY_RE.search(corpus)
         if match:
@@ -252,12 +240,7 @@ def infer_employment_fallback(
     duration = _find_first(_DURATION_PATTERNS, corpus)[: FIELD_LIMITS["duration"]]
     benefits = _join_terms(corpus, _BENEFIT_TERMS)[: FIELD_LIMITS["benefits"]]
     treatment = _join_terms(corpus, _TREATMENT_TERMS)[: FIELD_LIMITS["treatment"]]
-    low = corpus.lower()
-    modes: list[str] = []
-    for needle, label in _WORK_MODE_TERMS:
-        if needle in low and label not in modes:
-            modes.append(label)
-    work_mode = " / ".join(modes)[: FIELD_LIMITS["work_mode"]]
+    work_mode = work_kind("", corpus)
 
     out = {
         "kind": kind,
@@ -289,5 +272,8 @@ def build_employment_view(opp: Any) -> dict[str, str]:
         view[key] = stored.get(key) or fallback.get(key, "")
     if view["kind"] not in VALID_EMPLOYMENT_KINDS:
         view["kind"] = "other"
+    context = " ".join(str(getattr(opp,k,"") or "") for k in ("title","summary","location"))
+    if PAT["noRemote"].search(context + " " + view["work_mode"]):
+        view["work_mode"] = "现场" if work_kind(view["work_mode"], context) == "现场" else ""
     view["kind_label"] = EMPLOYMENT_KIND_LABELS.get(view["kind"], "其他")
     return view

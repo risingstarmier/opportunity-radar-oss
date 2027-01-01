@@ -26,7 +26,7 @@ export interface OpportunityInfo {
   source_failed?: boolean;
   recent_change?: { at: string; lines: string[] } | null;
   funding: string;
-  funding_tier?: "full" | "salary" | "travel" | "self_funded" | "unknown" | string;
+  funding_tier?: "full" | "partial" | "salary" | "travel" | "self_funded" | "unknown" | string;
   eligibility: string;
   zh_oneliner: string;
   action_checklist: string[];

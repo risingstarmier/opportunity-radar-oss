@@ -1,3 +1,5 @@
+import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { workKind } from "../lib/searchPolicy";
 import { Detail } from "./Detail";
 import { useTaste, personalize } from "./Taste";
 import { useDiscovery } from "./Discovery";
@@ -111,10 +113,11 @@ function hasPay(value?: string) {
   return /\d/.test(value) && /薪|工资|津贴|补贴|[¥￥$€£]|元|rmb|usd|cny|salary|stipend|pay|k\b|万/i.test(value);
 }
 
-function workType(value?: string): WorkFilter {
-  if (/混合|hybrid/i.test(value || "")) return "hybrid";
-  if (/远程|remote|居家/i.test(value || "")) return "remote";
-  if (/现场|线下|onsite|on-site|到岗/i.test(value || "")) return "onsite";
+function workType(item: BriefingArticle): WorkFilter {
+  const kind = workKind(item);
+  if (kind === "混合办公") return "hybrid";
+  if (kind === "远程") return "remote";
+  if (kind === "现场") return "onsite";
   return "all";
 }
 
@@ -356,8 +359,7 @@ export function EmploymentBoard({
     if (platform !== "all" && !platforms.includes(platform)) setPlatform("all");
     if (kindFilter !== "all" && !kindCounts[kindFilter]) setKindFilter("all");
   }, [platform, platforms, kindFilter, kindCounts]);
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+  const matches = useMemo(() => {
     const list = kindPool.filter((it) => {
       if (regionFilter === "china" && !isChinaItem(it)) return false;
       if (regionFilter === "overseas" && isChinaItem(it)) return false;
@@ -365,34 +367,15 @@ export function EmploymentBoard({
       if (funnelFilter !== "all" && statusOf(it) !== funnelFilter) return false;
       const emp = employmentOf(it);
       if (salaryOnly && !hasPay(emp.salary)) return false;
-      if (work !== "all" && workType(emp.work_mode) !== work) return false;
+      if (work !== "all" && workType(it) !== work) return false;
       if (platform !== "all" && platformOf(it) !== platform) return false;
-      if (!q) return true;
-      const haystack = [
-        it.title,
-        it.zh_title,
-        it.opportunity?.zh_title,
-        it.opportunity?.institution,
-        it.opportunity?.location,
-        it.opportunity?.zh_oneliner,
-        it.summary,
-        it.opportunity?.platform,
-        it.source,
-        ...(it.tags || []),
-        emp.kind_label,
-        KIND_META[kindOf(it)].label,
-        emp.salary,
-        emp.treatment,
-        emp.benefits,
-        emp.work_hours,
-        emp.duration,
-        emp.work_mode,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return q.split(/\s+/).every(term => haystack.includes(term));
+      return true;
     });
+    return smartFilterAndRankArticles(list, search, item => KIND_META[kindOf(item)].label);
+  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, search, work, platform]);
+
+  const filtered = useMemo(() => {
+    const list = matches.items;
     if (sortBy === "match") return list;
     if (sortBy === "new") {
       return [...list].sort((a, b) => {
@@ -410,7 +393,7 @@ export function EmploymentBoard({
       const db = date(b);
       return da.localeCompare(db);
     });
-  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, search, sortBy, work, platform]);
+  }, [matches, sortBy]);
 
   const funnelCounts = useMemo(() => {
     const c = { saved: 0, preparing: 0, applied: 0 };
@@ -521,7 +504,7 @@ export function EmploymentBoard({
           </select>
         </div>}
         {hasFilters && <div className="job-results" role="status">
-          <span>找到 {filtered.length} 条{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
+          <span>{matches.exactMode ? "找到" : "部分匹配"} {filtered.length} 条{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
           <button onClick={clearFilters}>清除筛选</button>
         </div>}
       </section>

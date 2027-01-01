@@ -4,6 +4,7 @@ WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci
 COPY frontend/ ./
+COPY src/opportunity_radar/search_rules.json /app/src/opportunity_radar/search_rules.json
 RUN npm run build
 
 # Stage 2: Lightweight Python 3.12 + uv runtime
