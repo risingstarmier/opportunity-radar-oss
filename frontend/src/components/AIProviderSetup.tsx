@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
   ExternalLink,
@@ -186,6 +186,7 @@ export function AIProviderSetup({ llm, compact = false, submitLabel = "保存 AI
 
   return (
     <div className="ai-setup-stack">
+      {!compact && <SemanticSettings onToast={onToast} />}
       <p className="muted" style={{overflowWrap: "anywhere"}}>
         模型会收到提问、相关公告和筛选条件，服务商可能收费。
         备注与历史对话按授权发送，密钥随本机数据备份。<br/>请求地址：{baseUrl || "所选服务"}
@@ -194,7 +195,7 @@ export function AIProviderSetup({ llm, compact = false, submitLabel = "保存 AI
       <div className="field-block">
         <div className="row-between" style={{ marginBottom: 4, flexWrap: "wrap", gap: 6 }}>
           <label className="field-label" style={{ margin: 0 }}>
-            选择模型服务
+            对话与 AI 精排（可选）
             <HelpTip title="模型连接" items={[{ text: "不填密钥也能浏览、筛选和收藏机会。" }]} />
           </label>
           <div style={{ display: "flex", gap: 6 }}>
@@ -409,4 +410,55 @@ export function AIProviderSetup({ llm, compact = false, submitLabel = "保存 AI
       </div>
     </div>
   );
+}
+
+function SemanticSettings({onToast}:Pick<Props,"onToast">) {
+  const status=useQuery({queryKey:["semantic-status"],queryFn:api.semanticStatus,
+    refetchInterval:q=>["building","waiting"].includes(q.state.data?.state || "")?3000:false});
+  const [draft,setDraft]=useState<"off"|"local"|"cloud"|null>(null);
+  const [secret,setSecret]=useState("");
+  const current=status.data;
+  const mode=draft??current?.mode??"off";
+  const save=useMutation({
+    mutationFn:(clear:boolean)=>api.saveSemantic(clear?"off":mode,mode==="cloud"&&!clear?secret.trim():undefined,clear),
+    onSuccess:async(_,clear)=>{
+      setSecret("");
+      await status.refetch();
+      setDraft(null);
+      onToast(clear?"已移除检索密钥，切回关键词检索":"已保存检索方式");
+    },
+    onError:(err:Error)=>onToast(err.message),
+  });
+  const test=useMutation({
+    mutationFn:()=>api.testSemantic(secret.trim()),
+    onSuccess:()=>onToast("BGE-M3 连接成功，保存后启用"),
+    onError:(err:Error)=>onToast(err.message),
+  });
+  if(!current) return null;
+  const names={local:"本机 E5",off:"关键词",cloud:"硅基流动 BGE-M3"};
+  const state:Record<string,string>={ready:"索引就绪",error:"服务不可用，已回退",building:"正在建立索引",waiting:"等待建立索引"};
+  return <details className="semantic-panel">
+    <summary>语义检索 · 可选 <span>{names[current.mode]} {state[current.state] || ""}</span></summary>
+    <div className="pref-chips">
+      {(["off","local","cloud"] as const).map(k=><button type="button" key={k}
+        disabled={k==="local"&&!current.local_available} aria-pressed={mode===k}
+        onClick={()=>{setDraft(k);setSecret("")}}>{names[k]}</button>)}
+    </div>
+    {mode==="cloud"?<>
+      <p>启用后会将机会标题和检索词发往硅基流动。密钥随本机数据备份。当前列为免费，额度与价格以
+        <a href="https://www.siliconflow.cn/models/BAAI%2Fbge-m3" target="_blank" rel="noreferrer">模型页</a>为准。</p>
+      <label>硅基流动 API Key · <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" rel="noreferrer">获取密钥</a>
+        <input className="input" aria-label="硅基流动检索密钥" type="password" autoComplete="off" value={secret}
+          onChange={e=>setSecret(e.target.value)} placeholder={current.has_key?"已配置，留空沿用":"仅用于检索，与对话密钥分开保存"}/>
+      </label>
+    </>:<p>{mode==="local"?"本机匹配中英文标题，无需密钥。":"按关键词与条件查找。未安装本机 E5 时，也可以选用硅基流动。"}</p>}
+    <div className="row-between">
+      <button className="btn sm primary" type="button" disabled={save.isPending||(mode==="cloud"&&!current.has_key&&!secret.trim())}
+        onClick={()=>save.mutate(false)}>保存检索方式</button>
+      {mode==="cloud"&&<button className="btn sm" type="button"
+        disabled={test.isPending||save.isPending||(!current.has_key&&!secret.trim())}
+        onClick={()=>test.mutate()}>{test.isPending?"测试中…":"测试连接"}</button>}
+      {current.stored_key&&<button className="btn sm" type="button" disabled={save.isPending} onClick={()=>save.mutate(true)}>清除检索密钥</button>}
+    </div>
+  </details>
 }

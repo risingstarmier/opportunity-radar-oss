@@ -166,6 +166,9 @@ def restore_db_backup(filename: str) -> dict[str, Any]:
         live_conn.close()
         snap_conn.close()
 
+    from .search_index import initialize
+
+    initialize(engine)
     return {
         "ok": True,
         "restored": clean,
@@ -582,7 +585,7 @@ def safe_system_reset(
     db.execute(delete(Opportunity))
     db.execute(delete(Source))
     db.execute(delete(SyncRun))
-    keep_keys = {"llm", "voice", "notify"} if preserve_secrets else set()
+    keep_keys = {"llm", "voice", "notify", "semantic"} if preserve_secrets else set()
     for setting in db.execute(select(AppSetting)).scalars().all():
         if setting.key not in keep_keys:
             db.delete(setting)

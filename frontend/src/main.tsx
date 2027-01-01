@@ -23,3 +23,5 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 import "./components/preferences.css";
+
+import "./components/results.css";

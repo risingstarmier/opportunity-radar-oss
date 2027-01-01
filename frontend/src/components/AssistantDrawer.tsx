@@ -534,7 +534,7 @@ export function AssistantDrawer({
                 正在聚焦单条机会（携带详情正文）
               </div>
               <div className="focus-opp-title">
-                {focusedOpportunity.opportunity?.zh_title || focusedOpportunity.title}
+                {focusedOpportunity.card?.headline || focusedOpportunity.card?.title || focusedOpportunity.opportunity?.zh_title || focusedOpportunity.zh_title || focusedOpportunity.title}
               </div>
             </div>
             <button type="button" className="btn sm" onClick={onClearFocus}>

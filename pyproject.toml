@@ -1,6 +1,6 @@
 [project]
 name = "opportunity-radar"
-version = "1.9.0"
+version = "2.1.0"
 description = "Standalone local-first opportunity monitoring and source curation workbench."
 requires-python = ">=3.11"
 dependencies = [
@@ -18,6 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+translation = ["numpy>=1.26,<3", "onnxruntime>=1.20,<2", "sentencepiece>=0.2,<0.3"]
+semantic = ["numpy>=1.26,<3", "onnxruntime>=1.20,<2", "tokenizers>=0.21,<0.23"]
 
 [project.scripts]
 opp-radar = "opportunity_radar.cli:app"

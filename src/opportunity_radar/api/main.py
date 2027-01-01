@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
-from .. import __version__
+from .. import __version__, card_facts, card_language, semantic, translation
 from ..advisor import compute_profile_match, get_or_generate_advisor
 from ..assistant import (
     chat_with_assistant,
@@ -29,7 +29,7 @@ from ..assistant import (
 from ..calendar_export import build_opportunities_ics
 from ..config import PROJECT_ROOT
 from ..daily_report import generate_daily_report, list_daily_reports
-from ..db import SessionLocal, get_db, init_db
+from ..db import SessionLocal, engine, get_db, init_db
 from ..deep_crawl import deep_enrich_single_opportunity, deep_enrich_top_opportunities
 from ..demo import seed_demo_opportunities
 from ..discovery import clip_opportunity, discover_sources
@@ -97,7 +97,7 @@ from ..progress import finish_progress, get_all_progress, start_progress, update
 from ..recipes import export_recipe_yaml, import_recipe_yaml
 from ..rss_export import build_daily_reports_rss, build_integrations_info, build_opportunities_rss
 from ..scheduler import run_autopilot_cycle, start_autopilot_scheduler, stop_autopilot_scheduler
-from ..search_engine import smart_search_opportunities
+from ..search_engine import hybrid_search_opportunities, smart_search_opportunities
 from ..settings import (
     LLM_PROVIDERS,
     add_custom_external_link,
@@ -146,9 +146,13 @@ SourceType = Literal[
 async def lifespan(_app: FastAPI):
     init_db()
     start_autopilot_scheduler()
+    stop_translation = translation.start(SessionLocal, engine)
+    stop_semantic = semantic.start(SessionLocal, engine)
     try:
         yield
     finally:
+        stop_translation()
+        stop_semantic()
         stop_autopilot_scheduler()
 
 
@@ -496,7 +500,13 @@ class AssistantChatRequest(BaseModel):
     focused_opportunity_id: int | None = None
 
 
+class LocalSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=400)
+    pool_ids: list[int] = Field(max_length=100_000)
+
+
 class SmartSearchRequest(BaseModel):
+    pool_ids: list[int] | None = Field(default=None, max_length=100_000)
     query: str = Field(min_length=1, max_length=400)
     use_llm: bool = True
     limit: int = Field(default=40, ge=1, le=120)
@@ -596,6 +606,7 @@ def _opportunity_item(
     source_slug: str,
     labels: dict[str, str],
     *,
+    translation_pair: tuple[str, str] | None = None,
     idx: int = 0,
     match_score: int = 75,
     match_reasons: list[str] | None = None,
@@ -604,17 +615,28 @@ def _opportunity_item(
     signal_count: int | None = None,
     heat_reasons: list[str] | None = None,
 ) -> dict[str, Any]:
-    category_label = labels.get(opp.category, opp.category)
     summary = opp.summary or ""
-    fallback_oneliner = summary.split("\n", 1)[-1][:180] if summary else "查看官方机会页面"
-    zh_title = opp.zh_title or opp.title
-    zh_oneliner = opp.zh_oneliner or fallback_oneliner
-    is_enriched = bool(opp.zh_title and opp.enriched_at is not None)
+    zh_title, zh_oneliner, kind, preview = card_language.display(opp, translation_pair)
+    is_enriched = bool(translation.chinese(opp.zh_title) and opp.enriched_at is not None)
+    employment = build_employment_view(opp)
     funding_tier = (
         opp.funding_tier
         if opp.funding_tier and opp.funding_tier != "unknown"
         else infer_funding_tier(opp.funding)
     )
+    track = ""
+    try:
+        host = urlsplit(opp.source.url or "").hostname
+    except ValueError:
+        host = None
+    if opp.source.source_type in {"inspire_jobs","inspire_conf","ajo_rss","astro_web"}:
+        track = "research"
+    elif opp.source.source_type in {"greenhouse","ashby","lever"}:
+        track = "employment"
+    elif host in {"jobs.inria.fr", "careers.cern", "www.nature.com", "www.eso.org", "rsaa.anu.edu.au"}:
+        track = "research"
+    elif host == "weworkremotely.com":
+        track = "employment"
     checked = opp.source.last_checked_at
     if checked and checked.tzinfo is None:
         checked = checked.replace(tzinfo=UTC)
@@ -633,25 +655,38 @@ def _opportunity_item(
     if not sf_key:
         sf_key, sf_lbl = classify_subfield(
             title=opp.title or "",
-            zh_title=zh_title,
+            zh_title=opp.zh_title or "",
             summary=summary,
             institution=opp.institution or "",
             tags=list(opp.tags or []),
         )
     elif not sf_lbl:
         sf_lbl = subfield_label_for(sf_key)
+    card = card_language.present_card(opp, translation_pair, track=track)
+    facts = card_facts.facts(opp, track, employment, card)
+    category = facts["categories"][0]
+    category_label = facts["stage"] or {"phd": "博士", "master": "硕士"}.get(category) or labels.get(category, category)
     return {
         "id": opp.id,
         "title": opp.title,
         "url": opp.url,
         "source": source_slug,
+        "track": track,
         "platform": opp.platform,
         "also_platforms": list(opp.also_platforms or []),
         "score": opp.fit_score,
         "reason": zh_oneliner,
+        "card": {
+            "kind": kind, "excerpt": preview, **card, **facts,
+            "location": card_language.gloss(opp.location),
+            "eligibility": card_language.gloss(opp.eligibility),
+            "funding": card_language.gloss(opp.funding),
+            "mode": card_language.gloss(employment.get("work_mode")),
+            "salary": card_language.gloss(employment.get("salary")),
+        },
         "summary": summary,
         "tags": list(opp.tags or []),
-        "type": opp.category,
+        "type": category,
         "subfield": sf_key,
         "subfield_label": sf_lbl,
         "published_at": opp.published_at.isoformat() if opp.published_at else None,
@@ -668,7 +703,7 @@ def _opportunity_item(
         "user_status": opp.user_status or "new",
         "user_note": opp.user_note or "",
         "opportunity": {
-            "category": opp.category,
+            "category": category,
             "category_label": category_label,
             "subfield": sf_key,
             "subfield_label": sf_lbl,
@@ -692,7 +727,7 @@ def _opportunity_item(
             "fit_label": opp.fit_label or "",
             "fit_reason": opp.fit_reason or "",
             "evidence_quote": opp.evidence_quote or "",
-            "employment": build_employment_view(opp),
+            "employment": employment,
             "is_enriched": is_enriched,
             "detail_fetched": bool(opp.detail_text and len(opp.detail_text) >= 40),
             "detail_chars": len(opp.detail_text or ""),
@@ -713,7 +748,7 @@ def _opportunity_item(
 
 
 def _list_opportunities(
-    db: Session, *, category: str | None = None, platform: str | None = None, limit: int = 250
+    db: Session, *, category: str | None = None, platform: str | None = None, limit: int | None = 250
 ) -> list[dict[str, Any]]:
     cats = get_effective_categories(db)
     labels = {c["key"]: c["label"] for c in cats}
@@ -751,11 +786,13 @@ def _list_opportunities(
         hs, ht, sc, hr = compute_opportunity_heat(opp, match_score=ms)
         scored.append((opp, slug, ms, rs, hs, ht, sc, hr))
     scored.sort(key=lambda x: (x[2], x[4], float(x[0].fit_score or 0.0), x[0].id), reverse=True)
+    translations = translation.cached(db, [row[0].id for row in scored[:limit]])
     return [
         _opportunity_item(
             opp,
             slug,
             labels,
+            translation_pair=translations.get(opp.id),
             idx=i + 1,
             match_score=ms,
             match_reasons=rs,
@@ -814,6 +851,39 @@ def put_profile_api(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     return update_profile(db, patch)
+
+
+class SemanticSettings(BaseModel):
+    mode: Literal["off", "local", "cloud"]
+    api_key: str | None = Field(None, max_length=512)
+    clear: bool = False
+
+
+@app.get("/api/v1/settings/semantic")
+def semantic_status(db: Session = Depends(get_db)):  # noqa: B008
+    return semantic.public_config(db)
+
+
+@app.post("/api/v1/settings/semantic/test")
+def semantic_test(payload: SemanticSettings, db: Session = Depends(get_db)):  # noqa: B008
+    if payload.mode != "cloud":
+        raise HTTPException(status_code=422,detail="请选择硅基流动。")
+    key = (payload.api_key or "").strip() or semantic.config(db)[1]
+    if not key:
+        raise HTTPException(status_code=422,detail="请填写硅基流动 API Key。")
+    try:
+        semantic.encode("cloud", key, ["Opportunity Radar"], query=True)
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise HTTPException(status_code=400,detail="连接失败，请检查密钥、额度和网络。") from exc
+    return {"ok":True}
+
+
+@app.put("/api/v1/settings/semantic")
+def semantic_settings(payload: SemanticSettings, db: Session = Depends(get_db)):  # noqa: B008
+    try:
+        return semantic.update(db, payload.mode, payload.api_key, payload.clear)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.put("/api/v1/settings/llm")
@@ -1110,7 +1180,7 @@ def delete_external_link_api(
 @app.get("/api/v1/briefing")
 def briefing(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     profile = get_profile(db)
-    items = _list_opportunities(db)
+    items = _list_opportunities(db, limit=None)
     heat_summary = {
         "hot": sum(1 for x in items if x.get("heat_tier") == "L3_hot"),
         "warm": sum(1 for x in items if x.get("heat_tier") == "L2_warm"),
@@ -1208,10 +1278,11 @@ def applications(request: Request, db: Session = Depends(get_db)) -> dict[str, A
         .options(contains_eager(Opportunity.source))
         .where(Opportunity.user_status.in_(["saved", "preparing", "applied"]))
         .order_by(Opportunity.id.desc())
-    )
+    ).all()
     items = []
+    translations = translation.cached(db, [row.id for row in rows])
     for row in rows:
-        item = _opportunity_item(row, row.source.slug, labels)
+        item = _opportunity_item(row, row.source.slug, labels, translation_pair=translations.get(row.id))
         item["paused"] = not (row.active and row.source.enabled and
                               row.source.lifecycle_status in ("ACTIVE", "PROBATION"))
         items.append(item)
@@ -1336,6 +1407,29 @@ def assistant_briefing_script_api(db: Session = Depends(get_db)) -> dict[str, An
     return generate_voice_briefing_script(db)
 
 
+@app.post("/api/v1/search/local")
+def local_search_api(payload: LocalSearchRequest, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
+    """Filter before ranking to prevent other boards from consuming the result limit."""
+    result = hybrid_search_opportunities(
+        db, query=payload.query, pool_ids=payload.pool_ids,
+        limit=len(payload.pool_ids), respect_region_policy=False,
+    )
+    return {
+        "matched_ids": [row["opp"].id for row in result["results"]],
+        "exact": result["exact_mode"],
+        "engine": result["engine"],
+        "semantic": result["semantic"],
+        "semantic_ids": result["semantic_ids"],
+        "missing": {
+            str(row["opp"].id): [
+                clause["label"] for clause in result["parsed"]["clauses"]
+                if clause["label"] not in row["highlights"]
+            ]
+            for row in result["results"] if not row["exact"]
+        },
+    }
+
+
 @app.post("/api/v1/search/smart")
 def smart_search_api(
     payload: SmartSearchRequest, db: Session = Depends(get_db)  # noqa: B008
@@ -1344,6 +1438,7 @@ def smart_search_api(
         db,
         query=payload.query,
         use_llm=payload.use_llm,
+        pool_ids=payload.pool_ids,
         limit=payload.limit,
     )
 
@@ -2210,7 +2305,7 @@ def favicon():
     raise HTTPException(status_code=404, detail="favicon not built")
 
 
-if _FRONTEND_DIST.exists():
+if (_FRONTEND_DIST / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="assets")
 
 

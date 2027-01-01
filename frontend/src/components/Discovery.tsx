@@ -9,7 +9,7 @@ function diversify(items: BriefingArticle[]) {
     const org = (item.opportunity?.institution || item.platform || item.source).trim().toLowerCase();
     const repeats = seen.get(org) || 0;
     seen.set(org,repeats+1);
-    return {item,rank:index+repeats*10};
+    return {item,rank:index+Math.min(4,repeats*2)};
   }).sort((a,b)=>a.rank-b.rank).map(row=>row.item);
 }
 

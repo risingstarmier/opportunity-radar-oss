@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .config import category_map
+from .search_policy import funding_kind
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
@@ -160,8 +161,9 @@ def matches_region_policy(
 
 def infer_funding_tier(funding: str | None) -> str:
     text = str(funding or "").lower()
-    if any(k in text for k in ("全奖", "全额", "奖学金", "fellowship", "tuition", "免学费", "学费全免", "full funding")):
-        return "full"
+    kind = funding_kind(text)
+    if kind:
+        return {"自费": "self_funded", "部分奖学金": "partial", "全奖": "full"}[kind]
     if any(k in text for k in ("带薪", "薪资", "工资", "salary", "stipend", "月薪", "年薪", "津贴", "补助", "/hr", "/yr")):
         return "salary"
     if any(k in text for k in ("差旅", "住宿", "travel", "机票", "visa support")):

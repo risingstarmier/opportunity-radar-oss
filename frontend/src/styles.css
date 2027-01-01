@@ -964,6 +964,29 @@ textarea.input {
   flex-wrap: wrap;
 }
 
+.board-ai-search-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .board-ai-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .board-ai-search-main {
+    flex: none;
+    width: 100%;
+  }
+  .board-ai-search-main > span {
+    overflow-wrap: anywhere;
+  }
+}
+
 .opp-quick-search input {
   border: none;
   outline: none;
@@ -995,7 +1018,7 @@ textarea.input {
 @media (max-width: 720px) {
   .bento-grid,
   .bento-grid.dense-4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1004,6 +1027,7 @@ textarea.input {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -2220,7 +2244,7 @@ textarea.input {
 
 @media (max-width: 900px) {
   .emp-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -5152,15 +5176,18 @@ textarea.input {
   border-radius: 12px;
 }
 .opp-china-map-scroll .opp-china-map-svg {
-  min-width: 100%;
+  width: 100%;
+  height: auto;
+  max-height: none;
 }
-.china-province-label {
-  font-size: 9.4px;
-  stroke-width: 3px;
-}
-.china-province-labels {
-  pointer-events: none;
-}
+.opp-china-map-scroll.enlarged .opp-china-map-svg { min-width: max(820px, 140%); }
+.china-marker { pointer-events: none; color: var(--muted); }
+.china-marker.has-data { pointer-events: auto; cursor: pointer; color: var(--accent); }
+.china-marker .china-total { fill: #0066cc; stroke: var(--surface); }
+.china-marker.active .china-total, .china-marker:hover .china-total { fill: #00448c; }
+.china-marker:focus-visible { outline: 2px solid var(--accent); }
+.china-province.active path { fill: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.opp-china-map-svg .china-province-label { font-size: 11.5px; stroke-width: 2.4px; }
 .opp-firefly-regions .opp-map-region-list {
   max-height: 440px;
 }
@@ -5186,9 +5213,7 @@ textarea.input {
     max-width: 100%;
     min-width: 0;
   }
-  .opp-china-map-scroll .opp-china-map-svg {
-    min-width: 640px;
-  }
+
   .source-bulk-actions {
     width: 100%;
   }
@@ -5197,4 +5222,48 @@ textarea.input {
     flex: 1 1 auto;
     justify-content: center;
   }
+}
+
+.semantic-panel { background:var(--surface-soft); border:1px solid var(--border); border-radius:16px; padding:14px 16px; font-size:14px; }
+.semantic-panel summary { cursor:pointer; font-weight:600; }
+.semantic-panel summary span { margin-left:8px; font-size:12px; color:var(--muted); font-weight:400; }
+.semantic-panel p { color:var(--muted); line-height:1.6; margin:10px 0; }
+.semantic-panel .row-between,.semantic-panel .pref-chips { margin-top:12px; flex-wrap:wrap; gap:8px; }
+.semantic-panel .input { margin-top:6px; }
+.semantic-panel button:disabled { opacity:.45; }
+
+.semantic-panel .pref-chips button:not(.btn) {
+  border:1px solid var(--border); color:var(--text); background:var(--surface); cursor:pointer;
+}
+.semantic-panel .pref-chips button[aria-pressed=true]:not(.btn) {
+  background:#0066cc; border-color:#0066cc; color:#fff;
+}
+.semantic-panel summary { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.semantic-panel summary::after { content:""; width:7px; height:7px; border:solid var(--muted); border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:0 4px 4px 0; }
+.semantic-panel[open] summary::after { transform:rotate(225deg); margin:4px 4px 0 0; }
+.semantic-panel summary span { margin-left:auto; text-align:right; }
+.semantic-panel summary::-webkit-details-marker { display:none; }
+
+
+/* Scan the Chinese semantic headline first; the unabridged source remains accessible. */
+.card-original-title {
+  display: block;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+  margin-top: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet-original-title {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  margin: 6px 0 10px;
+  overflow-wrap: anywhere;
 }

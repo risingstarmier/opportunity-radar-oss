@@ -1,3 +1,5 @@
+import { ResultCard } from "./ResultCard";
+import { useModelSearch } from "../lib/useModelSearch";
 import { Detail } from "./Detail";
 import { useTaste, personalize } from "./Taste";
 import { BoardHeader } from "./BoardHeader";
@@ -7,7 +9,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
-  ArrowUpRight,
   Bookmark,
   Building2,
   CalendarClock,
@@ -15,7 +16,6 @@ import {
   ChevronDown,
   Columns2,
   Compass,
-  ExternalLink,
   Flame,
   Globe,
   Grid2X2,
@@ -30,26 +30,25 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
-import type { AdvisorDigest, BriefingArticle, RadarProfile, SmartSearchResponse, TaskProgressItem, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
+import type { AdvisorDigest, BriefingArticle, RadarProfile, TaskProgressItem, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
 import { AdvisorBento } from "./AdvisorBento";
 import { EmploymentBoard, belongsToJobs } from "./EmploymentBoard";
 import { HelpTip } from "./HelpTip";
 import { ProfileRibbon } from "./ProfileRibbon";
-import { smartFilterAndRankArticles } from "../lib/smartSearch";
+import { allowed } from "../lib/smartSearch";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
 import {
   FUNDING_META,
   FUNDING_ORDER,
   MAP_H,
   MAP_W,
   WORLD_LANDS,
-  categoryMetaFor,
   formatDeadline,
   fundingKey,
   platformOf,
   project,
   regionGroup,
   resolvePlace,
-  safeExternalHref,
   type CatFilter,
   type FundingKey,
   type PlaceDef,
@@ -108,152 +107,11 @@ function statusOf(art: BriefingArticle): UserOpportunityStatus {
   return (art.opportunity?.user_status || art.user_status || "new") as UserOpportunityStatus;
 }
 
-function OpportunityCard({
-  art,
-  idx,
-  isLead,
-  compact,
-  categories,
-  onQuickSave,
-  onOpen,
-}: {
-  art: BriefingArticle;
-  idx: number;
-  isLead: boolean;
-  compact: boolean;
-  categories?: Array<{ key: string; label: string }>;
-  onQuickSave: (art: BriefingArticle) => void;
-  onOpen: () => void;
-}) {
-  const opp = art.opportunity;
-  const catKey = opp?.category || art.type || "phd";
-  const cm = categoryMetaFor(catKey, categories);
-  const dl = formatDeadline(opp?.deadline);
-  const funding = fundingKey(opp?.funding, opp?.funding_tier);
-  const place = resolvePlace(opp?.location);
-  const alsoCount = (opp?.also_platforms ?? art.also_platforms ?? []).length;
-  const redFlags = opp?.red_flags ?? [];
-  const zhTitle = opp?.zh_title || art.zh_title || art.title;
-  const ust = statusOf(art);
-  const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
-
-  return (
-    <article
-      role="button" tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
-      className={`bento-card ${isLead ? "lead" : ""} ${compact ? "compact" : ""} ${
-        opp?.fit_label === "high" ? "high-fit-card" : ""
-      } fade-in`}
-      style={{ animationDelay: `${Math.min(idx, 8) * 30}ms` }}
-      onClick={onOpen}
-    >
-      <div>
-        {/* De-noised 3-anchor top bar */}
-        <div className="row-between" style={{ gap: 6, marginBottom: 8 }}>
-          <div className="opp-card-tags" style={{ marginBottom: 0 }}>
-            <span className={cm.cls}>{catKey === "job" ? "岗位" : opp?.category_label || cm.label}</span>
-            {(opp?.subfield_label || art.subfield_label) && (
-              <span
-                className="opp-tag subfield-pill"
-                title={`arXiv 研究方向：${opp?.subfield || art.subfield || ""}`}
-              >
-                {opp?.subfield_label || art.subfield_label}
-              </span>
-            )}
-            <span className={`opp-tag time-tag tone-${dl.tone}`} title={dl.text}>
-              <CalendarClock size={11} /> {dl.tagText}
-            </span>
-            {isTracked && opp?.recent_change && <span className="opp-tag">记录有变化</span>}
-            {ust !== "new" && <span className={STATUS_META[ust].cls}>{STATUS_META[ust].label}</span>}
-          </div>
-          <button
-            type="button"
-            className={`card-star-btn ${isTracked ? "active" : ""}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickSave(art);
-            }}
-            title={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏"}
-            aria-label={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏项目"}
-          >
-            <Bookmark size={13} fill={isTracked ? "currentColor" : "none"} />
-          </button>
-        </div>
-
-        <h3 className={`bento-title ${isLead ? "lead" : ""}`}>{zhTitle}</h3>
-
-        {/* Clean single-line institution + place + funding summary */}
-        <div className="card-meta-inline">
-          <span>{opp?.institution || art.source}</span>
-          <span>·</span>
-          <span>
-            <MapPin size={11} style={{ verticalAlign: "-1px" }} /> {place.label}
-          </span>
-          {!compact && (
-            <>
-              <span>·</span>
-              <span title={opp?.funding} className={`meta-funding ${FUNDING_META[funding].cls}`}>
-                {FUNDING_META[funding].short}
-              </span>
-            </>
-          )}
-        </div>
-
-        {redFlags.length > 0 && !compact && (
-          <div className="redflag-row">
-            {redFlags.slice(0, 1).map((flag) => (
-              <span key={flag} title={redFlags.join(" · ")} className="redflag-pill">
-                <AlertTriangle size={10} /> {flag}{redFlags.length>1 && ` · 另有 ${redFlags.length-1} 项`}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <p className={`bento-oneliner ${isLead ? "lead" : ""}`}>
-          {opp?.zh_oneliner || art.zh_oneliner || art.reason}
-        </p>
-      </div>
-
-      <div className="bento-footer">
-        {!compact && (
-          <span className="read-cue">
-            {platformOf(art)}
-            {alsoCount > 0 ? ` (+${alsoCount}源)` : ""} · 查看详情 <ArrowUpRight size={13} />
-          </span>
-        )}
-        <a
-          className={`btn sm ${compact ? "btn-compact" : ""}`}
-          href={safeExternalHref(opp?.apply_url || art.url)}
-          target="_blank"
-          rel="noreferrer"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {compact ? "官网" : "官网直达"} <ExternalLink size={12} />
-        </a>
-      </div>
-    </article>
-  );
-}
-
-function CardGrid({
-  items,
-  onOpen,
-  onQuickSave,
-  density,
-  categories,
-  leadFirst = false,
-}: {
+function CardGrid({items, onOpen, onQuickSave, density}: {
   items: BriefingArticle[];
   onOpen: (art: BriefingArticle) => void;
   onQuickSave: (art: BriefingArticle) => void;
   density: Density;
-  categories?: Array<{ key: string; label: string }>;
-  leadFirst?: boolean;
 }) {
   const compact = density === "four";
   const [page,setPage] = useState(0);
@@ -269,17 +127,10 @@ function CardGrid({
   };
   return (<>
     <div ref={grid} style={{scrollMarginTop:130}} className={`bento-grid ${compact ? "dense-4" : ""}`}>
-      {items.slice(current*size,(current+1)*size).map((art, idx) => (
-        <OpportunityCard
-          key={art.id}
-          art={art}
-          idx={idx}
-          isLead={leadFirst && !compact && current===0 && idx === 0}
-          compact={compact}
-          categories={categories}
-          onQuickSave={onQuickSave}
-          onOpen={() => onOpen(art)}
-        />
+      {items.slice(current*size,(current+1)*size).map((art) => (
+        <ResultCard key={art.id} art={art} compact={compact}
+          label={art.opportunity?.category_label || art.label || "科研机会"}
+          onQuickSave={onQuickSave} onOpen={() => onOpen(art)} />
       ))}
     </div>
     {pages>1 && <nav className="or-pages" aria-label="翻页">
@@ -337,10 +188,7 @@ export function OpportunityBoard({
   const [employmentDetail, setEmploymentDetail] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const taste=useTaste("research");
-  const [aiSearch, setAiSearch] = useState<SmartSearchResponse | null>(null);
-  const [aiSearching, setAiSearching] = useState(false);
-  const [useLexicalOverride, setUseLexicalOverride] = useState(false);
-  const searchSeq = useRef(0);
+
 
   useEffect(() => {
     if (boardMode !== "research" || !externalSearch) return;
@@ -528,6 +376,7 @@ export function OpportunityBoard({
   const visiblePool = useMemo(() => items.filter((it) => {
     if (it.opportunity?.fit_label === "irrelevant") return false;
     const category = it.opportunity?.category || it.type;
+    if (!includeJobs && it.track) return it.track === "research";
     if (includeJobs || !["job", "summer_intern", "competition"].includes(category)) return true;
     const tags = it.tags || [];
     const title = it.opportunity?.zh_title || it.zh_title || it.title;
@@ -550,8 +399,9 @@ export function OpportunityBoard({
   const countsByCat = useMemo(() => {
     const map: Record<string, number> = { all: visiblePool.length };
     for (const it of visiblePool) {
-      const k = it.opportunity?.category || it.type;
-      map[k] = (map[k] || 0) + 1;
+      for (const k of it.card?.categories || [it.opportunity?.category || it.type]) {
+        map[k] = (map[k] || 0) + 1;
+      }
     }
     return map;
   }, [visiblePool]);
@@ -585,7 +435,7 @@ export function OpportunityBoard({
       list = list.filter((it) => statusOf(it) === funnel);
     }
     if (cat !== "all") {
-      list = list.filter((it) => (it.opportunity?.category || it.type) === cat);
+      list = list.filter((it) => (it.card?.categories || [it.opportunity?.category || it.type]).includes(cat));
     }
     if (subfield !== "all") {
       list = list.filter((it) => (it.opportunity?.subfield || it.subfield || "") === subfield);
@@ -606,68 +456,27 @@ export function OpportunityBoard({
     return list;
   }, [visiblePool, funnel, cat, subfield, highFitOnly, heatFilter, hideRedFlags]);
 
-  const localSmart = useMemo(
-    () => smartFilterAndRankArticles(preSearchPool, search),
-    [preSearchPool, search],
-  );
+  const localSmart = useIndexedSearch(preSearchPool, boardMode==="research" ? search : "");
 
-  const runAiSemanticSearch = async (rawQ: string) => {
-    const q = rawQ.trim();
-    if (!q || !hasApiKey) return;
-    const reqId = ++searchSeq.current;
-    setAiSearching(true);
-    setUseLexicalOverride(false);
-    try {
-      const res = await api.smartSearch({ query: q, use_llm: true, limit: 50 });
-      if (searchSeq.current === reqId) {
-        setAiSearch(res);
-      }
-    } catch {
-      /* fallback cleanly to localSmart */
-    } finally {
-      if (searchSeq.current === reqId) setAiSearching(false);
-    }
-  };
+  const {activeAi, aiSearching, runModel, resetModel, failed} = useModelSearch(preSearchPool, search, hasApiKey && boardMode === "research");
 
-  useEffect(() => {
-    const q = search.trim();
-    searchSeq.current += 1;
-    setAiSearching(false);
-    setUseLexicalOverride(false);
-    if (!q) {
-      setAiSearch(null);
-      return;
-    }
-    if (aiSearch && aiSearch.query !== q) {
-      setAiSearch(null);
-    }
-    if (!hasApiKey || q.length < 2) return;
-    const shouldAutoAi =
-      localSmart.parsed.isNaturalLanguage ||
-      localSmart.parsed.clauses.length >= 2 ||
-      localSmart.items.length <= 3;
-    if (!shouldAutoAi) return;
-    const timer = window.setTimeout(() => {
-      void runAiSemanticSearch(q);
-    }, 580);
-    return () => window.clearTimeout(timer);
-  }, [search, hasApiKey]);
-
-  const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
-
-  const personal=useMemo(()=>personalize(visiblePool,"research",taste),[visiblePool,taste]);
+  const personal=useMemo(()=>{
+    const ordered = !includeJobs && cat==="all" && !topLimit
+      ? [...preSearchPool].sort((a,b)=>academicOrder(a)-academicOrder(b)) : preSearchPool;
+    return personalize(ordered,"research",taste,visiblePool);
+  },[preSearchPool,taste,visiblePool,includeJobs,cat,topLimit]);
   const baseFiltered = useMemo(() => {
     let list: BriefingArticle[];
     if (search.trim() && activeAi && activeAi.mode === "ai_semantic") {
-      const byId = new Map(preSearchPool.map((it) => [it.id, it]));
+      const byId = new Map(preSearchPool.filter(it => allowed(it, localSmart.parsed)).map((it) => [it.id, it]));
       list = activeAi.matched_ids.map((id) => byId.get(id)).filter((x): x is BriefingArticle => Boolean(x));
     } else {
       list = localSmart.items;
     }
     if (sortByDeadline) {
       const sorted = [...list].sort((a, b) => {
-        const da = formatDeadline(a.opportunity?.deadline).days;
-        const db = formatDeadline(b.opportunity?.deadline).days;
+        const da = formatDeadline(a.card?.directory ? undefined : a.opportunity?.deadline).days;
+        const db = formatDeadline(b.card?.directory ? undefined : b.opportunity?.deadline).days;
         if (da !== null && db !== null) {
           if (da < 0 && db >= 0) return 1;
           if (db < 0 && da >= 0) return -1;
@@ -679,12 +488,12 @@ export function OpportunityBoard({
       });
       return topLimit > 0 ? sorted.slice(0, topLimit) : sorted;
     }
-    if (!search.trim() && !includeJobs && cat === "all" && !topLimit) {
+    if (!search.trim() && funnel!=="all" && !includeJobs && cat === "all" && !topLimit) {
       list = [...list].sort((a,b) => academicOrder(a) - academicOrder(b));
     }
-    if(!search.trim() && funnel==="all") list=personalize(list,"research",taste).items;
+    if(!search.trim() && funnel==="all") list=personal.items;
     return topLimit > 0 ? list.slice(0, topLimit) : list;
-  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit, includeJobs, cat,taste,funnel]);
+  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit, includeJobs, cat,personal,funnel]);
 
   const platformGroups = useMemo(() => {
     const groups = new Map<string, BriefingArticle[]>();
@@ -839,7 +648,7 @@ export function OpportunityBoard({
         </div>
       </div>
     {boardMode === "research" && <div className="apple-stack radar-workspace">
-      <BoardHeader mode="research" onChange={changeBoardMode} count={visiblePool.length}
+      <BoardHeader mode="research" onChange={changeBoardMode} count={baseFiltered.length}
         onSources={() => onSources("research")} onAdd={() => onOpenClip?.("")}
         busy={refreshMut.isPending || refreshFollow} onRefresh={() => refreshMut.mutate()}
         search={(
@@ -852,7 +661,7 @@ export function OpportunityBoard({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && search.trim() && hasApiKey) {
                     e.preventDefault();
-                    void runAiSemanticSearch(search);
+                    void runModel();
                   }
                 }}
                 aria-label="搜索科研机会" placeholder="搜索学校、研究方向或资助"
@@ -864,7 +673,7 @@ export function OpportunityBoard({
                   aria-label="清空搜索"
                   onClick={() => {
                     setSearch("");
-                    setAiSearch(null);
+                    resetModel();
                   }}
                 >
                   <X size={12} />
@@ -876,7 +685,7 @@ export function OpportunityBoard({
                 type="button"
                 className="btn sm primary"
                 disabled={aiSearching}
-                onClick={() => void runAiSemanticSearch(search)}
+                onClick={() => void runModel()}
                 title="调用已配置的模型理解语义并精准筛选"
               >
                 <Sparkles size={12} className={aiSearching ? "spin" : ""} />
@@ -887,12 +696,7 @@ export function OpportunityBoard({
               voice={voice}
               mode="search"
               label="语音搜索机会"
-              onText={(spoken) => {
-                setSearch(spoken);
-                if (hasApiKey && spoken.trim().length >= 2) {
-                  void runAiSemanticSearch(spoken);
-                }
-              }}
+              onText={setSearch}
               onToast={onToast}
             />
           </div>
@@ -1004,7 +808,15 @@ export function OpportunityBoard({
           </div>
         )}
 
-        {/* Application Funnel + Dynamic Categories */}
+        {(search || cat!=="all" || subfield!=="all" || funnel!=="all" || highFitOnly || heatFilter!=="all" || hideRedFlags || topLimit>0 || sortByDeadline) &&
+          <div className="job-results" role="status">
+            <span>{localSmart.pending ? "正在搜索…" : (localSmart.exactMode || activeAi ? "当前结果" : "部分匹配")+" · "+baseFiltered.length+" 条"}</span>
+            <button onClick={()=>{
+              resetModel(); setSearch(""); setCat("all"); setFunnel("all"); setSubfield("all");
+              setHighFitOnly(false); setHeatFilter("all"); setHideRedFlags(false); setTopLimit(0); setSortByDeadline(false);
+              setSelectedRegion("all"); setSelectedPlatform("all"); setSelectedFunding("all");
+            }}>清除筛选</button>
+          </div>}
         <div className="opp-filter-row" aria-label="机会类别和进度">
           <button
             type="button"
@@ -1015,7 +827,7 @@ export function OpportunityBoard({
               setFunnel("all");
             }}
           >
-            全部 ({countsByCat.all || 0})
+            全部{!search && " ("+countsByCat.all+")"}
           </button>
           {effectiveCategories.filter(c => countsByCat[c.key] || cat === c.key).map((c) => (
             <button
@@ -1024,7 +836,7 @@ export function OpportunityBoard({
               className={`subtab-btn ${cat === c.key ? "active" : ""}`}
               onClick={() => setCat(c.key)}
             >
-              {c.key === "phd" ? "博士" : c.key === "master" ? "硕士" : c.key === "job" && includeJobs ? "岗位" : c.label} ({countsByCat[c.key] || 0})
+              {c.key === "phd" ? "博士" : c.key === "master" ? "硕士" : c.key === "job" && includeJobs ? "岗位" : c.label}{!search && " ("+(countsByCat[c.key] || 0)+")"}
             </button>
           ))}
           <span className="filter-divider" />
@@ -1066,23 +878,23 @@ export function OpportunityBoard({
 
 
         </div>
-        {search.trim() && (aiSearching || activeAi || (!localSmart.exactMode && baseFiltered.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
+        {search.trim() && (failed || aiSearching || activeAi || (!localSmart.exactMode && baseFiltered.length > 0) || (localSmart.parsed.cleaned && localSmart.parsed.cleaned !== search.trim())) && (
           <div className="board-ai-search-bar fade-in" role="status">
-            <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0, flex: 1 }}>
+            <div className="board-ai-search-main">
               <Sparkles size={13} color="var(--accent-text)" className={aiSearching ? "spin" : ""} style={{ flexShrink: 0 }} />
               <span style={{ fontSize: 12.5 }}>
-                {aiSearching
+                {failed ? "模型暂不可用，显示本地结果" : aiSearching
                   ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索机会库…`
                   : activeAi
                     ? activeAi.summary
-                    : !localSmart.exactMode
+                    : localSmart.related ? "包含按标题语义推荐的相近机会，请核对原文。" : !localSmart.exactMode
                       ? `未找到同时满足全部词项的项目，以下为部分匹配「${localSmart.parsed.clauses.map((c) => c.label).join(" · ")}」的结果`
                       : `已识别搜索意图：${localSmart.parsed.clauses.map((c) => c.label).join(" + ") || localSmart.parsed.cleaned}（匹配 ${baseFiltered.length} 条）`}
               </span>
             </div>
             <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 12 }}>
               {activeAi && (
-                <button type="button" className="link-inline-btn" onClick={() => setUseLexicalOverride(true)}>
+                <button type="button" className="link-inline-btn" onClick={() => resetModel()}>
                   切回关键词匹配 ({localSmart.items.length})
                 </button>
               )}
@@ -1225,7 +1037,7 @@ export function OpportunityBoard({
             </div>
           ) : baseFiltered.length === 0 ? (
             <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-              <div>当前筛选下暂无机会，可清空搜索词或切回「全部」。</div>
+              <div role="status">{localSmart.pending ? "正在检索…" : "当前筛选下暂无机会，可清空搜索词或切回「全部」。"}</div>
               {visiblePool.length === 0 && (
                 <div style={{ marginTop: 12, display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
                   <button
@@ -1246,8 +1058,6 @@ export function OpportunityBoard({
               onOpen={(art) => setSelectedId(art.id)}
               onQuickSave={handleQuickSave}
               density={density}
-              categories={effectiveCategories}
-              leadFirst={cat === "all" && funnel === "all" && !search && !highFitOnly}
             />
           )}
 
@@ -1296,7 +1106,6 @@ export function OpportunityBoard({
                       onOpen={(art) => setSelectedId(art.id)}
                       onQuickSave={handleQuickSave}
                       density={density}
-                      categories={effectiveCategories}
                     />
                   </section>
                 ))}
@@ -1347,7 +1156,6 @@ export function OpportunityBoard({
                       onOpen={(art) => setSelectedId(art.id)}
                       onQuickSave={handleQuickSave}
                       density={density}
-                      categories={effectiveCategories}
                     />
                   </section>
                 ))}
@@ -1464,7 +1272,6 @@ export function OpportunityBoard({
               onOpen={(art) => setSelectedId(art.id)}
               onQuickSave={handleQuickSave}
               density={density}
-              categories={effectiveCategories}
             />
           </div>
         </>

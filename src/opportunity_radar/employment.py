@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
+
+from .search_policy import PAT, work_kind
 
 EMPLOYMENT_KIND_LABELS: dict[str, str] = {
     "internship": "实习机会",
@@ -121,19 +124,6 @@ _DURATION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"每年\s*[0-9一二三四五六七八九十]+\s*期"),
     re.compile(r"(?:春季|秋季|暑期|寒假)\s*(?:批次|入学|入职)"),
 ]
-_WORK_MODE_TERMS = [
-    ("远程", "远程"),
-    ("remote", "远程"),
-    ("混合办公", "混合"),
-    ("hybrid", "混合"),
-    ("现场", "现场"),
-    ("坐班", "现场"),
-    ("on-site", "现场"),
-    ("onsite", "现场"),
-    ("需到岗", "需到岗"),
-]
-
-
 def _clean_text(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
@@ -166,7 +156,7 @@ def infer_employment_kind(
     category: str = "",
     title: str = "",
     summary: str = "",
-    tags: list[str] | None = None,
+    tags: list[str] | tuple[str, ...] | None = None,
     config_kind: str = "",
 ) -> str:
     """Conservative fallback classifier used before/without LLM enrichment."""
@@ -217,7 +207,7 @@ def infer_employment_fallback(
     summary: str = "",
     funding: str = "",
     eligibility: str = "",
-    tags: list[str] | None = None,
+    tags: list[str] | tuple[str, ...] | None = None,
     detail_text: str = "",
 ) -> dict[str, str]:
     """Best-effort extraction from existing fields; never fabricates numbers."""
@@ -235,9 +225,8 @@ def infer_employment_fallback(
     )
     salary = ""
     funding_clean = _clean_text(funding)
-    if funding_clean and not _SALARY_ABSENT_RE.search(funding_clean):
-        if _SALARY_RE.search(funding_clean):
-            salary = funding_clean[: FIELD_LIMITS["salary"]]
+    if funding_clean and not _SALARY_ABSENT_RE.search(funding_clean) and _SALARY_RE.search(funding_clean):
+        salary = funding_clean[: FIELD_LIMITS["salary"]]
     if not salary:
         match = _SALARY_RE.search(corpus)
         if match:
@@ -252,12 +241,7 @@ def infer_employment_fallback(
     duration = _find_first(_DURATION_PATTERNS, corpus)[: FIELD_LIMITS["duration"]]
     benefits = _join_terms(corpus, _BENEFIT_TERMS)[: FIELD_LIMITS["benefits"]]
     treatment = _join_terms(corpus, _TREATMENT_TERMS)[: FIELD_LIMITS["treatment"]]
-    low = corpus.lower()
-    modes: list[str] = []
-    for needle, label in _WORK_MODE_TERMS:
-        if needle in low and label not in modes:
-            modes.append(label)
-    work_mode = " / ".join(modes)[: FIELD_LIMITS["work_mode"]]
+    work_mode = work_kind("", corpus)
 
     out = {
         "kind": kind,
@@ -271,23 +255,34 @@ def infer_employment_fallback(
     return {k: v for k, v in out.items() if v}
 
 
+# Only cache the pure extraction. User state, manual overrides and location
+# checks are reapplied on each read. Bypass the cache for very long descriptions.
+_cached_fallback = lru_cache(maxsize=1024)(infer_employment_fallback)
+
+
 def build_employment_view(opp: Any) -> dict[str, str]:
     """Merge stored LLM-employable meta with conservative fallbacks for the API."""
     stored_raw = getattr(opp, "employment_meta", None)
     stored = normalize_employment_meta(stored_raw)
-    fallback = infer_employment_fallback(
+    summary = str(getattr(opp, "summary", "") or "")
+    detail = str(getattr(opp, "detail_text", "") or "")
+    extract = _cached_fallback if len(summary) + len(detail) <= 8000 else infer_employment_fallback
+    fallback = extract(
         category=str(getattr(opp, "category", "") or ""),
         title=str(getattr(opp, "title", "") or ""),
-        summary=str(getattr(opp, "summary", "") or ""),
+        summary=summary,
         funding=str(getattr(opp, "funding", "") or ""),
         eligibility=str(getattr(opp, "eligibility", "") or ""),
-        tags=list(getattr(opp, "tags", None) or []),
-        detail_text=str(getattr(opp, "detail_text", "") or ""),
+        tags=tuple(map(str, getattr(opp, "tags", None) or [])),
+        detail_text=detail,
     )
     view: dict[str, str] = {}
     for key in ("kind", *FIELD_LIMITS.keys()):
         view[key] = stored.get(key) or fallback.get(key, "")
     if view["kind"] not in VALID_EMPLOYMENT_KINDS:
         view["kind"] = "other"
+    context = " ".join(str(getattr(opp,k,"") or "") for k in ("title","summary","location"))
+    if PAT["noRemote"].search(context + " " + view["work_mode"]):
+        view["work_mode"] = "现场" if work_kind(view["work_mode"], context) == "现场" else ""
     view["kind_label"] = EMPLOYMENT_KIND_LABELS.get(view["kind"], "其他")
     return view

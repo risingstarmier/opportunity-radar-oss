@@ -13,7 +13,7 @@
 ## 准备环境
 
 1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 [Node.js 22](https://nodejs.org/)。安装后重新打开终端。uv 管理 Python 环境，npm 随 Node.js 安装。
-2. [下载 v1.9.0 源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v1.9.0.zip)，解压到有写入权限、可以长期保留的文件夹。
+2. [下载 v2.1.0 源码](https://github.com/risingstarmier/opportunity-radar-oss/archive/refs/tags/v2.1.0.zip)，解压到有写入权限、可以长期保留的文件夹。
 3. 找到包含 `pyproject.toml` 和 `scripts` 的目录。下面的命令均在这个目录中运行。
 
 如果习惯用 Git，可以克隆主分支，后续通过 Git 更新。

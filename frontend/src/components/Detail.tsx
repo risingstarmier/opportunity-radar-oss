@@ -1,6 +1,8 @@
+import { orgOf } from "../lib/recommendations";
+import { CardOriginal } from "./CardOriginal";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { X, ArrowUpRight, ChevronLeft, ChevronRight, CalendarDays, EyeOff, MessageCircle, ScanSearch, ArrowDown, ArrowUp } from "lucide-react";
-import { orgOf, saveTaste, useTaste } from "./Taste";
+import { saveTaste, useTaste } from "./Taste";
 import { STAGE_LABELS, formatDeadline, platformOf, safeExternalHref } from "../lib/opportunity";
 import type { BriefingArticle as Item } from "../types";
 import type { BoardMode } from "./BoardHeader";
@@ -16,11 +18,11 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const body=useRef<HTMLDivElement>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
   const o=a.opportunity, emp=o?.employment, job=mode==="employment";
-  const deadline=formatDeadline(o?.deadline);
+  const deadline=formatDeadline(a.card?.directory ? undefined : o?.deadline);
   const url=safeExternalHref(o?.apply_url || a.url);
-  const title=o?.zh_title || a.zh_title || a.title;
-  const intro=o?.zh_oneliner || a.zh_oneliner || a.reason;
-  const org=orgOf(a), taste=useTaste(mode), vote=taste.votes[org];
+  const title=a.card?.headline || a.card?.title || o?.zh_title || a.zh_title || a.title;
+  const intro=a.card?.intro ?? (o?.zh_oneliner || a.zh_oneliner || a.reason);
+  const org=orgOf(a) || platformOf(a), taste=useTaste(mode), vote=taste.votes[org];
   const [note,setNote]=useState(o?.user_note || a.user_note || "");
   const [saved,setSaved]=useState(note);
   const [status,setStatus]=useState(o?.user_status || a.user_status || "new");
@@ -41,9 +43,10 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const similar=job && !!funding && ((!!pay && funding.includes(pay)) ||
     [emp?.treatment,emp?.benefits].some(v=>v?.replace(/\s/g,"")===funding));
   const facts=[
-    [job?"工作地点":"项目地点",o?.location],
-    ...(job?[["薪资",emp?.salary || "原文未明确"],["工作方式",emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
-    [job?"其他资助":"资助",similar?undefined:o?.funding],["申请条件",o?.eligibility],
+    [job?"工作地点":"项目地点",a.card?.place || o?.location],
+    ["会期",a.card?.event],["团队",a.card?.department],
+    ...(job?[["薪资",(a.card?.pay ?? emp?.salary) || "原文未明确"],["工作方式",emp?.work_mode],["时长",emp?.duration],["工作时间",emp?.work_hours],["福利",emp?.benefits],["待遇",emp?.treatment]]:[["研究方向",o?.subfield_label || a.subfield_label],["适用阶段",o?.stage_tags?.map(s=>STAGE_LABELS[s]||s).join("、")]]),
+    [job?"其他资助":"资助",similar?undefined:a.card?.aid ?? o?.funding],["申请条件",a.card?.condition ?? o?.eligibility],
   ].filter(([,v])=>v && v!=="详见官网" && v!=="见官网");
   const leave=(action:()=>void)=>{
     if(!pending && (note===saved || window.confirm("备注尚未保存，确定放弃修改？"))) action();
@@ -96,7 +99,7 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
       if(e.key==="ArrowRight")move(1);
     }}>
     <div className="sheet-shell">
-      <header><span>{job?"就业":"科研"} · {job?label.replace(/机会$/,""):label}</span>
+      <header><span>{job?"就业":"科研"} · {a.card?.directory ? "来源目录" : job ? label.replace(/机会$/,"") : label}</span>
         {pos>=0 && order.length>1 && <><button disabled={pos===0} aria-label="上一条" onClick={()=>move(-1)}><ChevronLeft size={19}/></button>
           <small>{pos+1} / {order.length}</small>
           <button disabled={pos+1===order.length} aria-label="下一条" onClick={()=>move(1)}><ChevronRight size={19}/></button></>}
@@ -104,15 +107,16 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
       </header>
       <div className="sheet-body" ref={body} tabIndex={0} aria-label="详情内容">
         <div className="sheet-hero">
-          <div>{org}</div><h2>{title.startsWith(org+" · ")?title.slice(org.length+3):title}</h2>
-          <span className={"sheet-deadline "+deadline.tone}><CalendarDays size={15}/>{deadline.text}</span>
+          <div>{org}</div><h2>{title.startsWith(org+" · ")?title.slice(org.length+3):title}</h2>{a.card?.headline_kind==="关键词提炼" && a.title!==title && <p className="sheet-original-title">原题 · {a.title}</p>}
+          <span className={"sheet-deadline "+deadline.tone}><CalendarDays size={15}/>{a.card?.directory ? "目录 · 以各项目日期为准" : deadline.text}</span>
         </div>
-        {intro && intro!==title && <p className="sheet-intro">{intro}</p>}
+        {!a.card?.directory && intro && intro!==title && <p className="sheet-intro">{a.card?.intro_kind==="本机机译" ? "机译 · " : a.card?.intro_kind==="原文摘要" ? "原文 · " : ""}{intro}</p>}
+
         {o?.source_failed && <p className="sheet-warning">来源上次更新失败，请以官网为准。</p>}
         {!!o?.red_flags?.length && <div className="sheet-warning"><strong>请核实</strong>　{o.red_flags.join(" · ")}</div>}
         {o?.recent_change && <p className="sheet-warning">更新于 {new Date(o.recent_change.at).toLocaleDateString()} · {o.recent_change.lines.join(" · ")}</p>}
         <dl>{facts.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-        <div className="sheet-tools">
+        <CardOriginal item={a}/><div className="sheet-tools">
           {deadline.isoDate && deadline.tone!=="expired" && <button onClick={calendar}><CalendarDays size={15}/>加入日历</button>}
           {ask && <button onClick={()=>leave(ask)}><MessageCircle size={15}/>问助理</button>}
           {analyze && <button disabled={busy} onClick={analyze} title="获取原文并调用已配置的模型"><ScanSearch size={15}/>{busy?"分析中…":"分析原文"}</button>}
@@ -132,13 +136,11 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
             placeholder={job?"记下面试安排、联系人或简历版本":"记下联系导师、推荐信或材料进度"}/>
         </div>
         <details className="sheet-block">
-          <summary>来源与原文 · {platformOf(a)}</summary>
-          {a.title!==title && <p>{a.title}</p>}
+          <summary>来源信息 · {platformOf(a)}</summary>
           {similar && <p>{o?.funding}</p>}
           <p>{o?.source_checked_at?"上次检查 "+new Date(o.source_checked_at).toLocaleString("zh-CN"):"暂无检查记录"}{o?.detail_fetched?" · 已获取原文":""}</p>
           {!!(o?.also_platforms || a.also_platforms)?.length && <p>其他来源 · {(o?.also_platforms || a.also_platforms)?.join("、")}</p>}
           {o?.evidence_quote && <blockquote>{o.evidence_quote}</blockquote>}
-          {a.summary && <p>{a.summary}</p>}
           <button onClick={()=>leave(sources)}>查看来源</button>
         </details>
         <details className="sheet-block">

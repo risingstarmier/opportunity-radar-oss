@@ -13,7 +13,7 @@ const steps = [
 ] as const;
 type Stage = typeof steps[number][0];
 const stage = (a:BriefingArticle) => (a.user_status || a.opportunity?.user_status) as Stage;
-const title = (a:BriefingArticle) => a.opportunity?.zh_title || a.zh_title || a.title;
+const title = (a:BriefingArticle) => a.card?.headline || a.card?.title || a.opportunity?.zh_title || a.zh_title || a.title;
 const due = (a:BriefingArticle) => formatDeadline(a.opportunity?.deadline);
 const order = (a:BriefingArticle) => {
   const days = due(a).days;

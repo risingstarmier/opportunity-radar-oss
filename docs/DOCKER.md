@@ -6,7 +6,7 @@
 
 ## 首次启动
 
-1. [下载 v1.9.0 源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip)，解压到长期保留的可写目录。进入包含 `docker-compose.yml` 的文件夹。
+1. [下载 v2.1.0 源码 ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip)，解压到长期保留的可写目录。进入包含 `docker-compose.yml` 的文件夹。
 2. 在这个文件夹中打开终端，运行下面的命令。
 
 ```sh
@@ -39,11 +39,11 @@ docker compose exec opportunity-radar python -m opportunity_radar.docker_console
 - 停止或恢复服务用 `docker compose stop` 和 `docker compose start`。查看版本可打开[健康检查](http://127.0.0.1:8010/api/v1/health)。
 - `data/` 保存数据库、备份等，`config/source-packs/` 保存信源包。两处都映射到宿主机。容器内保存的密钥可能以明文出现在数据库和快照中，妥善保护这些目录及 `.env`。Windows 安装版使用独立数据目录。
 - 升级前先创建应用备份，停止旧服务，另存上述两个目录及本机配置。使用新版 ZIP 时将数据副本复制到新目录，按需合并自定义信源包，避免覆盖新版内置文件。旧容器名称固定，先在已备份的旧项目执行 `docker compose down`，再在新目录执行 `docker compose up -d --build`。
-- 核对版本、来源和申请记录后再处理旧副本。需要回退时停止并移除新版容器，在保留的 [v1.8.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) 目录用升级前的数据副本重新构建。不要同时运行两个写入同一数据库的服务。
+- 核对版本、来源和申请记录后再处理旧副本。需要回退时停止并移除新版容器，在保留的 [v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) 目录用升级前的数据副本重新构建。不要同时运行两个写入同一数据库的服务。
 
 ## English
 
-1. Extract the [v1.9.0 archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.9.0/opportunity-radar-1.9.0.zip). From the directory containing `docker-compose.yml`, run `docker compose up -d --build`. Check `docker compose ps` until healthy.
+1. Extract the [v2.1.0 archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip). From the directory containing `docker-compose.yml`, run `docker compose up -d --build`. Check `docker compose ps` until healthy.
 2. Open [the local dashboard](http://127.0.0.1:8010/) and run `docker compose exec opportunity-radar python -m opportunity_radar.docker_console`. Enter the single-use code within five minutes. Log in again after 12 hours or a restart. Keep the loopback binding. Use an SSH tunnel for a remote host.
 3. The default time zone is Asia/Shanghai. Configure `TZ`, `RADAR_UID` and `RADAR_GID` in `.env` as needed. Run `docker compose up -d` to apply changes. The default UID and GID are 1000. Ensure that the service can write both bind mounts.
-4. Before an upgrade, stop the service and copy `data/`, `config/source-packs/` and your private configuration to a safe place. Keys may be stored in plain text. Keep the old directory. Run `docker compose down` there before starting the new project with a copy of your data. Verify your sources and applications. For rollback, stop the new stack and rebuild [v1.8.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.8.0) with the pre-upgrade data.
+4. Before an upgrade, stop the service and copy `data/`, `config/source-packs/` and your private configuration to a safe place. Keys may be stored in plain text. Keep the old directory. Run `docker compose down` there before starting the new project with a copy of your data. Verify your sources and applications. For rollback, stop the new stack and rebuild [v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0) with the pre-upgrade data.

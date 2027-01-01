@@ -96,6 +96,9 @@ def init_db() -> None:
             protect_existing(snapshot)
     Base.metadata.create_all(bind=engine)
     _migrate_sqlite_columns()
+    from .search_index import initialize
+
+    initialize(engine)
 
 
 def get_db() -> Generator[Session, None, None]:

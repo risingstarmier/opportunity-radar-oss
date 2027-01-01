@@ -1,3 +1,8 @@
+import { useModelSearch } from "../lib/useModelSearch";
+import { ResultCard } from "./ResultCard";
+import { stageKind } from "../lib/searchPolicy";
+import { useIndexedSearch } from "../lib/useIndexedSearch";
+import { workKind } from "../lib/searchPolicy";
 import { Detail } from "./Detail";
 import { useTaste, personalize } from "./Taste";
 import { useDiscovery } from "./Discovery";
@@ -6,22 +11,15 @@ import { Dictation } from "./Dictation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle,
-  Bookmark,
   Briefcase,
-  CalendarClock,
-  ExternalLink,
   GraduationCap,
-  Laptop,
   MapPin,
   Puzzle,
   SlidersHorizontal,
   CalendarPlus,
-  ChevronRight,
   Rocket,
   Search,
   Sparkles,
-  Wallet,
   X,
 } from "lucide-react";
 import { api } from "../api";
@@ -33,7 +31,7 @@ import type {
   UserOpportunityStatus,
 } from "../types";
 
-import { formatDeadline, platformOf, safeExternalHref } from "../lib/opportunity";
+import { formatDeadline, platformOf } from "../lib/opportunity";
 
 interface Props {
   onChange: (mode: BoardMode) => void;
@@ -90,9 +88,16 @@ function statusOf(art: BriefingArticle): UserOpportunityStatus {
 
 function kindOf(art: BriefingArticle): EmploymentKind {
   const raw = art.opportunity?.employment?.kind;
-  if (raw && Object.hasOwn(KIND_META, raw) && raw !== "other") return raw as EmploymentKind;
+
   const cat = art.opportunity?.category || art.type || "";
   const text = `${art.opportunity?.zh_title || art.zh_title || ""} ${art.title || ""}`;
+  if (raw === "project" && /黑客松|hackathon|开源之夏|gsoc|编程竞赛|算法竞赛/i.test(text)) return raw;
+  if (raw === "venture" && /孵化器|加速器|创业营|startup school|accelerator/i.test(text)) return raw;
+  if (art.track === "employment") {
+    return stageKind(text,cat,raw) === "实习" ? "internship" : "recruitment";
+  }
+  if (raw === "internship" && stageKind(text, cat, raw) !== "实习") return "recruitment";
+  if (raw && Object.hasOwn(KIND_META, raw) && raw !== "other") return raw as EmploymentKind;
   if (/创业|创始人|孵化器|加速器|创业营|founder|startup school/i.test(text)) return "venture";
   if (/黑客松|hackathon|开源之夏|gsoc|编程竞赛|算法竞赛/i.test(text)) return "project";
   if (cat === "summer_intern" || /实习|\bintern(ship)?\b/i.test(text)) return "internship";
@@ -101,6 +106,7 @@ function kindOf(art: BriefingArticle): EmploymentKind {
 }
 
 export function belongsToJobs(art: BriefingArticle) {
+  if (art.track) return art.track === "employment";
   const category = art.opportunity?.category || art.type;
   if (["phd", "master", "conference"].includes(category)) return false;
   return kindOf(art) !== "other" || category === "job";
@@ -111,10 +117,11 @@ function hasPay(value?: string) {
   return /\d/.test(value) && /薪|工资|津贴|补贴|[¥￥$€£]|元|rmb|usd|cny|salary|stipend|pay|k\b|万/i.test(value);
 }
 
-function workType(value?: string): WorkFilter {
-  if (/混合|hybrid/i.test(value || "")) return "hybrid";
-  if (/远程|remote|居家/i.test(value || "")) return "remote";
-  if (/现场|线下|onsite|on-site|到岗/i.test(value || "")) return "onsite";
+function workType(item: BriefingArticle): WorkFilter {
+  const kind = workKind(item);
+  if (kind === "混合办公") return "hybrid";
+  if (kind === "远程") return "remote";
+  if (kind === "现场") return "onsite";
   return "all";
 }
 
@@ -127,75 +134,6 @@ function isChinaItem(art: BriefingArticle): boolean {
   if (typeof flag === "boolean") return flag;
   return /中国|北京|上海|深圳|杭州|广州|成都|武汉|南京|合肥|西安|香港|澳门|台湾/.test(
     art.opportunity?.location || "",
-  );
-}
-
-function EmploymentCard({
-  art,
-  idx,
-  onQuickSave,
-  onOpen,
-  statusBusy,
-}: {
-  art: BriefingArticle;
-  idx: number;
-  onQuickSave: (art: BriefingArticle) => void;
-  onOpen: () => void;
-  statusBusy?: boolean;
-}) {
-  const opp = art.opportunity;
-  const emp = employmentOf(art);
-  const kind = emp.kind as EmploymentKind;
-  const km = KIND_META[kind] || KIND_META.other;
-  const KindIcon = km.icon;
-  const dl = formatDeadline(opp?.deadline);
-  const ust = statusOf(art);
-  const isTracked = ust === "saved" || ust === "preparing" || ust === "applied";
-  const redFlags = opp?.red_flags ?? [];
-  const zhTitle = opp?.zh_title || art.zh_title || art.title;
-  const href = safeExternalHref(opp?.apply_url || art.url);
-  const salary = emp.salary?.trim();
-  const mode = emp.work_mode?.trim();
-
-  return (
-    <article className="emp-card" style={{ animationDelay: `${Math.min(idx, 5) * 22}ms` }}>
-      <div className="emp-card-head">
-        <span className={`job-kind ${kind}`}><KindIcon size={15} />{km.label}</span>
-        {ust !== "new" && <span className="job-progress">{STATUS_META[ust].label}</span>}
-        {opp?.fit_label === "high" && <span className="job-fit">高匹配</span>}
-        <button type="button" className={`card-star-btn ${isTracked ? "active" : ""}`}
-          disabled={statusBusy} onClick={() => onQuickSave(art)}
-          title={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏"}
-          aria-label={ust === "saved" ? "取消收藏" : isTracked ? "查看申请进度" : "收藏机会"}>
-          <Bookmark size={18} fill={isTracked ? "currentColor" : "none"} />
-        </button>
-      </div>
-      <h3 className="emp-card-title">
-        <button type="button" className="job-open" onClick={onOpen}>{zhTitle}</button>
-      </h3>
-      <div className="emp-card-meta">
-        {!zhTitle.startsWith(opp?.institution || art.source) && <span>{opp?.institution || art.source}</span>}
-        {opp?.location && <span><MapPin size={13} />{opp.location}</span>}
-        {mode && <span><Laptop size={13} />{mode}</span>}
-      </div>
-      <div className="job-facts">
-        {hasPay(salary) ? <span className="job-pay" title={salary}><Wallet size={16}/><span>{salary}</span></span>
-          : <span className="job-no-pay">{salary ? "金额未明确" : "薪资待核实"}</span>}
-        <span className={`job-date tone-${dl.tone}`} title={dl.text}>
-          <CalendarClock size={14} />{dl.tagText}
-        </span>
-      </div>
-      {(opp?.zh_oneliner || art.zh_oneliner || art.reason) && (
-        <p className="emp-oneliner">{opp?.zh_oneliner || art.zh_oneliner || art.reason}</p>
-      )}
-      <div className="emp-card-footer">
-        <span className="read-cue">{platformOf(art)}</span>
-        {opp?.source_failed && <span className="job-warning">同步失败</span>}
-        {redFlags.length > 0 && <span className="job-warning" title={redFlags.join("、")}><AlertTriangle size={13} />需核实</span>}
-        {href !== "#" && <a href={href} target="_blank" rel="noopener noreferrer">官网 <ExternalLink size={13}/></a>}
-        <ChevronRight size={15} aria-hidden="true" />
-      </div>
-    </article>
   );
 }
 
@@ -225,7 +163,7 @@ export function EmploymentBoard({
   const [platform, setPlatform] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
-  const [cards,setCards]=useState(()=>localStorage.getItem("or-job-layout")==="cards");
+  const [cards,setCards]=useState(()=>localStorage.getItem("or-job-layout")!=="list");
   const [sortBy, setSortBy] = useState<SortKey>("match");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const taste=useTaste("employment");
@@ -356,43 +294,26 @@ export function EmploymentBoard({
     if (platform !== "all" && !platforms.includes(platform)) setPlatform("all");
     if (kindFilter !== "all" && !kindCounts[kindFilter]) setKindFilter("all");
   }, [platform, platforms, kindFilter, kindCounts]);
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = kindPool.filter((it) => {
+  const searchPool = useMemo(() => {
+    return kindPool.filter((it) => {
       if (regionFilter === "china" && !isChinaItem(it)) return false;
       if (regionFilter === "overseas" && isChinaItem(it)) return false;
       if (highFitOnly && it.opportunity?.fit_label !== "high") return false;
       if (funnelFilter !== "all" && statusOf(it) !== funnelFilter) return false;
       const emp = employmentOf(it);
-      if (salaryOnly && !hasPay(emp.salary)) return false;
-      if (work !== "all" && workType(emp.work_mode) !== work) return false;
+      if (salaryOnly && (it.card?.directory || !hasPay(it.card?.pay ?? emp.salary))) return false;
+      if (work !== "all" && workType(it) !== work) return false;
       if (platform !== "all" && platformOf(it) !== platform) return false;
-      if (!q) return true;
-      const haystack = [
-        it.title,
-        it.zh_title,
-        it.opportunity?.zh_title,
-        it.opportunity?.institution,
-        it.opportunity?.location,
-        it.opportunity?.zh_oneliner,
-        it.summary,
-        it.opportunity?.platform,
-        it.source,
-        ...(it.tags || []),
-        emp.kind_label,
-        KIND_META[kindOf(it)].label,
-        emp.salary,
-        emp.treatment,
-        emp.benefits,
-        emp.work_hours,
-        emp.duration,
-        emp.work_mode,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return q.split(/\s+/).every(term => haystack.includes(term));
+      return true;
     });
+  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, work, platform]);
+  const {activeAi, aiSearching, runModel, resetModel, failed} = useModelSearch(searchPool, search, active && hasApiKey);
+  const matches = useIndexedSearch(searchPool, active ? search : "", item => KIND_META[kindOf(item)].label);
+
+  const filtered = useMemo(() => {
+    const byId = new Map(searchPool.map(item=>[item.id,item]));
+    const list = activeAi?.mode==="ai_semantic"
+      ? activeAi.matched_ids.flatMap(id=>byId.has(id)?[byId.get(id)!]:[]) : matches.items;
     if (sortBy === "match") return list;
     if (sortBy === "new") {
       return [...list].sort((a, b) => {
@@ -403,14 +324,14 @@ export function EmploymentBoard({
     }
     return [...list].sort((a, b) => {
       const date = (art: BriefingArticle) => {
-        const deadline = formatDeadline(art.opportunity?.deadline);
+        const deadline = formatDeadline(art.card?.directory ? undefined : art.opportunity?.deadline);
         return deadline.tone === "expired" ? "9999-12-31" : deadline.isoDate || "9999-01-01";
       };
       const da = date(a);
       const db = date(b);
       return da.localeCompare(db);
     });
-  }, [kindPool, regionFilter, highFitOnly, salaryOnly, funnelFilter, search, sortBy, work, platform]);
+  }, [matches, sortBy, activeAi, searchPool]);
 
   const funnelCounts = useMemo(() => {
     const c = { saved: 0, preparing: 0, applied: 0 };
@@ -447,12 +368,12 @@ export function EmploymentBoard({
   };
 
   const recommend=sortBy==="match" && !search.trim() && funnelFilter==="all";
-  const personal=useMemo(()=>personalize(filtered,"employment",taste),[filtered,taste]);
+  const personal=useMemo(()=>personalize(filtered,"employment",taste,pool),[filtered,taste,pool]);
   const feed = useDiscovery(recommend?personal.items:filtered,8,recommend,active && !selected);
   if (!active) return null;
   return (
     <div className="employment-board">
-      <BoardHeader mode="employment" onChange={onChange} count={pool.length}
+      <BoardHeader mode="employment" onChange={onChange} count={filtered.length}
         onSources={() => onSources()} onAdd={() => onOpenClip?.("")}
         busy={scanning} onRefresh={() => refreshMut.mutate()} search={
           <div className="opp-search-group">
@@ -462,6 +383,10 @@ export function EmploymentBoard({
                 value={search} onChange={e => setSearch(e.target.value)} />
               {search && <button className="opp-search-clear" aria-label="清空搜索" onClick={() => setSearch("")}><X size={16}/></button>}
             </div>
+            {hasApiKey && search.trim().length>=2 &&
+              <button className="btn sm primary" disabled={aiSearching} onClick={runModel}>
+                {aiSearching?"检索中":"AI 搜"}
+              </button>}
             <Dictation voice={voice} mode="search" label="语音搜索就业机会" onText={setSearch} onToast={onToast} />
           </div>
         }
@@ -472,7 +397,7 @@ export function EmploymentBoard({
             <button key={k} type="button" aria-pressed={kindFilter === k}
               onClick={() => setKindFilter(k)}>
               {k === "all" ? "全部" : KIND_META[k].label.replace("机会", "")}
-              <span>{kindCounts[k] || 0}</span>
+              {!search && <span>{kindCounts[k] || 0}</span>}
             </button>
           )}
         </div>
@@ -521,7 +446,8 @@ export function EmploymentBoard({
           </select>
         </div>}
         {hasFilters && <div className="job-results" role="status">
-          <span>找到 {filtered.length} 条{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
+          <span>{failed ? "模型暂不可用 · " : activeAi?.mode==="ai_semantic" ? "AI 筛选 · " : matches.related ? "含语义相近结果 · " : ""}{matches.pending ? "正在检索…" : (matches.exactMode ? "找到 " : "部分匹配 ") + filtered.length + " 条"}{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
+          {activeAi && <button onClick={resetModel}>本地结果</button>}
           <button onClick={clearFilters}>清除筛选</button>
         </div>}
       </section>
@@ -536,7 +462,7 @@ export function EmploymentBoard({
 
       {!loading && pool.length > 0 && filtered.length === 0 && (
         <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-          没有匹配的岗位。试试其他关键词或清除筛选。
+          {matches.pending ? "正在检索…" : "没有匹配的岗位。试试其他关键词或清除筛选。"}
         </div>
       )}
 
@@ -549,11 +475,10 @@ export function EmploymentBoard({
           {feed.controls()}
         </div>
         <div className={cards?"emp-grid":"emp-grid job-list"}>
-          {feed.rows.map((art, idx) => (
-            <EmploymentCard
+          {feed.rows.map(art => (
+            <ResultCard job label={KIND_META[kindOf(art)].label.replace("机会","")}
               key={art.id}
               art={art}
-              idx={idx}
               onQuickSave={handleQuickSave}
               onOpen={() => setSelectedId(art.id)}
               statusBusy={statusMut.isPending}

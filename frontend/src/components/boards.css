@@ -180,43 +180,9 @@
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
 }
-.radar-workspace .emp-card-head { display: flex; gap: 10px; justify-content: flex-start; align-items: center; flex-wrap: wrap; }
-.job-kind,.job-fit,.job-progress,.job-date,.job-warning,.job-pay,.emp-card-meta span,.emp-card-footer a {
-  display: inline-flex; align-items: center; gap: 6px;
-}
-.job-kind { color: var(--accent-text); font-size: 14px; font-weight: 650; }
-.job-kind.internship { color: var(--teal); }
-.job-kind.project { color: var(--purple); }
-.job-kind.venture { color: var(--warn); }
-.job-fit,.job-progress { font-size: 12px; font-weight: 550; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--border-strong); }
-.job-progress { color: var(--accent-text); }
-.radar-workspace .card-star-btn { width: 34px; height: 34px; margin-left: auto; position: relative; z-index: 1; color: var(--muted); border: 0; }
-.radar-workspace .card-star-btn.active { color: var(--accent); }
-.radar-workspace .emp-card-title { margin: 0; font-size: 20px; line-height: 1.38; letter-spacing: -.025em; font-weight: 680; }
-.job-open { background: transparent; color: var(--text); border: 0; font: inherit; text-align: left; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
+.job-open { display: block; width: 100%; max-width: 100%; background: transparent; color: var(--text); border: 0; font: inherit; text-align: left; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
 .job-open::after { position: absolute; content: ""; inset: 0; border-radius: var(--board-radius); }
 .job-open:focus-visible::after { outline: 3px solid var(--accent); }
-.radar-workspace .emp-card-meta { display: flex; gap: 5px 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; line-height: 1.5; }
-.emp-card-meta span { overflow-wrap: anywhere; min-width: 0; }
-.emp-card-meta svg,.job-pay svg { flex: none; }
-.job-facts { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 36px; }
-.job-pay { font-weight: 580; font-size: 15px; min-width: 0; color: var(--accent-text); }
-.job-pay span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.job-no-pay,.job-date { font-size: 13px; color: var(--muted); }
-.job-date { flex: none; }
-.job-date.tone-urgent,.job-warning { color: var(--warn); font-weight: 580; }
-.job-date.tone-expired { color: var(--danger); }
-.radar-workspace .emp-oneliner { font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin: 0 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.radar-workspace .emp-card-footer { display: flex; gap: 10px; margin-top: auto; align-items: center; padding-top: 12px; border-top: 1px solid var(--board-line); color: var(--muted); font-size: 13px; }
-.emp-card-footer .read-cue { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; flex: 1; }
-.job-warning { flex: none; font-size: 12px; }
-.emp-card-footer a { position: relative; z-index: 1; font-weight: 600; flex: none; color: var(--accent-text); padding: 6px 3px; }
-.emp-card-footer a:hover { text-decoration: underline; }
-.radar-workspace .job-detail { overflow-wrap: anywhere; }
-.job-detail .emp-detail-grid { margin: 16px 0; gap: 10px; }
-.job-detail .emp-field { padding: 13px 15px; border: 0; background: var(--surface-soft); }
-.job-detail .emp-field.salary { background: var(--accent-soft); }
-.job-detail .emp-field-value { font-size: 15px; line-height: 1.6; }
 .radar-workspace .research-controls { padding: 15px 22px; }
 .radar-workspace .research-tools { background: var(--surface); border: 1px solid var(--board-line); padding: 0 20px; border-radius: 16px; }
 .research-tools summary { font-size: 14px; padding: 12px 0; font-weight: 560; }
