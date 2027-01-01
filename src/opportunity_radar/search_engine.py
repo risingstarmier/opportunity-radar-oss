@@ -525,6 +525,16 @@ def hybrid_search_opportunities(
             limit=limit, pool_ids=pool_ids, _include_partial=True,
         )
 
+    from .semantic import blend, similarities
+
+    vectors = similarities(db, parsed, pool_ids)
+    semantic_ids = []
+    if vectors:
+        full_hits, partial_hits, semantic_ids = blend(
+            db, stmt, parsed, vectors, full_hits, partial_hits,
+            region_mode if region_check else "global", exclude_regions if region_check else [],
+        )
+
     full_hits.sort(key=lambda x: (x[1], x[2], x[3], x[0].id), reverse=True)
     partial_hits.sort(key=lambda x: (x[1], x[2], x[3], x[0].id), reverse=True)
     cross_region_hits.sort(key=lambda x: (x[1], x[2], x[0].id), reverse=True)
@@ -568,6 +578,8 @@ def hybrid_search_opportunities(
         "engine": "sqlite_fts5" if ranks is not None else "scan",
         "candidate_count": inspected,
         "shortlist": shortlist,
+        "semantic": bool(vectors),
+        "semantic_ids": [r["opp"].id for r in selected if r["opp"].id in semantic_ids],
     }
 
 

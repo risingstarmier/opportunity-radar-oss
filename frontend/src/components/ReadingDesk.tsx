@@ -145,7 +145,10 @@ export function ReadingDesk(props: Props) {
       list = [...list].sort((a, b) => day(a) - day(b));
     }
     if(!props.remoteBadge && !tracked && !search.trim() && sort==="match"){
-      return jobMode?personalize(list,"employment",employment).items:personalize(list,"research",research).items;
+      const mode=jobMode?"employment":"research";
+      const current=list.filter(it=>!it.track || it.track===mode);
+      return [...personalize(current,mode,jobMode?employment:research).items,
+        ...list.filter(it=>it.track && it.track!==mode)];
     }
     return list;
   }, [activeAi,basePool,localSmart.items,sort,tracked,search,research,employment,jobMode,props.remoteBadge]);
@@ -247,7 +250,7 @@ export function ReadingDesk(props: Props) {
                   ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索本地库…`
                   : activeAi
                     ? activeAi.summary
-                    : !localSmart.exactMode
+                    : localSmart.related ? "包含按标题语义推荐的相近机会，请核对原文。" : !localSmart.exactMode
                       ? `未找到同时满足全部词项的项目，以下为部分匹配「${localSmart.parsed.clauses.map(c => c.label).join(" · ")}」的结果`
                       : `已识别意图：${localSmart.parsed.clauses.map(c => c.label).join(" + ") || localSmart.parsed.cleaned}（共 ${shown.length} 条）`}
               </span>

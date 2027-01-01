@@ -1663,6 +1663,225 @@
     ],
     "全额奖学金": [
       "全额奖学金"
+    ],
+    "中微子": [
+      "neutrino",
+      "neutrinos"
+    ],
+    "暗物质": [
+      "dark matter"
+    ],
+    "暗能量": [
+      "dark energy"
+    ],
+    "星系形成": [
+      "galaxy formation",
+      "formation of galaxies"
+    ],
+    "宇宙微波背景": [
+      "cosmic microwave background",
+      "cmb"
+    ],
+    "脉冲星": [
+      "pulsar",
+      "pulsars"
+    ],
+    "黑洞": [
+      "black hole",
+      "black holes"
+    ],
+    "中子星": [
+      "neutron star",
+      "neutron stars"
+    ],
+    "多信使": [
+      "multi-messenger",
+      "multimessenger",
+      "multi messenger"
+    ],
+    "量子引力": [
+      "quantum gravity"
+    ],
+    "量子信息": [
+      "quantum information"
+    ],
+    "量子计算": [
+      "quantum computing",
+      "quantum computation"
+    ],
+    "量子传感": [
+      "quantum sensing",
+      "quantum sensor"
+    ],
+    "量子场论": [
+      "quantum field theory",
+      "qft"
+    ],
+    "粒子物理": [
+      "particle physics"
+    ],
+    "核物理": [
+      "nuclear physics"
+    ],
+    "弦理论": [
+      "string theory"
+    ],
+    "等离子体": [
+      "plasma"
+    ],
+    "光子学": [
+      "photonics",
+      "nanophotonics"
+    ],
+    "半导体": [
+      "semiconductor"
+    ],
+    "超导": [
+      "superconductivity",
+      "superconducting"
+    ],
+    "材料科学": [
+      "materials science"
+    ],
+    "生物信息": [
+      "bioinformatics",
+      "computational biology"
+    ],
+    "神经科学": [
+      "neuroscience"
+    ],
+    "强化学习": [
+      "reinforcement learning"
+    ],
+    "计算机视觉": [
+      "computer vision"
+    ],
+    "多模态": [
+      "multimodal",
+      "multi-modal"
+    ],
+    "自然语言处理": [
+      "natural language processing",
+      "nlp"
+    ],
+    "语音识别": [
+      "speech recognition",
+      "asr"
+    ],
+    "语音合成": [
+      "text to speech",
+      "speech synthesis",
+      "tts"
+    ],
+    "字幕": [
+      "subtitles",
+      "subtitling"
+    ],
+    "视频生成": [
+      "video generation",
+      "text-to-video"
+    ],
+    "推荐系统": [
+      "recommender system",
+      "recommendation system"
+    ],
+    "自动驾驶": [
+      "autonomous driving",
+      "self-driving",
+      "autonomous vehicles"
+    ],
+    "机器人": [
+      "robotics"
+    ],
+    "前端": [
+      "frontend",
+      "front-end",
+      "front end"
+    ],
+    "后端": [
+      "backend",
+      "back-end",
+      "back end"
+    ],
+    "全栈": [
+      "fullstack",
+      "full-stack",
+      "full stack"
+    ],
+    "数据工程": [
+      "data engineering",
+      "data engineer"
+    ],
+    "数据科学": [
+      "data scientist",
+      "data science"
+    ],
+    "分布式系统": [
+      "distributed systems",
+      "distributed system"
+    ],
+    "软件开发": [
+      "software development",
+      "software engineering",
+      "software engineer"
+    ],
+    "基础设施": [
+      "infrastructure",
+      "infra"
+    ],
+    "网络安全": [
+      "cybersecurity",
+      "network security"
+    ],
+    "信息安全": [
+      "information security",
+      "infosec"
+    ],
+    "站点可靠性": [
+      "site reliability",
+      "sre"
+    ],
+    "可观测性": [
+      "observability"
+    ],
+    "产品设计": [
+      "product design",
+      "product designer"
+    ],
+    "产品经理": [
+      "product manager"
+    ],
+    "用户体验": [
+      "user experience",
+      "ux"
+    ],
+    "增长": [
+      "growth"
+    ],
+    "嵌入式": [
+      "embedded"
+    ],
+    "云计算": [
+      "cloud computing"
+    ],
+    "模型评估": [
+      "model evaluation",
+      "model evals"
+    ],
+    "模型训练": [
+      "model training",
+      "training infra"
+    ],
+    "生命科学": [
+      "life sciences"
+    ],
+    "科研助理": [
+      "research assistant"
+    ],
+    "数据分析": [
+      "data analyst",
+      "data analytics",
+      "data analysis"
     ]
   },
   "canonical": {
@@ -1847,7 +2066,12 @@
     "中国大陆": "大陆",
     "现场工作": "现场",
     "线下": "现场",
-    "engineer": "工程师"
+    "engineer": "工程师",
+    "网站可靠性": "站点可靠性",
+    "弦论": "弦理论",
+    "大模型评测": "模型评估",
+    "模型评测": "模型评估",
+    "数据分析师": "数据分析"
   },
   "facets": {
     "city": [
@@ -1972,7 +2196,9 @@
     "rolling": "^(?:滚动(?:申请|录取|招生|开放|招募)?|rolling(?: admissions?| basis)?)$",
     "open": "未截止|未过期|没截止|没过期|还能申|可申请|正在招|开放中|still open|not expired",
     "noFull": "不保证|未保证|非全奖|不提供全|无全额|not (?:fully funded|guaranteed)|no full (?:funding|scholarship)",
-    "negative": "(?:不含|不包括|排除|除去|除了|不看|不考虑|不要|不想|不接受|非|without\\s+|exclude\\s+|not\\s+|(?<=\\s)-)([a-zA-Z]{2,18}|[\\u4e00-\\u9fff]{1,8})"
+    "negative": "(?:不含|不包括|排除|除去|除了|不看|不考虑|不要|不想|不接受|非|without\\s+|exclude\\s+|not\\s+|(?<=\\s)-)([a-zA-Z]{2,18}|[\\u4e00-\\u9fff]{1,8})",
+    "seniorAcademic": "教授|教职|研究员|(?<![a-z])(?:faculty|professor|research fellow|staff scientist|research associate)(?![a-z])",
+    "regularJob": "工程师|开发者|研究员|(?<![a-z])(?:engineer|manager|scientist|researcher|specialist|member of technical staff)(?![a-z])"
   },
   "macro": [
     "东亚",
@@ -2046,6 +2272,11 @@
     "职位",
     "适合",
     "需要",
-    "项目"
+    "项目",
+    "方向",
+    "想做",
+    "方面",
+    "研究",
+    "能做"
   ]
 }

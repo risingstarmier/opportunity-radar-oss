@@ -36,7 +36,13 @@ def work_kind(mode: str, context: str) -> str:
 def stage_kind(title: str, category: str, kind: str) -> str:
     if PAT["postdoc"].search(title):
         return "博士后"
-    if category == "summer_intern" or kind == "internship" or PAT["internship"].search(title):
+    if PAT["internship"].search(title):
+        return "实习"
+    if PAT["seniorAcademic"].search(title) and not PAT["degree"].search(title):
+        return ""
+    if category in {"job", "summer_intern"} and PAT["regularJob"].search(title):
+        return ""
+    if category == "summer_intern" or kind == "internship":
         return "实习"
     if category == "phd" or (
         category not in {"job", "conference", "master"} and PAT["degree"].search(title)

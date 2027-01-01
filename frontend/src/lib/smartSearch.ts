@@ -169,7 +169,7 @@ export function parseSmartQuery(rawQuery: string): ParsedSmartQuery {
   };
 }
 
-function aliasInText(alias: string, textLow: string): boolean {
+export function aliasInText(alias: string, textLow: string): boolean {
   if (!alias) return false;
   if (alias === "尼斯") {
     return /(?<![突威])尼斯/.test(textLow);

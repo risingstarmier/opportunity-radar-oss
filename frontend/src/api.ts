@@ -86,6 +86,13 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  semanticStatus: () => req<{mode:"off"|"local"|"cloud";has_key:boolean;stored_key:boolean;local_available:boolean;state:string}>("/api/v1/settings/semantic"),
+  testSemantic: (api_key:string) => req("/api/v1/settings/semantic/test",{
+    method:"POST",body:JSON.stringify({mode:"cloud",api_key}),
+  }),
+  saveSemantic: (mode:string,api_key?:string,clear=false) => req("/api/v1/settings/semantic",{
+    method:"PUT",body:JSON.stringify({mode,api_key,clear}),
+  }),
   updateLLM: (payload: {
     provider?: string;
     base_url?: string;
@@ -293,7 +300,7 @@ export const api = {
   assistantBriefingScript: () =>
     req<BriefingScriptResponse>("/api/v1/assistant/briefing-script", { method: "POST" }),
   localSearch: (query: string, pool_ids: number[], signal: AbortSignal) =>
-    req<{ matched_ids: number[]; exact: boolean; engine: string }>("/api/v1/search/local", {
+    req<{ matched_ids: number[]; exact: boolean; engine: string; semantic: boolean; semantic_ids: number[] }>("/api/v1/search/local", {
       method: "POST", signal, body: JSON.stringify({ query, pool_ids }),
     }),
   smartSearch: (payload: { query: string; use_llm?: boolean; limit?: number }) =>

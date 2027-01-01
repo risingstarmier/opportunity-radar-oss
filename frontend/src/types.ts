@@ -55,6 +55,7 @@ export interface OpportunityInfo {
 }
 
 export interface BriefingArticle {
+  track?: "employment" | "research" | "";
   id: number;
   title: string;
   url: string;

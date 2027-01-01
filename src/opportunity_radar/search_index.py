@@ -19,7 +19,7 @@ from .search_policy import FACET, PAT, RULES
 
 log = logging.getLogger(__name__)
 # Bump the prefix when tokenization, search zones or facet derivation change.
-VERSION = "1:" + hashlib.sha256(json.dumps(RULES, sort_keys=True).encode()).hexdigest()
+VERSION = "2:" + hashlib.sha256(json.dumps(RULES, sort_keys=True).encode()).hexdigest()
 FIELDS = [
     "source_id",
     "title",

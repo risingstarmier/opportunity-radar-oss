@@ -1,3 +1,4 @@
+import { stageKind } from "../lib/searchPolicy";
 import { useIndexedSearch } from "../lib/useIndexedSearch";
 import { workKind } from "../lib/searchPolicy";
 import { Detail } from "./Detail";
@@ -92,9 +93,14 @@ function statusOf(art: BriefingArticle): UserOpportunityStatus {
 
 function kindOf(art: BriefingArticle): EmploymentKind {
   const raw = art.opportunity?.employment?.kind;
-  if (raw && Object.hasOwn(KIND_META, raw) && raw !== "other") return raw as EmploymentKind;
+
   const cat = art.opportunity?.category || art.type || "";
   const text = `${art.opportunity?.zh_title || art.zh_title || ""} ${art.title || ""}`;
+  if (art.track === "employment") {
+    return stageKind(text,cat,raw) === "实习" ? "internship" : "recruitment";
+  }
+  if (raw === "internship" && stageKind(text, cat, raw) !== "实习") return "recruitment";
+  if (raw && Object.hasOwn(KIND_META, raw) && raw !== "other") return raw as EmploymentKind;
   if (/创业|创始人|孵化器|加速器|创业营|founder|startup school/i.test(text)) return "venture";
   if (/黑客松|hackathon|开源之夏|gsoc|编程竞赛|算法竞赛/i.test(text)) return "project";
   if (cat === "summer_intern" || /实习|\bintern(ship)?\b/i.test(text)) return "internship";
@@ -103,6 +109,7 @@ function kindOf(art: BriefingArticle): EmploymentKind {
 }
 
 export function belongsToJobs(art: BriefingArticle) {
+  if (art.track) return art.track === "employment";
   const category = art.opportunity?.category || art.type;
   if (["phd", "master", "conference"].includes(category)) return false;
   return kindOf(art) !== "other" || category === "job";
@@ -430,7 +437,7 @@ export function EmploymentBoard({
   };
 
   const recommend=sortBy==="match" && !search.trim() && funnelFilter==="all";
-  const personal=useMemo(()=>personalize(filtered,"employment",taste),[filtered,taste]);
+  const personal=useMemo(()=>personalize(filtered,"employment",taste,pool),[filtered,taste,pool]);
   const feed = useDiscovery(recommend?personal.items:filtered,8,recommend,active && !selected);
   if (!active) return null;
   return (
@@ -504,7 +511,7 @@ export function EmploymentBoard({
           </select>
         </div>}
         {hasFilters && <div className="job-results" role="status">
-          <span>{matches.pending ? "正在检索…" : (matches.exactMode ? "找到 " : "部分匹配 ") + filtered.length + " 条"}{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
+          <span>{matches.related ? "含语义相近结果 · " : ""}{matches.pending ? "正在检索…" : (matches.exactMode ? "找到 " : "部分匹配 ") + filtered.length + " 条"}{work !== "all" && ` · ${{remote:"远程",hybrid:"混合办公",onsite:"现场"}[work]}`}{platform !== "all" && ` · ${platform}`}</span>
           <button onClick={clearFilters}>清除筛选</button>
         </div>}
       </section>

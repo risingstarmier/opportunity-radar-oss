@@ -529,6 +529,7 @@ export function OpportunityBoard({
   const visiblePool = useMemo(() => items.filter((it) => {
     if (it.opportunity?.fit_label === "irrelevant") return false;
     const category = it.opportunity?.category || it.type;
+    if (!includeJobs && it.track) return it.track === "research";
     if (includeJobs || !["job", "summer_intern", "competition"].includes(category)) return true;
     const tags = it.tags || [];
     const title = it.opportunity?.zh_title || it.zh_title || it.title;
@@ -653,7 +654,11 @@ export function OpportunityBoard({
 
   const activeAi = aiSearch && aiSearch.query === search.trim() && !useLexicalOverride ? aiSearch : null;
 
-  const personal=useMemo(()=>personalize(visiblePool,"research",taste),[visiblePool,taste]);
+  const personal=useMemo(()=>{
+    const ordered = !includeJobs && cat==="all" && !topLimit
+      ? [...preSearchPool].sort((a,b)=>academicOrder(a)-academicOrder(b)) : preSearchPool;
+    return personalize(ordered,"research",taste,visiblePool);
+  },[preSearchPool,taste,visiblePool,includeJobs,cat,topLimit]);
   const baseFiltered = useMemo(() => {
     let list: BriefingArticle[];
     if (search.trim() && activeAi && activeAi.mode === "ai_semantic") {
@@ -677,12 +682,12 @@ export function OpportunityBoard({
       });
       return topLimit > 0 ? sorted.slice(0, topLimit) : sorted;
     }
-    if (!search.trim() && !includeJobs && cat === "all" && !topLimit) {
+    if (!search.trim() && funnel!=="all" && !includeJobs && cat === "all" && !topLimit) {
       list = [...list].sort((a,b) => academicOrder(a) - academicOrder(b));
     }
-    if(!search.trim() && funnel==="all") list=personalize(list,"research",taste).items;
+    if(!search.trim() && funnel==="all") list=personal.items;
     return topLimit > 0 ? list.slice(0, topLimit) : list;
-  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit, includeJobs, cat,taste,funnel]);
+  }, [preSearchPool, localSmart.items, activeAi, search, sortByDeadline, topLimit, includeJobs, cat,personal,funnel]);
 
   const platformGroups = useMemo(() => {
     const groups = new Map<string, BriefingArticle[]>();
@@ -1073,7 +1078,7 @@ export function OpportunityBoard({
                   ? `AI 正在理解「${localSmart.parsed.cleaned || search.trim()}」并检索机会库…`
                   : activeAi
                     ? activeAi.summary
-                    : !localSmart.exactMode
+                    : localSmart.related ? "包含按标题语义推荐的相近机会，请核对原文。" : !localSmart.exactMode
                       ? `未找到同时满足全部词项的项目，以下为部分匹配「${localSmart.parsed.clauses.map((c) => c.label).join(" · ")}」的结果`
                       : `已识别搜索意图：${localSmart.parsed.clauses.map((c) => c.label).join(" + ") || localSmart.parsed.cleaned}（匹配 ${baseFiltered.length} 条）`}
               </span>

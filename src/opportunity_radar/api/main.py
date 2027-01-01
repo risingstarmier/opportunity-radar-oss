@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
-from .. import __version__
+from .. import __version__, semantic
 from ..advisor import compute_profile_match, get_or_generate_advisor
 from ..assistant import (
     chat_with_assistant,
@@ -29,7 +29,7 @@ from ..assistant import (
 from ..calendar_export import build_opportunities_ics
 from ..config import PROJECT_ROOT
 from ..daily_report import generate_daily_report, list_daily_reports
-from ..db import SessionLocal, get_db, init_db
+from ..db import SessionLocal, engine, get_db, init_db
 from ..deep_crawl import deep_enrich_single_opportunity, deep_enrich_top_opportunities
 from ..demo import seed_demo_opportunities
 from ..discovery import clip_opportunity, discover_sources
@@ -146,9 +146,11 @@ SourceType = Literal[
 async def lifespan(_app: FastAPI):
     init_db()
     start_autopilot_scheduler()
+    stop_semantic = semantic.start(SessionLocal, engine)
     try:
         yield
     finally:
+        stop_semantic()
         stop_autopilot_scheduler()
 
 
@@ -620,6 +622,11 @@ def _opportunity_item(
         if opp.funding_tier and opp.funding_tier != "unknown"
         else infer_funding_tier(opp.funding)
     )
+    track = ""
+    if opp.source.source_type in {"inspire_jobs","inspire_conf","ajo_rss"}:
+        track = "research"
+    elif opp.source.source_type in {"greenhouse","ashby","lever"}:
+        track = "employment"
     checked = opp.source.last_checked_at
     if checked and checked.tzinfo is None:
         checked = checked.replace(tzinfo=UTC)
@@ -650,6 +657,7 @@ def _opportunity_item(
         "title": opp.title,
         "url": opp.url,
         "source": source_slug,
+        "track": track,
         "platform": opp.platform,
         "also_platforms": list(opp.also_platforms or []),
         "score": opp.fit_score,
@@ -819,6 +827,39 @@ def put_profile_api(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     return update_profile(db, patch)
+
+
+class SemanticSettings(BaseModel):
+    mode: Literal["off", "local", "cloud"]
+    api_key: str | None = Field(None, max_length=512)
+    clear: bool = False
+
+
+@app.get("/api/v1/settings/semantic")
+def semantic_status(db: Session = Depends(get_db)):  # noqa: B008
+    return semantic.public_config(db)
+
+
+@app.post("/api/v1/settings/semantic/test")
+def semantic_test(payload: SemanticSettings, db: Session = Depends(get_db)):  # noqa: B008
+    if payload.mode != "cloud":
+        raise HTTPException(status_code=422,detail="请选择硅基流动。")
+    key = (payload.api_key or "").strip() or semantic.config(db)[1]
+    if not key:
+        raise HTTPException(status_code=422,detail="请填写硅基流动 API Key。")
+    try:
+        semantic.encode("cloud", key, ["Opportunity Radar"], query=True)
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise HTTPException(status_code=400,detail="连接失败，请检查密钥、额度和网络。") from exc
+    return {"ok":True}
+
+
+@app.put("/api/v1/settings/semantic")
+def semantic_settings(payload: SemanticSettings, db: Session = Depends(get_db)):  # noqa: B008
+    try:
+        return semantic.update(db, payload.mode, payload.api_key, payload.clear)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.put("/api/v1/settings/llm")
@@ -1115,7 +1156,7 @@ def delete_external_link_api(
 @app.get("/api/v1/briefing")
 def briefing(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     profile = get_profile(db)
-    items = _list_opportunities(db)
+    items = _list_opportunities(db, limit=500)
     heat_summary = {
         "hot": sum(1 for x in items if x.get("heat_tier") == "L3_hot"),
         "warm": sum(1 for x in items if x.get("heat_tier") == "L2_warm"),
@@ -1352,6 +1393,8 @@ def local_search_api(payload: LocalSearchRequest, db: Session = Depends(get_db))
         "matched_ids": [row["opp"].id for row in result["results"]],
         "exact": result["exact_mode"],
         "engine": result["engine"],
+        "semantic": result["semantic"],
+        "semantic_ids": result["semantic_ids"],
     }
 
 
@@ -2229,7 +2272,7 @@ def favicon():
     raise HTTPException(status_code=404, detail="favicon not built")
 
 
-if _FRONTEND_DIST.exists():
+if (_FRONTEND_DIST / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="assets")
 
 
