@@ -985,8 +985,48 @@ export function OpportunityBoard({
               ))}
             </div>
           ) : baseFiltered.length === 0 ? (
-            <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-              <div role="status">{localSmart.pending ? "正在检索…" : "当前筛选下暂无机会，可清空搜索词或切回「全部」。"}</div>
+            <div className="editorial-sheet muted" style={{ textAlign: "center", padding: "36px 20px" }}>
+              <div role="status" style={{ fontSize: 15, color: "var(--text)", fontWeight: 560 }}>
+                {localSmart.pending ? "正在检索…" : "当前条件下没有匹配的科研机会"}
+              </div>
+              {!localSmart.pending && visiblePool.length > 0 && (
+                <>
+                  <p style={{ fontSize: 13.5, margin: "8px auto 14px", maxWidth: "48ch" }}>
+                    {[
+                      search.trim() && `搜索词「${search.trim()}」`,
+                      cat !== "all" && `类别：${effectiveCategories.find(c => c.key === cat)?.label || cat}`,
+                      subfield !== "all" && `方向：${subfieldOptions.find(s => s.key === subfield)?.label || subfield}`,
+                      funnel !== "all" && `进度：${STATUS_META[funnel].label}`,
+                      highFitOnly && "高匹配",
+                      heatFilter !== "all" && "热度筛选",
+                      hideRedFlags && "隐藏风险",
+                    ].filter(Boolean).join(" · ") || "筛选范围较窄"}
+                    。未自动放宽条件以保证准确。
+                  </p>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn sm primary"
+                      onClick={() => {
+                        resetModel(); setSearch(""); setCat("all"); setFunnel("all"); setSubfield("all");
+                        setHighFitOnly(false); setHeatFilter("all"); setHideRedFlags(false); setTopLimit(0); setSortByDeadline(false);
+                        setSelectedRegion("all"); setSelectedPlatform("all"); setSelectedFunding("all");
+                      }}
+                    >
+                      清除筛选 · 扩大范围
+                    </button>
+                    {!includeJobs && (
+                      <button
+                        type="button"
+                        className="btn sm"
+                        onClick={() => setIncludeJobs(true)}
+                      >
+                        同时查看就业机会
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
               {visiblePool.length === 0 && (
                 <div style={{ marginTop: 12, display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
                   <button

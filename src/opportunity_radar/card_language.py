@@ -8,7 +8,7 @@ from .translation import chinese, subject
 
 _TERMS = json.loads(Path(__file__).with_name("card_terms.json").read_text("utf8"))
 _PHRASE = re.compile(
-    r"(?<![a-z0-9])(?:"
+    r"(?<![a-z0-9.])(?:"
     + "|".join(map(re.escape, sorted(_TERMS, key=len, reverse=True)))
     + r")(?![a-z0-9])",
     re.IGNORECASE | re.ASCII,

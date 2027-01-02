@@ -94,12 +94,32 @@ def facts(opp, track, employment, card):
         label = "黑客松"
         employment["kind"] = "project"
         categories = ["competition"]
-        card["headline"] = (
-            re.split(
-                r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d", title, maxsplit=1
-            )[0].strip()
-            or title
+        split_date = re.split(
+            r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d{1,2}(?:\s*-\s*\d{1,2})?\s*",
+            title,
+            maxsplit=1,
         )
+        raw_name = split_date[0].strip() or title
+        after_date = split_date[1].strip() if len(split_date) > 1 else ""
+        # MLH titles repeat "<City> , <State> <Event>" before the date and "<City>, <State>, <CC>" after it.
+        loc_hint = [p.strip() for p in re.split(r"[,，]", after_date or location) if p.strip()]
+        cleaned_mlh = raw_name
+        if len(loc_hint) >= 2:
+            prefix_re = re.compile(
+                r"^" + re.escape(loc_hint[0]) + r"\s*,\s*" + re.escape(loc_hint[1]) + r"\s+",
+                re.IGNORECASE,
+            )
+            cleaned_mlh = prefix_re.sub("", cleaned_mlh).strip()
+        if cleaned_mlh == raw_name and " , " in raw_name:
+            # Handle street-address prefixes like "Union , 1075 Morris Ave, Union, NJ 07083 KeanUHackThis"
+            cleaned_mlh = re.sub(
+                r"^[^,]{2,28}\s*,\s*(?:\d{1,5}\s+[^,]{3,40},\s*[^,]{2,24},\s*[A-Z]{2}\s+\d{5}\s+|[A-Za-z .'-]{2,20}\s+)",
+                "",
+                cleaned_mlh,
+            ).strip()
+        if cleaned_mlh and len(cleaned_mlh) >= 4:
+            raw_name = cleaned_mlh
+        card["headline"] = raw_name if re.search(r"黑客松|hack", raw_name, re.IGNORECASE) else f"{raw_name} · 黑客松"
         salary = ""
     elif slug == "kaggle-competitions-watch":
         label = "竞赛"
@@ -146,7 +166,23 @@ def facts(opp, track, employment, card):
                 ),
                 None,
             )
-            card["headline"] = role or org + " · 招聘信息"
+            if role:
+                from types import SimpleNamespace
+
+                from .card_headlines import headline as extract_headline
+
+                probe = SimpleNamespace(
+                    title=role,
+                    institution=org,
+                    platform=getattr(opp, "platform", ""),
+                    category=opp.category,
+                    subfield_label="",
+                )
+                localized = extract_headline(probe, role, "原文", track="employment")
+                card["headline"] = localized["headline"]
+                card["headline_kind"] = localized["headline_kind"]
+            else:
+                card["headline"] = org + " · 招聘信息"
             pay = next((s for s in parts[1:] if len(s) < 70 and _PRICE.search(s)), None)
             if pay:
                 salary = pay

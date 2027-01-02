@@ -329,10 +329,12 @@ def headline(opp, title, title_kind, *, track=""):
     if explicit_intern and re.search(r"\b(?:20\d{2})\b",body):
         year=re.search(r"\b(?:20\d{2})\b",body).group()
         h=year+" "+h
-    if not keywords and role in {"机会","岗位机会","科研岗位","学术会议","博士生机会","硕士机会","暑研／实习"}:
+    if not keywords and role in {"机会","岗位机会","科研岗位","学术会议","博士生机会","硕士机会","暑研／实习","实习","暑期实习"}:
         institution=_short_org(opp)
         if institution:
-            h=role+" · "+institution
+            h=f"{institution} · {role}" if role in {"实习","暑期实习","暑研／实习"} else f"{role} · {institution}"
+        elif re.fullmatch(r"[A-Z][A-Z0-9-]{2,14}", body):
+            h=f"{body} · {role}"
         # A broad label must not pretend to be a complete Chinese translation.
     return {"headline":h,"headline_kind":"关键词提炼","headline_keywords":keywords}
 
@@ -426,12 +428,42 @@ _TOPICS.update({
     "artificial intelligence": "人工智能",
     "ai": "人工智能",
     "deal operations": "交易运营",
+    "materials science": "材料科学",
+    "microsoft research": "微软研究院（MSR）",
+    "ml ops": "MLOps",
+    "mlops": "MLOps",
+    "offensive security": "攻防安全",
+    "red team": "红队安全",
+    "ot cybersecurity": "工控网络安全",
+    "cybersecurity": "网络安全",
+    "ai writing": "AI 写作",
+    "systems": "系统架构",
+    "marketplace": "电商平台",
+    "erp": "ERP 系统",
+    "ai projects": "AI 项目",
 })
 _TOPIC_RE = re.compile(r"(?<![a-z0-9])(?:"+"|".join(map(re.escape, sorted(_TOPICS,key=len,reverse=True)))+r")(?![a-z0-9])",re.IGNORECASE|re.ASCII)
 # Role refinements have precedence over broad single-word roles.
 _ROLES = (
     ("research experience for undergraduates","本科生科研项目"),
     ("reu student","本科生科研项目"),
+    ("open pi positions","课题组负责人（PI）岗位"),
+    ("pi positions","课题组负责人（PI）岗位"),
+    ("principal investigator","课题组负责人（PI）"),
+    ("co-founder & cto","联合创始人与 CTO"),
+    ("co-founder","联合创始人"),
+    ("founding software architect","创始软件架构师"),
+    ("software architect","软件架构师"),
+    ("tech lead","技术负责人"),
+    ("customer success lead","客户成功负责人"),
+    ("platform engineer","平台工程师"),
+    ("infrastructure engineer","基础设施工程师"),
+    ("backend engineer","后端工程师"),
+    ("systems engineer","系统工程师"),
+    ("data analyst","数据分析师"),
+    ("writing specialist","内容写作专员"),
+    ("design fellow","设计研究员"),
+    ("cto","CTO"),
     ("scholarships","奖学金"),("scholarship","奖学金"),
     ("summerresearch","暑期科研项目"),
     ("audiobook specialists","有声书制作专员"),

@@ -431,8 +431,35 @@ export function EmploymentBoard({
       )}
 
       {!loading && pool.length > 0 && filtered.length === 0 && (
-        <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-          {matches.pending ? "正在检索…" : "没有匹配的岗位。试试其他关键词或清除筛选。"}
+        <div className="editorial-sheet muted" style={{ textAlign: "center", padding: "36px 20px" }}>
+          <div role="status" style={{ fontSize: 15, color: "var(--text)", fontWeight: 560 }}>
+            {matches.pending ? "正在检索…" : "当前条件下没有匹配的就业机会"}
+          </div>
+          {!matches.pending && (
+            <>
+              <p style={{ fontSize: 13.5, margin: "8px auto 14px", maxWidth: "48ch" }}>
+                {[
+                  search.trim() && `搜索词「${search.trim()}」`,
+                  kindFilter !== "all" && KIND_META[kindFilter].label,
+                  regionFilter !== "all" && (regionFilter === "china" ? "国内" : "海外"),
+                  work !== "all" && ({ remote: "远程", hybrid: "混合办公", onsite: "现场" }[work]),
+                  platform !== "all" && `平台：${platform}`,
+                  salaryOnly && "仅明确薪资",
+                  highFitOnly && "高匹配",
+                  funnelFilter !== "all" && STATUS_META[funnelFilter].label,
+                ].filter(Boolean).join(" · ") || "筛选范围较窄"}
+                。未自动放宽条件以保证准确。
+              </p>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+                <button type="button" className="btn sm primary" onClick={clearFilters}>
+                  清除筛选 · 扩大范围
+                </button>
+                <button type="button" className="btn sm" onClick={() => onChange("research")}>
+                  切换到科研版
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
