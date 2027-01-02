@@ -19,6 +19,9 @@ def test_release_versions_agree():
         json.loads(Path("src-tauri/tauri.conf.json").read_text(encoding="utf8"))["version"]
         == __version__
     )
+    assert f"OpportunityRadar-{__version__}-x64.exe" in Path("scripts/windows/setup.nsi").read_text(
+        encoding="utf8"
+    )
     assert f'"DisplayVersion" "{__version__}"' in Path("scripts/windows/setup.nsi").read_text(
         encoding="utf8"
     )

@@ -157,3 +157,33 @@ def test_comment_and_directory_are_not_single_remote_internships():
     x.source.slug = "huggingface-careers-watch"
     x.url = "https://apply.workable.com/huggingface/"
     assert facts(x, "employment", {}, {"headline": "job"})["directory"]
+
+
+def test_retry_selects_only_failed_enabled_sources(monkeypatch):
+    from opportunity_radar.ingestion import sync
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        for i, (error, enabled, state) in enumerate(
+            [
+                ("offline", True, "ACTIVE"),
+                (None, True, "ACTIVE"),
+                ("timeout", False, "ACTIVE"),
+                ("timeout", True, "PAUSED"),
+                ("", True, "ACTIVE"),
+                ("timeout", True, "PROBATION"),
+            ],
+            1,
+        ):
+            s = fixture_item(i).source
+            s.last_error, s.enabled, s.lifecycle_status = error, enabled, state
+            db.add(s)
+        db.commit()
+
+        def mock_sync(session, source, dry_run):
+            return sync.SourceSyncResult(slug=source.slug, status="succeeded")
+
+        monkeypatch.setattr(sync, "_sync_source", mock_sync)
+        result = sync.run_sync(db, failed_only=True, dry_run=True)
+        assert [x.slug for x in result.results] == ["example-1", "example-6"]

@@ -12,7 +12,11 @@ SetCompressor /SOLID lzma
 !else
  !define ID "OpportunityRadar"
  !define TITLE "机会雷达"
- OutFile "../../dist/Setup.exe"
+ !ifdef NATIVE
+  OutFile "../../dist/OpportunityRadar-2.2.0-beta.1-x64.exe"
+ !else
+  OutFile "../../dist/Setup.exe"
+ !endif
 !endif
 !ifdef NATIVE
  !undef ID
