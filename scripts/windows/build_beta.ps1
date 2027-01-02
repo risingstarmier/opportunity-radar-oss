@@ -25,7 +25,7 @@ function Invoke-WslBash([string]$Script) {
     $env:WSL_UTF8 = "1"
     try {
         $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Script))
-        & wsl.exe -d $WslDistro -- bash -lc "printf '%s' '$b64' | base64 -d | bash"
+        & wsl.exe -d $WslDistro -- bash -c "printf '%s' '$b64' | base64 -d | bash"
         Assert-BetaBuild
     } finally {
         $env:WSL_UTF8 = $old
@@ -58,7 +58,10 @@ if ($useWslRust) {
     $wslStage = Convert-ToWslPath $hostStage
     $rustScript = @"
 set -euo pipefail
-export PATH="`$HOME/.cargo/bin:`$PATH"
+export PATH="`$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+export CC=/usr/bin/gcc
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=/usr/bin/gcc
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=/usr/bin/x86_64-w64-mingw32-gcc
 WORK="`$HOME/.cache/or-tauri-beta-build"
 mkdir -p "`$WORK/src-tauri"
 rm -rf "`$WORK/src-tauri/src" "`$WORK/src-tauri/shell"
