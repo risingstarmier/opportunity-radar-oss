@@ -62,7 +62,8 @@ def transform(raw: bytes, *, decrypt: bool = False) -> bytes:
 # ---------------------------------------------------------------------------
 
 
-def _keychain_get_or_create_key(*, security_bin: str = "/usr/bin/security") -> bytes:
+def _keychain_get_key(*, security_bin: str = "/usr/bin/security") -> bytes:
+    """Read-only Keychain lookup used by unseal(); never creates or overwrites a master key."""
     service = _keychain_service()
     found = subprocess.run(
         [security_bin, "find-generic-password", "-s", service, "-a", _KEYCHAIN_ACCOUNT, "-w"],
@@ -74,13 +75,32 @@ def _keychain_get_or_create_key(*, security_bin: str = "/usr/bin/security") -> b
         key = base64.b64decode(found.stdout.strip(), validate=True)
         if len(key) == 32:
             return key
+    raise RuntimeError("macOS 钥匙串无法读取应用加密密钥（未找到或访问被拒绝），请解锁钥匙串并使用原用户账户。")
+
+
+def _keychain_get_or_create_key(*, security_bin: str = "/usr/bin/security") -> bytes:
+    """Read existing master key or create ONLY when errSecItemNotFound (rc=44); never overwrites (-U omitted)."""
+    service = _keychain_service()
+    found = subprocess.run(
+        [security_bin, "find-generic-password", "-s", service, "-a", _KEYCHAIN_ACCOUNT, "-w"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if found.returncode == 0 and found.stdout.strip():
+        key = base64.b64decode(found.stdout.strip(), validate=True)
+        if len(key) == 32:
+            return key
+    if found.returncode != 44:
+        raise RuntimeError(
+            f"macOS 钥匙串访问受限或已锁定（状态码 {found.returncode}），已拒绝覆盖现有密钥。"
+        )
     key = secrets.token_bytes(32)
     encoded = base64.b64encode(key).decode("ascii")
     added = subprocess.run(
         [
             security_bin,
             "add-generic-password",
-            "-U",
             "-s",
             service,
             "-a",
@@ -148,7 +168,7 @@ def seal(value):
 
 def unseal(value):
     if isinstance(value, dict) and KEYCHAIN_MARKER in value:
-        return unseal_with_key(value, _keychain_get_or_create_key())
+        return unseal_with_key(value, _keychain_get_key())
     return json.loads(transform(base64.b64decode(value[MARKER], validate=True), decrypt=True))
 
 

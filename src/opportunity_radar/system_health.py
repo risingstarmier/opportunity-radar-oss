@@ -10,7 +10,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from .collectors.web_generic import is_junk_opportunity_entry
-from .config import DESKTOP_DPAPI
+from .config import DESKTOP_PROTECTED
 from .db import engine
 from .heat import recompute_heat_tiers
 from .ingestion.packs import list_source_packs
@@ -148,13 +148,13 @@ def restore_db_backup(filename: str) -> dict[str, Any]:
     finally:
         chk.close()
 
-    if DESKTOP_DPAPI:
+    if DESKTOP_PROTECTED:
         from .desktop_secrets import protect_existing
 
         try:
             protect_existing(src_snap)
         except Exception as exc:
-            raise ValueError("快照内的设置无法由当前 Windows 账户解密。") from exc
+            raise ValueError("快照内的设置无法由当前用户账户解密。") from exc
     engine.dispose()
 
     snap_conn = sqlite3.connect(str(src_snap), timeout=15)

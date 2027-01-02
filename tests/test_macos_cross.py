@@ -51,6 +51,27 @@ def test_macos_keychain_seal_unseal_and_tamper_detection():
         desktop_secrets.unseal_with_key(tampered, master)
 
 
+def test_macos_keychain_never_overwrites_on_locked_or_denied(monkeypatch):
+    """Transient Keychain deny/lock (rc != 44) must never overwrite an existing master key."""
+    import subprocess
+
+    calls: list[list[str]] = []
+
+    def fake_run(cmd, **_kwargs):
+        calls.append(list(cmd))
+        return subprocess.CompletedProcess(cmd, 128, "", "User interaction is not allowed")
+
+    monkeypatch.setattr(desktop_secrets.subprocess, "run", fake_run)
+    with pytest.raises(RuntimeError, match="拒绝覆盖"):
+        desktop_secrets._keychain_get_or_create_key()
+    assert len(calls) == 1 and calls[0][1] == "find-generic-password"
+
+    calls.clear()
+    with pytest.raises(RuntimeError, match="无法读取"):
+        desktop_secrets._keychain_get_key()
+    assert len(calls) == 1 and calls[0][1] == "find-generic-password"
+
+
 def test_cross_platform_instance_lock(tmp_path: Path):
     lock_file = tmp_path / "instance.lock"
     with (

@@ -40,12 +40,15 @@ jobs:
           $env:PATH = "C:\Program Files (x86)\NSIS;$env:PATH"
           .\scripts\windows\build_beta.ps1 -MakeNSIS "C:\Program Files (x86)\NSIS\makensis.exe"
       - name: Optional Authenticode Code Signing
-        if: ${{ secrets.WINDOWS_CERT_PFX_B64 != '' }}
         shell: pwsh
         env:
           CERT_B64: ${{ secrets.WINDOWS_CERT_PFX_B64 }}
           CERT_PWD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
+          if (-not $env:CERT_B64) {
+            Write-Host "No WINDOWS_CERT_PFX_B64 secret configured; skipping Authenticode signing."
+            exit 0
+          }
           $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_B64))
           $exe = Get-ChildItem dist\OpportunityRadar-*-x64.exe | Select-Object -First 1
@@ -111,7 +114,7 @@ jobs:
               --asset "windows-x64=$WIN_EXE" \
               --asset "macos-arm64=$MAC_ARM" \
               --asset "macos-x64=$MAC_X64" \
-              --key-env-value "$OR_RELEASE_SIGNING_KEY" \
+              --key-env OR_RELEASE_SIGNING_KEY \
               -o release-assets/release-manifest.json
             python3 scripts/release/prepare_release.py \
               "$WIN_EXE" "$MAC_ARM" "$MAC_X64" release-assets/release-manifest.json \

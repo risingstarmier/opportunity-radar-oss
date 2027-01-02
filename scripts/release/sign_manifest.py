@@ -10,6 +10,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import secrets
 import sys
 from datetime import UTC, datetime
@@ -55,11 +56,14 @@ def cmd_keygen(args: argparse.Namespace) -> int:
 
 
 def cmd_sign(args: argparse.Namespace) -> int:
-    seed_b64 = (
-        Path(args.key_file).read_text(encoding="utf-8").strip()
-        if args.key_file
-        else args.key_env_value.strip()
-    )
+    if args.key_file:
+        seed_b64 = Path(args.key_file).read_text(encoding="utf-8").strip()
+    elif args.key_env:
+        seed_b64 = (os.environ.get(args.key_env) or "").strip()
+        if not seed_b64:
+            sys.exit(f"Environment variable {args.key_env} is empty or unset")
+    else:
+        seed_b64 = args.key_env_value.strip()
     seed = base64.b64decode(seed_b64, validate=True)
     pub = ed25519_public_key(seed)
 
@@ -133,6 +137,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     group = p_sign.add_mutually_exclusive_group(required=True)
     group.add_argument("--key-file", help="Path to base64 32-byte Ed25519 private seed")
+    group.add_argument(
+        "--key-env",
+        help="Environment variable name holding base64 32-byte Ed25519 private seed (recommended for CI)",
+    )
     group.add_argument("--key-env-value", help="Base64 32-byte Ed25519 private seed string")
     p_sign.add_argument("-o", "--output", default="dist/release-manifest.json")
     p_sign.set_defaults(func=cmd_sign)

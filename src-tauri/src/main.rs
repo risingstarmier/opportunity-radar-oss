@@ -266,9 +266,11 @@ fn main() {
                 if launch(handle.clone(), run.clone(), port).is_err() {
                     stop(&run);
                     if let Some(w) = handle.get_webview_window("main") {
-                        let _ = w.navigate(
-                            tauri::Url::parse("http://tauri.localhost/index.html#error").unwrap(),
-                        );
+                        #[cfg(target_os = "windows")]
+                        let err_url = "http://tauri.localhost/index.html#error";
+                        #[cfg(not(target_os = "windows"))]
+                        let err_url = "tauri://localhost/index.html#error";
+                        let _ = w.navigate(tauri::Url::parse(err_url).unwrap());
                         show(&handle);
                     }
                 }

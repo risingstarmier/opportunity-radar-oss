@@ -323,7 +323,7 @@ def _validate_slug_list(raw: Any, allowed: set[str], where: str) -> list[str]:
     if raw is None:
         return []
     if not isinstance(raw, list):
-        raise ValueError(f"{where}名单格式不正确")
+        raise ValueError(f"{where}名单格式不正确")  # noqa: TRY004
     out: list[str] = []
     for item in raw:
         s = str(item).strip()
@@ -607,7 +607,7 @@ def _normalize_topic_write(
     raw: Any, allowed: set[str], existing_ids: set[str], where: str
 ) -> dict[str, Any]:
     if not isinstance(raw, dict):
-        raise ValueError(f"{where}格式不正确")
+        raise ValueError(f"{where}格式不正确")  # noqa: TRY004
     label = str(raw.get("label") or "").strip()
     if not label:
         raise ValueError("主题名称不能为空")

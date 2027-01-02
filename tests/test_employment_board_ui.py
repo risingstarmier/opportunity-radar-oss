@@ -57,9 +57,11 @@ def test_employment_meta_normalization_and_kind_inference() -> None:
         summary = "每周 5 天，实习 3 个月，提供转正与导师指导。"
         funding = "月薪 10k–15k，五险一金"
         eligibility = "本科及以上"
-        tags = ["ai"]
         detail_text = ""
-        employment_meta = {"kind": "internship", "salary": "月薪 10k–15k"}
+
+        def __init__(self) -> None:
+            self.tags = ["ai"]
+            self.employment_meta = {"kind": "internship", "salary": "月薪 10k–15k"}
 
     view = build_employment_view(_Opp())
     assert view["kind"] == "internship"

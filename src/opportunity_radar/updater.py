@@ -569,7 +569,17 @@ def prepare_and_launch_staged_update(
         meta_path.unlink(missing_ok=True)
         raise UpdateVerificationError("暂存安装包二次校验失败，已拒绝启动安装。")
 
-    # Mandatory pre-upgrade SHA-256 verified backup before handing off to installer.
+    # Flush SQLite WAL (best-effort) before taking a SHA-256 verified profile backup.
+    db_file = home_dir / "data" / "opportunity_radar.db"
+    if db_file.is_file():
+        import sqlite3
+
+        try:
+            with sqlite3.connect(str(db_file), timeout=10) as con:
+                con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except sqlite3.Error:
+            pass
+
     from .maintenance import backup as create_verified_backup
 
     backups_dir = home_dir / "upgrade-backups"

@@ -3,6 +3,7 @@ param(
     [switch]$QA,
     [switch]$UseWsl,
     [switch]$SkipFrontend,
+    [switch]$Offline,
     [string]$WslDistro = "Ubuntu-24.04"
 )
 $ErrorActionPreference = "Stop"
@@ -46,10 +47,17 @@ $setup = if ($QA) { 'Setup-QA.exe' } else { "OpportunityRadar-$version-x64.exe" 
 Write-Host "Preparing clean runtime packaging venv ($packVenv)..."
 $oldUvEnv = $env:UV_PROJECT_ENVIRONMENT
 $env:UV_PROJECT_ENVIRONMENT = $packVenv
+$useOffline = $Offline -or ($env:CI -ne 'true' -and (Test-Path (Join-Path $packVenv "pyvenv.cfg")))
+$uvSyncArgs = @("sync", "--frozen", "--no-dev", "--link-mode=copy")
+$uvPipArgs = @("pip", "install", "--python", $python, "--link-mode=copy", "pyinstaller==6.22.3", "pillow==13.0.0")
+if ($useOffline) {
+    $uvSyncArgs += "--offline"
+    $uvPipArgs += "--offline"
+}
 try {
-    & uv sync --frozen --no-dev --offline --link-mode=copy
+    & uv @uvSyncArgs
     Assert-BetaBuild
-    & uv pip install --python $python --offline --link-mode=copy pyinstaller==6.22.3 pillow==13.0.0
+    & uv @uvPipArgs
     Assert-BetaBuild
 } finally {
     if ($null -eq $oldUvEnv) { Remove-Item Env:UV_PROJECT_ENVIRONMENT -ErrorAction SilentlyContinue }

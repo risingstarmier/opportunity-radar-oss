@@ -111,10 +111,7 @@ printf '%s\n' "$REVISION" > "$MACOS_DIR/build-id.txt"
 cp -f LICENSE "$RES_DIR/LICENSE.txt"
 
 # Collect Python/npm & Rust third-party notices
-"$PACK_VENV/bin/python" -c "
-from pathlib import Path
-import scripts.windows.notices as n
-" 2>/dev/null || true
+"$PACK_VENV/bin/python" scripts/windows/notices.py --output "$RES_DIR/THIRD-PARTY-NOTICES.txt"
 python3 scripts/windows/rust_notices.py "$RES_DIR/RUST-NOTICES.txt" --lockfile src-tauri/Cargo.lock
 
 sed \
