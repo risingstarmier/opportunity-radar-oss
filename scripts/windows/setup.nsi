@@ -12,17 +12,38 @@ SetCompressor /SOLID lzma
 !else
  !define ID "OpportunityRadar"
  !define TITLE "机会雷达"
- OutFile "../../dist/Setup.exe"
+ !ifdef NATIVE
+  OutFile "../../dist/OpportunityRadar-2.2.0-beta.1-x64.exe"
+ !else
+  OutFile "../../dist/Setup.exe"
+ !endif
+!endif
+!ifdef NATIVE
+ !undef ID
+ !undef TITLE
+ !ifdef QA
+  !define ID "OpportunityRadarBetaInstallQA"
+  !define TITLE "机会雷达 Beta QA"
+ !else
+  !define ID "OpportunityRadarBeta"
+  !define TITLE "机会雷达 Beta"
+ !endif
+ !define SERVICE "RadarService.exe"
+ !define PROFILE "OpportunityRadarBeta"
+ !define LINK "${TITLE}"
+!else
+ !define SERVICE "OpportunityRadar.exe"
+ !define PROFILE "OpportunityRadar"
+ !define LINK "${TITLE} (Windows)"
 !endif
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
-!define LINK "${TITLE} (Windows)"
 !define EXE "OpportunityRadar.exe"
 Name "${TITLE}"
-BrandingText "Opportunity Radar   /   2.1.0"
-VIProductVersion "2.1.0.0"
+BrandingText "Opportunity Radar   /   2.2.0-beta.1"
+VIProductVersion "2.2.0.1"
 VIAddVersionKey "ProductName" "Opportunity Radar"
 VIAddVersionKey "FileDescription" "${TITLE} Windows 安装程序"
-VIAddVersionKey "FileVersion" "2.1.0"
+VIAddVersionKey "FileVersion" "2.2.0-beta.1"
 VIAddVersionKey "LegalCopyright" "Opportunity Radar contributors"
 ShowInstDetails show
 ShowUninstDetails show
@@ -35,7 +56,11 @@ ShowUninstDetails show
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\app\${EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "打开${TITLE}"
+!ifdef NATIVE
+!define MUI_FINISHPAGE_TEXT "从桌面或开始菜单打开机会雷达 Beta。关闭窗口后仍可在托盘中打开、暂停同步或退出。正式版的数据独立保存。"
+!else
 !define MUI_FINISHPAGE_TEXT "从桌面或开始菜单打开机会雷达。关闭浏览器后，后台服务会继续运行。要完全退出，请在控制中心选择「停止并退出」。"
+!endif
 !insertmacro MUI_PAGE_FINISH
 !define MUI_UNCONFIRMPAGE_TEXT_TOP "将停止后台服务并移除程序和快捷方式。默认保留数据库、密钥、信源及备份。下一步可以选择是否永久删除这些数据。"
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -84,8 +109,8 @@ Function "${Init}"
   CreateDirectory "$QADesktop"
   CreateDirectory "$QAPrograms"
  !endif
- StrCpy $ProfileDir "$Base\OpportunityRadar"
- StrCpy $INSTDIR "$Base\Programs\OpportunityRadar"
+ StrCpy $ProfileDir "$Base\${PROFILE}"
+ StrCpy $INSTDIR "$Base\Programs\${PROFILE}"
  !insertmacro RequirePlain "$INSTDIR"
  !insertmacro RequirePlain "$INSTDIR\app"
  !insertmacro RequirePlain "$INSTDIR\stage"
@@ -121,7 +146,7 @@ Function ${Prefix}CloseService
  ${EndIf}
  ${If} $1 != 32
  ${OrIf} $Remaining == 0
-  !insertmacro Fail "无法独占用户目录。请在控制中心停止服务，等待任务完成后重试。"
+  !insertmacro Fail "无法独占用户目录。请从托盘退出机会雷达，等待任务完成后重试。"
  ${EndIf}
  System::Call 'kernel32::CreateFileW(w "$ProfileDir\stop.request", i 0x40000000, i 7, p 0, i 4, i 0x00200000, p 0) p.r2'
  System::Call 'kernel32::CloseHandle(p r2)'
@@ -146,6 +171,12 @@ FunctionEnd
 !include "../../build/runtime-files.nsh"
 
 Section "机会雷达"
+ !ifdef NATIVE
+  IfFileExists "$PROGRAMFILES32\Microsoft\EdgeWebView\Application\*.*" runtime_ok 0
+  IfFileExists "$LOCALAPPDATA\Microsoft\EdgeWebView\Application\*.*" runtime_ok 0
+  !insertmacro Fail "缺少 WebView2。请安装 Microsoft Edge WebView2 Runtime 后重试。"
+  runtime_ok:
+ !endif
  ${IfNot} ${FileExists} "$INSTDIR\radar.install"
   ${If} ${FileExists} "$INSTDIR\*.*"
   ${OrIf} ${FileExists} "$QADesktop\${LINK}.lnk"
@@ -169,7 +200,8 @@ Section "机会雷达"
  Call CloseService
  DetailPrint "正在校验并备份已有数据…"
  ClearErrors
- ExecWait '"$INSTDIR\stage\${EXE}" --setup-backup' $0
+ nsExec::Exec '"$INSTDIR\stage\${SERVICE}" --setup-backup'
+ Pop $0
  ${If} ${Errors}
  ${OrIf} $0 != 0
   !insertmacro RemoveRuntime "stage"
@@ -205,7 +237,7 @@ Section "机会雷达"
  CreateShortCut "$QADesktop\${LINK}.lnk" "$INSTDIR\app\${EXE}"
  CreateShortCut "$QAPrograms\${LINK}.lnk" "$INSTDIR\app\${EXE}"
  WriteRegStr HKCU "${REG}" "DisplayName" "${LINK}"
- WriteRegStr HKCU "${REG}" "DisplayVersion" "2.1.0"
+ WriteRegStr HKCU "${REG}" "DisplayVersion" "2.2.0-beta.1"
  WriteRegStr HKCU "${REG}" "Publisher" "Opportunity Radar"
  WriteRegStr HKCU "${REG}" "InstallLocation" "$INSTDIR"
  WriteRegStr HKCU "${REG}" "DisplayIcon" "$INSTDIR\app\${EXE}"
@@ -231,7 +263,8 @@ Section "Uninstall"
  Call un.CloseService
  ${If} $Purge == 1
   ClearErrors
-  ExecWait '"$INSTDIR\app\${EXE}" --uninstall-personal-data' $0
+  nsExec::Exec '"$INSTDIR\app\${SERVICE}" --uninstall-personal-data'
+  Pop $0
   ${If} ${Errors}
   ${OrIf} $0 != 0
    !insertmacro Fail "未能完成数据清理，请检查目录权限。程序仍保留。"

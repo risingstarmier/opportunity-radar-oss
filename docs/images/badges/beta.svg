@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="22" role="img" aria-label="beta v2.2.0-beta.1">
+  <title>beta v2.2.0-beta.1</title>
+  <rect width="150" height="22" rx="5" fill="#343e4d"/>
+  <path d="M44 0h101q5 0 5 5v12q0 5-5 5H44Z" fill="#7c3aed"/>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+    <text x="22.0" y="15">beta</text>
+    <text x="97.0" y="15">v2.2.0-beta.1</text>
+  </g>
+</svg>

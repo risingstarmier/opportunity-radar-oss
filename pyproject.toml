@@ -1,6 +1,6 @@
 [project]
 name = "opportunity-radar"
-version = "2.1.0"
+version = "2.2.0-beta.1"
 description = "Standalone local-first opportunity monitoring and source curation workbench."
 requires-python = ">=3.11"
 dependencies = [

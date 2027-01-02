@@ -462,10 +462,12 @@ export function SourceManager({ focus, initialSlug, onReturn, initialDiscoverGoa
   });
 
   const toggleMut = useMutation({
-    mutationFn: (s: SourceItem) =>
-      api.updateSource(s.slug, {
-        lifecycle_status: ["ACTIVE", "PROBATION"].includes(s.lifecycle_status) ? "PAUSED" : "ACTIVE",
-      }),
+    mutationFn: (s: SourceItem) => {
+      const isActive = s.enabled && ["ACTIVE", "PROBATION"].includes(s.lifecycle_status);
+      return api.updateSource(s.slug, {
+        lifecycle_status: isActive ? "PAUSED" : "ACTIVE",
+      });
+    },
     onSuccess: (src) => {
       onToast(`${src.name} → ${LIFECYCLE_LABEL[src.lifecycle_status] ?? src.lifecycle_status}`);
       invalidate();
@@ -1701,8 +1703,8 @@ export function SourceManager({ focus, initialSlug, onReturn, initialDiscoverGoa
                       </div>
                     )}
                   </div>
-                  <span className={LIFECYCLE_CLASS[src.lifecycle_status] ?? "chip"}>
-                    {LIFECYCLE_LABEL[src.lifecycle_status] ?? src.lifecycle_status}
+                  <span className={active ? (LIFECYCLE_CLASS[src.lifecycle_status] ?? "chip") : "chip warn"}>
+                    {active ? (LIFECYCLE_LABEL[src.lifecycle_status] ?? src.lifecycle_status) : (src.lifecycle_status === "ARCHIVED" ? "归档" : "暂停")}
                   </span>
                 </div>
                 <div className="source-url" title={src.url}>

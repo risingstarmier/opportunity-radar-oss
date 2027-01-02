@@ -61,7 +61,8 @@ export interface BriefingArticle {
     aid?: string; aid_label?: string; condition?: string; event?: string;
     department?: string; directory?: boolean;
     headline?:string; headline_kind?:string; headline_keywords?:string[]; title?:string; intro?:string; title_kind?:string; intro_kind?:string; kind:string; excerpt:string; location:string; eligibility:string; funding:string; salary:string; mode:string };
-  track?: "employment" | "research" | "";
+  track?: "employment" | "research" | "pending" | "";
+  track_reason?:string;
   id: number;
   title: string;
   url: string;

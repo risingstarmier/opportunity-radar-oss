@@ -23,3 +23,5 @@ build/
 Thumbs.db
 coverage/
 playwright-report/
+/src-tauri/target/
+/src-tauri/gen/

@@ -83,9 +83,19 @@ def run_autopilot_cycle(db: Session, *, force_push: bool | None = None) -> dict[
         _RUN_LOCK.release()
 
 
+def paused() -> bool:
+    from pathlib import Path
+
+    from .config import DESKTOP_HOME
+
+    return bool(DESKTOP_HOME and (Path(DESKTOP_HOME) / "paused").exists())
+
+
 def _loop() -> None:
     while not _STOP_EVENT.wait(timeout=45.0):
         try:
+            if paused():
+                continue
             now_local = datetime.now()
             today = now_local.date().isoformat()
             hhmm = now_local.strftime("%H:%M")

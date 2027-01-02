@@ -1,3 +1,6 @@
+import { RadarActivity, useSyncStatus } from "./RadarActivity";
+import type { BriefingArticle } from "../types";
+import { parseSmartQuery } from "../lib/smartSearch";
 import { useState } from "react";
 import { Welcome, useTaste } from "./Taste";
 import { Briefcase, GraduationCap, Plus, Radio, RefreshCw } from "lucide-react";
@@ -10,13 +13,19 @@ interface HeaderProps {
   onChange: (mode: BoardMode) => void;
   onSources: () => void;
   onAdd?: () => void;
-  onRefresh: () => void;
-  busy: boolean;
+  items:BriefingArticle[];
+  query:string;
+  setQuery:(value:string)=>void;
   count: number;
   search: ReactNode;
 }
 
-export function BoardHeader({mode, onChange, onSources, onAdd, onRefresh, busy, count, search}: HeaderProps) {
+export function BoardHeader({mode, onChange, onSources, onAdd, items, query, setQuery, count, search}: HeaderProps) {
+  const sync = useSyncStatus();
+  const busy=sync.busy;
+  const onRefresh=()=>sync.start.mutate(false);
+  const parsed=query.trim()?parseSmartQuery(query):null;
+  const filters=parsed ? [...parsed.clauses.map(c=>c.label),...parsed.excludedFacets.map(t=>"排除 "+t),...(parsed.onlyOpen?["未截止"]:[])] : [];
   const [edit,setEdit]=useState(false);
   const taste=useTaste(mode);
   const jobs = mode === "employment";
@@ -75,9 +84,9 @@ export function BoardHeader({mode, onChange, onSources, onAdd, onRefresh, busy, 
         <div className="radar-actions">
           <button type="button" onClick={onSources}><Radio size={16} />管理来源</button>
           {onAdd && <button type="button" onClick={onAdd}><Plus size={16} />添加机会</button>}
-          <button type="button" disabled={busy} onClick={onRefresh}>
-            <RefreshCw size={15} className={busy ? "spin" : ""}/>{busy ? "同步中…" : "刷新来源"}
-          </button>
+          {sync.local && <button type="button" disabled={busy || sync.state.data?.paused} onClick={onRefresh}>
+            <RefreshCw size={15} className={busy ? "spin" : ""}/>{busy ? "同步中…" : sync.state.data?.paused?"已暂停":"同步来源"}
+          </button>}
         </div>
       </div>
       <div className="radar-title">
@@ -87,6 +96,10 @@ export function BoardHeader({mode, onChange, onSources, onAdd, onRefresh, busy, 
 
       </div>
       <div className="radar-search">{search}</div>
-    </section></>
+      {filters.length>1 && <div className="intent-tokens" aria-label="已识别条件">
+        {filters.map((c,i)=><span key={i}>{c}</span>)}<button onClick={()=>setQuery("")}>清空</button>
+      </div>}
+    </section>
+    <RadarActivity items={items} sync={sync} mode={mode}/></>
   );
 }

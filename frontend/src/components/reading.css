@@ -18,9 +18,9 @@
 .reader .reading-row[aria-current=true]:not(.btn) { background:var(--accent-soft) }
 .reader .reading-row[aria-current=true] strong,.reader summary,.reader a { color:var(--accent-text) }
 .reader span,.reader dt { color:var(--text-secondary);font-size:14px }
-.reader article { position:sticky;top:0;padding:48px 38px }
-.reader article h2 { margin:12px 0 18px }
-.reader p { line-height:1.85;white-space:pre-line }
+.reader article { position:sticky;top:0;padding:44px 38px;max-width:66ch }
+.reader article h2 { margin:12px 0 18px;text-wrap:balance }
+.reader p { line-height:1.76;white-space:pre-line }
 .reader dl { border-block:1px solid var(--border);padding:24px 0;display:grid;grid-template-columns:74px 1fr;gap:16px }
 .reader dd { margin:0 }
 .reader footer { margin-top:30px;gap:22px;flex-wrap:wrap }

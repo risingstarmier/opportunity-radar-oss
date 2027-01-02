@@ -2,6 +2,15 @@
 
 [发布页](https://github.com/risingstarmier/opportunity-radar-oss/releases) · [更新步骤](docs/getting-started.md#更新并保留数据)
 
+## 2.2.0-beta.1 · 2027-01-02（预发布审核版）
+
+- **独立原生桌面应用与跨平台架构**：引入 Tauri 2 + Rust 宿主与 Python/FastAPI sidecar（支持系统托盘、单实例锁、动态回环端口、一次性票据 `WindowGate` 鉴权与移除冗余 `Windows` 标签）；补齐 macOS 跨平台适配（`~/Library/Application Support/OpportunityRadarBeta`、Dock 重开唤醒、Login Keychain 密封后端 `__or_keychain_v1__`、POSIX `fcntl.flock` / `SIGTERM` 与 `.app`/`.dmg` 打包脚本）及 GitHub Actions 多平台 CI / Draft Release 流水线。
+- **Apple HIG 视觉精修与 WCAG AA 对比度**：重构 5 层结果卡片层级与深色 Spotlight 风格半透明搜索条；浅/深色色板通过 WCAG AA 自动化对比度核验，补充全局焦点环、减动效支持与 66ch 阅读桌行宽；优化克制空态（显式列出筛选条件与一键「清除筛选 · 扩大范围」）；补齐 Hacker News 岗位中文化标题与 MLH 黑客松名称清理；全断点 `320–1280px` 零横向溢出。
+- **双雷达互斥、事件聚类与无 Key 优先**：后端 `radar_scope.py` 统一判定科研/就业/待分类并支持人工改归属；就业详情补齐「分析原文」与无 Key 受控提示；独立事件时间线与跨重启持久化手动拆分；修复信源启停锁步同步与仅重试失败启用源。
+- **性能拆包与签名更新协议**：前端 11 个次级弹窗/抽屉按需 `React.lazy` 拆包与 vendor 分块（主入口 JS 850.44 kB → 179.80 kB，-78.9%）；通过 10,000 条记录隔离基准压测（峰值内存 83.1 MiB）。新增纯标准库 RFC 8032 Ed25519 + SHA-256 签名更新协议、离线签名 CLI 与升级前自动校验备份回滚机制。详见 [PROGRESS.md](PROGRESS.md)、[docs/MACOS-SETUP.md](docs/MACOS-SETUP.md) 与 [docs/RELEASE-GUIDE.md](docs/RELEASE-GUIDE.md)。
+
+**English** — Native Tauri 2 + Rust desktop beta with cross-platform Windows/macOS architecture (DPAPI + macOS Login Keychain, POSIX sidecar locks, `.app`/`.dmg` build pipeline, multi-OS GitHub Actions Draft Release), Apple HIG visual & WCAG AA refinement (5-layer cards, dark Spotlight search bar, calm empty states, localized HN/MLH headlines, zero overflow from 320px to 1280px), 78.9% main JS bundle reduction (`179.80 kB`) verified at 10,000 records, and an RFC 8032 Ed25519 + SHA-256 signed update protocol with automatic pre-upgrade backups.
+
 ## 2.1.0 · 2027-01-01
 
 - 科研和就业共用一套结果卡片。区分博士与博士后、硕博合招与单一学位、岗位与目录。详情保留资格条件和原文，列表优先显示机构、地点、资助或薪资和时限。

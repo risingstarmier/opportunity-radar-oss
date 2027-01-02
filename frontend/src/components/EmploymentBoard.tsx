@@ -8,8 +8,8 @@ import { useTaste, personalize } from "./Taste";
 import { useDiscovery } from "./Discovery";
 import { BoardHeader, type BoardMode } from "./BoardHeader";
 import { Dictation } from "./Dictation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Briefcase,
   GraduationCap,
@@ -91,6 +91,8 @@ function kindOf(art: BriefingArticle): EmploymentKind {
 
   const cat = art.opportunity?.category || art.type || "";
   const text = `${art.opportunity?.zh_title || art.zh_title || ""} ${art.title || ""}`;
+  if (art.card?.stage === "黑客松" || art.card?.stage==="竞赛") return "project";
+  if (art.card?.stage==="创业") return "venture";
   if (raw === "project" && /黑客松|hackathon|开源之夏|gsoc|编程竞赛|算法竞赛/i.test(text)) return raw;
   if (raw === "venture" && /孵化器|加速器|创业营|startup school|accelerator/i.test(text)) return raw;
   if (art.track === "employment") {
@@ -106,10 +108,7 @@ function kindOf(art: BriefingArticle): EmploymentKind {
 }
 
 export function belongsToJobs(art: BriefingArticle) {
-  if (art.track) return art.track === "employment";
-  const category = art.opportunity?.category || art.type;
-  if (["phd", "master", "conference"].includes(category)) return false;
-  return kindOf(art) !== "other" || category === "job";
+  return art.track === "employment";
 }
 
 function hasPay(value?: string) {
@@ -167,8 +166,7 @@ export function EmploymentBoard({
   const [sortBy, setSortBy] = useState<SortKey>("match");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const taste=useTaste("employment");
-  const [refreshFollow, setRefreshFollow] = useState(false);
-  const refreshStartRef = useRef(0);
+  useEffect(()=>{if(!active)setSelectedId(null)},[active]);
 
   useEffect(() => {
     if (!externalSearch) return;
@@ -191,7 +189,7 @@ export function EmploymentBoard({
   }, [externalSelectedId, onClearExternalSelected]);
 
   const selected = useMemo(
-    () => (selectedId === null ? null : items.find((it) => it.id === selectedId) ?? null),
+    () => (selectedId === null ? null : items.find((it) => it.id === selectedId && belongsToJobs(it)) ?? null),
     [items, selectedId],
   );
 
@@ -214,23 +212,6 @@ export function EmploymentBoard({
     onError: (err: Error) => onToast(`操作失败: ${err.message}`),
   });
 
-  const refreshMut = useMutation({
-    mutationFn: api.refreshOpportunities,
-    onSuccess: (res) => {
-      if (res.status === "started") {
-        refreshStartRef.current = Date.now();
-        setRefreshFollow(true);
-        onToast("已开始后台刷新，完成后自动提示");
-        void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
-        return;
-      }
-      onToast(`同步完成：拉取 ${res.fetched ?? 0}，新增 ${res.inserted ?? 0}，更新 ${res.updated ?? 0}`);
-      void qc.invalidateQueries({ queryKey: ["briefing"] });
-      void qc.invalidateQueries({ queryKey: ["sources"] });
-    },
-    onError: (err: Error) => onToast(`刷新失败: ${err.message}`),
-  });
-
   const enrichMut = useMutation({
     mutationFn: () => api.enrichOpportunities({ limit: 32 }),
     onSuccess: (res) => {
@@ -241,25 +222,14 @@ export function EmploymentBoard({
     onError: (err: Error) => onToast(`提炼失败: ${err.message}`),
   });
 
-  const progressQ = useQuery({
-    queryKey: ["jobs-tasks-progress"],
-    queryFn: api.tasksProgress,
-    enabled: refreshFollow || enrichMut.isPending,
-    refetchInterval: refreshFollow || enrichMut.isPending ? 800 : false,
+  const deepOneMut = useMutation({
+    mutationFn: (id: number) => api.deepEnrichOne(id, true),
+    onSuccess: (res) => {
+      onToast(res.message);
+      void qc.invalidateQueries({ queryKey: ["briefing"] });
+    },
+    onError: (err: Error) => onToast(`无法获取原文: ${err.message}`),
   });
-
-  useEffect(() => {
-    if (!refreshFollow) return;
-    const p = progressQ.data;
-    if (!p || progressQ.dataUpdatedAt < refreshStartRef.current) return;
-    const active = Boolean(p.refresh?.running || p.sync?.running || p.enrich?.running);
-    if (active) return;
-    setRefreshFollow(false);
-    void qc.invalidateQueries({ queryKey: ["briefing"] });
-    void qc.invalidateQueries({ queryKey: ["sources"] });
-    void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
-    if (p.refresh?.label) onToast(p.refresh.label);
-  }, [refreshFollow, progressQ.data, progressQ.dataUpdatedAt, qc, onToast]);
 
   const pool = useMemo(
     () => items.filter((it) => it.opportunity?.fit_label !== "irrelevant" && belongsToJobs(it)),
@@ -353,7 +323,7 @@ export function EmploymentBoard({
     statusMut.mutate({ id: art.id, user_status: cur === "new" ? "saved" : "new" });
   };
 
-  const scanning = refreshMut.isPending || refreshFollow;
+
   const extraFilters = Number(highFitOnly) + Number(salaryOnly) + Number(work !== "all") + Number(platform !== "all");
   const hasFilters = Boolean(extraFilters || kindFilter !== "all" || regionFilter !== "all" || funnelFilter !== "all" || search);
   const clearFilters = () => {
@@ -375,7 +345,7 @@ export function EmploymentBoard({
     <div className="employment-board">
       <BoardHeader mode="employment" onChange={onChange} count={filtered.length}
         onSources={() => onSources()} onAdd={() => onOpenClip?.("")}
-        busy={scanning} onRefresh={() => refreshMut.mutate()} search={
+        items={items} query={search} setQuery={setSearch} search={
           <div className="opp-search-group">
             <div className="opp-quick-search">
               <Search size={17}/>
@@ -461,8 +431,35 @@ export function EmploymentBoard({
       )}
 
       {!loading && pool.length > 0 && filtered.length === 0 && (
-        <div className="editorial-sheet muted" style={{ textAlign: "center" }}>
-          {matches.pending ? "正在检索…" : "没有匹配的岗位。试试其他关键词或清除筛选。"}
+        <div className="editorial-sheet muted" style={{ textAlign: "center", padding: "36px 20px" }}>
+          <div role="status" style={{ fontSize: 15, color: "var(--text)", fontWeight: 560 }}>
+            {matches.pending ? "正在检索…" : "当前条件下没有匹配的就业机会"}
+          </div>
+          {!matches.pending && (
+            <>
+              <p style={{ fontSize: 13.5, margin: "8px auto 14px", maxWidth: "48ch" }}>
+                {[
+                  search.trim() && `搜索词「${search.trim()}」`,
+                  kindFilter !== "all" && KIND_META[kindFilter].label,
+                  regionFilter !== "all" && (regionFilter === "china" ? "国内" : "海外"),
+                  work !== "all" && ({ remote: "远程", hybrid: "混合办公", onsite: "现场" }[work]),
+                  platform !== "all" && `平台：${platform}`,
+                  salaryOnly && "仅明确薪资",
+                  highFitOnly && "高匹配",
+                  funnelFilter !== "all" && STATUS_META[funnelFilter].label,
+                ].filter(Boolean).join(" · ") || "筛选范围较窄"}
+                。未自动放宽条件以保证准确。
+              </p>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+                <button type="button" className="btn sm primary" onClick={clearFilters}>
+                  清除筛选 · 扩大范围
+                </button>
+                <button type="button" className="btn sm" onClick={() => onChange("research")}>
+                  切换到科研版
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -493,6 +490,9 @@ export function EmploymentBoard({
         update={data=>statusMut.mutateAsync(data)}
         calendar={()=>onExportCalendar(selected.id)}
         sources={()=>{setSelectedId(null);onSources(selected.source)}}
+        analyze={()=>deepOneMut.mutate(selected.id)} busy={deepOneMut.isPending}
+        hasApiKey={hasApiKey}
+        configureModel={onOpenSettings?()=>{setSelectedId(null);onOpenSettings("llm")}:undefined}
         ask={onAskAssistant?()=>{setSelectedId(null);onAskAssistant(selected)}:undefined}/>}
     </div>
   );

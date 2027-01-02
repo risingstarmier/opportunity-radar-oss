@@ -21,6 +21,7 @@ dialog.or-sheet::backdrop,dialog.or-welcome::backdrop {background:#11172955;back
 .sheet-deadline.urgent,.sheet-deadline.expired {color:var(--danger)}
 .sheet-intro {margin:17px 2px;font-size:15px;line-height:1.72}
 .sheet-warning {margin:10px 0;padding:11px 14px;background:var(--warn-soft);color:var(--warn);font-size:13px;border-radius:13px}
+.sheet-warning .link-inline-btn {color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .sheet-body dl {margin:18px 0 10px}
 .sheet-body dl>div {display:grid;grid-template-columns:80px 1fr;gap:12px;border-top:1px solid var(--border);padding:12px 0}
 .sheet-body dt,.sheet-block small,.welcome-body p,.choose-mode small {color:var(--muted)}
@@ -164,6 +165,8 @@ dialog.or-sheet::backdrop,dialog.or-welcome::backdrop {background:#11172955;back
  .sheet-shell>footer .btn {padding-inline:10px}
  .wizard-modal .bundle-composer-compact .track-pill-card>div {flex-wrap:wrap}
  .wizard-modal .track-pill-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell .radar-search .opp-quick-search {padding:0 9px;gap:6px}
+ .app-shell .radar-search .opp-quick-search input[type=search] {font-size:12.5px}
 }
 @media(max-width:690px){
  dialog.or-welcome[open] {inset:auto 0 0;max-height:94dvh;height:fit-content}

@@ -81,6 +81,113 @@ def facts(opp, track, employment, card):
         salary = ""
     if salary and re.search(r"顶配|跳板|哨兵|顶级", salary):
         salary = ""
+    slug = getattr(getattr(opp, "source", None), "slug", "")
+    if slug == "huggingface-careers-watch" and re.fullmatch(
+        r"https://apply\.workable\.com/huggingface/?", getattr(opp, "url", "") or ""
+    ):
+        directory = True
+        card["headline"] = "Hugging Face · 开放岗位与实习"
+        employment["kind"] = "recruitment"
+        categories = ["job"]
+        label = "招聘目录"
+    elif slug == "mlh-global-hackathons":
+        label = "黑客松"
+        employment["kind"] = "project"
+        categories = ["competition"]
+        split_date = re.split(
+            r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d{1,2}(?:\s*-\s*\d{1,2})?\s*",
+            title,
+            maxsplit=1,
+        )
+        raw_name = split_date[0].strip() or title
+        after_date = split_date[1].strip() if len(split_date) > 1 else ""
+        # MLH titles repeat "<City> , <State> <Event>" before the date and "<City>, <State>, <CC>" after it.
+        loc_hint = [p.strip() for p in re.split(r"[,，]", after_date or location) if p.strip()]
+        cleaned_mlh = raw_name
+        if len(loc_hint) >= 2:
+            prefix_re = re.compile(
+                r"^" + re.escape(loc_hint[0]) + r"\s*,\s*" + re.escape(loc_hint[1]) + r"\s+",
+                re.IGNORECASE,
+            )
+            cleaned_mlh = prefix_re.sub("", cleaned_mlh).strip()
+        if cleaned_mlh == raw_name and " , " in raw_name:
+            # Handle street-address prefixes like "Union , 1075 Morris Ave, Union, NJ 07083 KeanUHackThis"
+            cleaned_mlh = re.sub(
+                r"^[^,]{2,28}\s*,\s*(?:\d{1,5}\s+[^,]{3,40},\s*[^,]{2,24},\s*[A-Z]{2}\s+\d{5}\s+|[A-Za-z .'-]{2,20}\s+)",
+                "",
+                cleaned_mlh,
+            ).strip()
+        if cleaned_mlh and len(cleaned_mlh) >= 4:
+            raw_name = cleaned_mlh
+        card["headline"] = raw_name if re.search(r"黑客松|hack", raw_name, re.IGNORECASE) else f"{raw_name} · 黑客松"
+        salary = ""
+    elif slug == "kaggle-competitions-watch":
+        label = "竞赛"
+        categories = ["competition"]
+        employment["kind"] = "project"
+        salary = ""
+    elif slug == "yc-apply-venture-watch":
+        label = "创业"
+        employment["kind"] = "venture"
+    elif slug == "lfx-mentorship-watch":
+        card["headline"] = "Linux Foundation · LFX 开源实习"
+    elif slug == "media-hn-whoishiring-rss":
+        parts = [x.strip() for x in summary.split("|")[:7]]
+        # Feed defaults ("global remote") are not evidence for an individual post.
+        location = ""
+        employment["work_mode"] = ""
+        salary = ""
+        place = next(
+            (
+                s
+                for s in parts[1:]
+                if len(s) < 65
+                and re.search(r"\b(?:remote|hybrid|onsite|on-site)\b", s, re.IGNORECASE)
+                and "[" not in s
+            ),
+            "",
+        )
+        if place:
+            location = place
+        if len(parts) == 1:
+            card["headline"] = summary[:80].strip() or title
+            org = "Hacker News"
+        if len(parts) > 1 and 1 < len(parts[0]) < 54 and not re.search("https?://", parts[0]):
+            org = parts[0]
+            role = next(
+                (
+                    s
+                    for s in parts[1:]
+                    if len(s) < 90
+                    and (
+                        PAT["regularJob"].search(s)
+                        or re.search(r"\b(?:CTO|lead|specialist|co-founder)\b", s, re.IGNORECASE)
+                    )
+                ),
+                None,
+            )
+            if role:
+                from types import SimpleNamespace
+
+                from .card_headlines import headline as extract_headline
+
+                probe = SimpleNamespace(
+                    title=role,
+                    institution=org,
+                    platform=getattr(opp, "platform", ""),
+                    category=opp.category,
+                    subfield_label="",
+                )
+                localized = extract_headline(probe, role, "原文", track="employment")
+                card["headline"] = localized["headline"]
+                card["headline_kind"] = localized["headline_kind"]
+            else:
+                card["headline"] = org + " · 招聘信息"
+            pay = next((s for s in parts[1:] if len(s) < 70 and _PRICE.search(s)), None)
+            if pay:
+                salary = pay
+    if re.search(r"未给出|未列|未透露|未披露|未明确|未提供|待确认|详见官网", salary):
+        salary = ""
     term = funding_kind(funding)
     if not term and funding and re.search(r"带薪|津贴|stipend|salary", funding, re.IGNORECASE):
         term = "带薪 / 津贴"

@@ -1,4 +1,4 @@
-"""Platform boundaries. Importing this module does not initialize the database."""
+"""Platform boundaries (Windows & macOS). Importing this module does not initialize the database."""
 
 import ipaddress
 import os
@@ -20,11 +20,35 @@ def is_wsl() -> bool:
         return False
 
 
+def profile_folder_name() -> str:
+    return "OpportunityRadarBeta" if os.getenv("OR_NATIVE_HOST") == "1" else "OpportunityRadar"
+
+
+def desktop_profile(*, platform_name: str | None = None) -> Path:
+    """Resolve per-user desktop application support directory on Windows, macOS, or Linux."""
+    plat = platform_name or sys.platform
+    name = profile_folder_name()
+    if plat == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", ""))
+        if not base.is_absolute():
+            raise RuntimeError("无法定位 Windows 用户数据目录 LOCALAPPDATA。")
+        return base / name
+    if plat == "darwin":
+        override = os.environ.get("OR_MACOS_APP_SUPPORT", "").strip()
+        if override:
+            base = Path(override)
+            if not base.is_absolute():
+                raise RuntimeError("OR_MACOS_APP_SUPPORT 必须是绝对路径。")
+            return base / name
+        home = Path.home()
+        return home / "Library" / "Application Support" / name
+    xdg = os.environ.get("XDG_DATA_HOME", "").strip()
+    base = Path(xdg) if xdg and Path(xdg).is_absolute() else (Path.home() / ".local" / "share")
+    return base / name
+
+
 def windows_profile() -> Path:
-    base = Path(os.environ.get("LOCALAPPDATA", ""))
-    if not base.is_absolute():
-        raise RuntimeError("无法定位 Windows 用户数据目录 LOCALAPPDATA。")
-    return base / "OpportunityRadar"
+    return desktop_profile(platform_name="win32")
 
 
 def prepare_packs(resources: Path, profile: Path) -> Path:
@@ -56,6 +80,24 @@ def private_ipv4(value: str) -> str:
     ):
         raise ValueError("请选择本机的私有局域网 IPv4 地址。")
     return str(ip)
+
+
+def desktop_addresses() -> list[str]:
+    ips: list[str] = []
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if ip not in ips:
+                ips.append(ip)
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = str(info[4][0])
+            if ip not in ips:
+                ips.append(ip)
+    except OSError:
+        pass
+    return ips
 
 
 def windows_addresses() -> list[str]:

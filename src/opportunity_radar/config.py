@@ -12,7 +12,8 @@ from .runtime import prepare_packs
 PROJECT_ROOT = Path(os.getenv("OPPORTUNITY_RADAR_ROOT") or Path(__file__).resolve().parents[2])
 CONFIG_DIR = PROJECT_ROOT / "config"
 DESKTOP_HOME = os.environ.get("OPPORTUNITY_RADAR_DESKTOP_HOME")
-DESKTOP_DPAPI = bool(DESKTOP_HOME and sys.platform == 'win32')
+DESKTOP_DPAPI = bool(DESKTOP_HOME and sys.platform == "win32")
+DESKTOP_PROTECTED = bool(DESKTOP_HOME and sys.platform in {"win32", "darwin"})
 if DESKTOP_HOME:
     profile = Path(DESKTOP_HOME)
     if not profile.is_absolute():

@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .config import DESKTOP_DPAPI
+from .config import DESKTOP_PROTECTED
 from .db import Base
 from .desktop_secrets import ProtectedSettings
 
@@ -33,7 +33,7 @@ class AppSetting(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(
-        ProtectedSettings if DESKTOP_DPAPI else JSON, nullable=False, default=dict
+        ProtectedSettings if DESKTOP_PROTECTED else JSON, nullable=False, default=dict
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
@@ -143,3 +143,36 @@ class SyncRun(Base):
     errors: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class RadarChoice(Base):
+    __tablename__ = "radar_ownership"
+    opportunity_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    url: Mapped[str] = mapped_column(Text)
+    track: Mapped[str] = mapped_column(String(16))
+
+
+class RadarEvent(Base):
+    __tablename__ = "radar_events"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+
+class RadarMember(Base):
+    __tablename__ = "radar_members"
+    opportunity_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    url: Mapped[str] = mapped_column(Text)
+    event_id: Mapped[str] = mapped_column(ForeignKey("radar_events.id"), index=True)
+    separated: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class RadarEvidence(Base):
+    __tablename__ = "radar_evidence"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_url: Mapped[str] = mapped_column(Text,index=True)
+    source_id: Mapped[int] = mapped_column(Integer)
+    url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    deadline: Mapped[str] = mapped_column(Text)
+    funding: Mapped[str] = mapped_column(Text)
+    seen: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=utc_now)
