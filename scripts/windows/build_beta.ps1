@@ -87,7 +87,7 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=/usr/bin/x86_64-w64-mingw32-gcc
 WORK="`$HOME/.cache/or-tauri-beta-build"
 mkdir -p "`$WORK/src-tauri"
 rm -rf "`$WORK/src-tauri/src" "`$WORK/src-tauri/shell"
-cp -a "$wslRepo/src-tauri/Cargo.toml" "$wslRepo/src-tauri/Cargo.lock" "$wslRepo/src-tauri/build.rs" "$wslRepo/src-tauri/tauri.conf.json" "$wslRepo/src-tauri/radar.ico" "`$WORK/src-tauri/"
+cp -a "$wslRepo/src-tauri/Cargo.toml" "$wslRepo/src-tauri/Cargo.lock" "$wslRepo/src-tauri/build.rs" "$wslRepo/src-tauri/tauri.conf.json" "$wslRepo/src-tauri/radar.ico" "$wslRepo/src-tauri/radar.png" "`$WORK/src-tauri/"
 cp -a "$wslRepo/src-tauri/src" "$wslRepo/src-tauri/shell" "`$WORK/src-tauri/"
 cargo build --manifest-path "`$WORK/src-tauri/Cargo.toml" --target-dir "`$WORK/target" --target x86_64-pc-windows-gnu --release --locked --offline
 cp -f "`$WORK/target/x86_64-pc-windows-gnu/release/opportunity-radar.exe" "$wslStage/opportunity-radar.exe"
@@ -104,9 +104,21 @@ python3 "$wslRepo/scripts/windows/rust_notices.py" "$wslStage/RUST-NOTICES.txt" 
     Assert-BetaBuild
     $relDir = "$target\x86_64-pc-windows-msvc\release"
     Copy-Item -Force "$relDir\opportunity-radar.exe" $tauriHostExe
+    $loader = $null
     if (Test-Path "$relDir\WebView2Loader.dll") {
-        Copy-Item -Force "$relDir\WebView2Loader.dll" (Join-Path $hostStage "WebView2Loader.dll")
+        $loader = "$relDir\WebView2Loader.dll"
+    } else {
+        $found = Get-ChildItem -Path $relDir -Filter "WebView2Loader.dll" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' -or $_.DirectoryName -eq $relDir } | Select-Object -First 1
+        if (-not $found) {
+            $cargoReg = Join-Path $env:USERPROFILE ".cargo\registry\src"
+            if (Test-Path $cargoReg) {
+                $found = Get-ChildItem -Path $cargoReg -Filter "WebView2Loader.dll" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1
+            }
+        }
+        if ($found) { $loader = $found.FullName }
     }
+    if (-not $loader) { throw "WebView2Loader.dll not found in MSVC target or Cargo cache." }
+    Copy-Item -Force $loader (Join-Path $hostStage "WebView2Loader.dll")
     & $python scripts/windows/rust_notices.py $noticesFile
     Assert-BetaBuild
 }

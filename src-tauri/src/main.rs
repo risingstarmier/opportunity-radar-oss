@@ -217,8 +217,7 @@ fn main() {
             let quit = item("exit", "退出机会雷达")?;
             let menu = Menu::with_items(app, &[&reopen, &sync, &pause, &updates, &logs, &quit])?;
             let commands = run.clone();
-            TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+            let mut tray_builder = TrayIconBuilder::new()
                 .tooltip("机会雷达 Beta")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -259,8 +258,11 @@ fn main() {
                     {
                         show(tray.app_handle())
                     }
-                })
-                .build(app)?;
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+            tray_builder.build(app)?;
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 if launch(handle.clone(), run.clone(), port).is_err() {

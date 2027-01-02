@@ -14,7 +14,8 @@
   "bundle": {
     "active": false,
     "icon": [
-      "radar.ico"
+      "radar.ico",
+      "radar.png"
     ]
   }
 }

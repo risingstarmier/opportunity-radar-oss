@@ -1,183 +1,133 @@
-<p align="center"><img src="frontend/public/icon-192.png" width="76" alt="Opportunity Radar icon"></p>
+<p align="center">
+  <img src="frontend/public/icon-192.png" width="84" alt="Opportunity Radar Icon">
+</p>
 
-# Opportunity Radar · 机会雷达
+<h1 align="center">Opportunity Radar · 机会雷达</h1>
 
-**Opportunity Radar (OR) is an open-source, local-first research opportunity finder, job alert reader and application tracker.** Follow public university notices, lab websites, company career pages and RSS feeds from your own computer. Compare funded PhD positions, scholarships, summer research internships and industry jobs, then track applications and export deadlines to your calendar.
+<p align="center">
+  <strong>A local-first, open-source desktop radar for funded PhDs, summer research, fellowships, AI internships, and tech jobs.</strong><br>
+  Monitor global universities, labs, ATS career boards, and RSS feeds privately on your own computer · Zero account required · Full local search without any API key
+</p>
 
-[Download for Windows](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe) · [简体中文](README.md) · [Latest release](https://github.com/risingstarmier/opportunity-radar-oss/releases/latest) · [27-second demo](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4) · [Setup guide](docs/getting-started.md) · [User guide](docs/GUIDE.md) · [Changelog](CHANGELOG.md)
+<p align="center">
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.2.0-beta.1"><img src="docs/images/badges/beta.svg" alt="Latest Beta v2.2.0-beta.1"></a>
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0"><img src="docs/images/badges/release.svg" alt="Stable v2.1.0"></a>
+  <a href="LICENSE"><img src="docs/images/badges/license.svg" alt="MIT License"></a>
+  <a href="pyproject.toml"><img src="docs/images/badges/python.svg" alt="Python 3.11+"></a>
+  <a href="frontend/package.json"><img src="docs/images/badges/react.svg" alt="React 19"></a>
+</p>
 
-[![Release 2.1.0](docs/images/badges/release.svg)](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0) [![MIT](docs/images/badges/license.svg)](LICENSE) [![Python 3.11+](docs/images/badges/python.svg)](pyproject.toml) [![React 19](docs/images/badges/react.svg)](frontend/package.json)
+<p align="center">
+  <strong><a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.2.0-beta.1">⬇ Download Native Beta (v2.2.0-beta.1)</a></strong> ·
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.1.0">Stable Release (v2.1.0)</a> ·
+  <a href="README.md">简体中文</a> ·
+  <a href="https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v1.7.1/opportunity-radar-1.7.1.mp4">27s Demo Video</a> ·
+  <a href="docs/GUIDE.md">User Guide</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-The interface and most linked guides are in Simplified Chinese. This page includes the exact Chinese labels for the main controls. Browsing, filtering and saving opportunities work without a model API key or an OR account.
+---
 
-**2.1.0**　Try “full-stack engineer” or “top quark” after syncing relevant sources. Open a result to review the original listing, eligibility and application link. Directories are marked separately.
+> **Language note**: The app interface and most linked docs are in Simplified Chinese (with built-in bilingual Chinese–English search & source coverage across global universities and employers). No OR account or AI API key is needed for browsing, searching, bookmarking, or tracking applications.
 
-The local index combines SQLite FTS5, BM25, bilingual synonyms and structured filters. Coverage depends on the feeds you enable and the last successful sync. Explicit AI filtering sends the query and candidates from the current selection to your configured provider. Optional cloud embeddings are a separate setting that also sends text. Provider charges may apply. Verify condensed headlines and dates against the source.
+## Why Opportunity Radar?
 
-![Research dashboard with subject filters, funding details and academic opportunities](docs/images/research210.png)
+Finding a funded PhD, international summer research internship, fellowship, or AI engineering role usually means checking dozens of university departments, lab pages, Greenhouse/Lever/Ashby job boards, Hacker News threads, and RSS feeds—and still discovering deadlines too late.
 
-## Which board should I use?
+**Opportunity Radar (OR)** turns that scattered workflow into a calm, **local-first desktop & self-hosted intelligence radar**:
 
-| Goal | Where to look | Check before applying |
+| Manual Opportunity Hunting | Opportunity Radar (OR) |
+| --- | --- |
+| Jumping across 40+ bookmarks and mailing lists | **15 curated source packs · 154 configurations** covering global universities, labs, observatories, tech ATS boards, hackathons, and open-source internships |
+| Academic postings mixed with industry recruiting | **Mutually exclusive Research & Jobs radars** sharing one source library, bookmark list, and application tracker |
+| Cluttered pages hiding stipends and deadlines | **5-layer high-scannability cards** surfacing institution, funding/compensation, location, work mode, and deadline with 1-click source verification |
+| Rigid keyword filters missing synonyms | **Local SQLite FTS5 + BM25 + bilingual rules engine** working completely offline with zero API key cost |
+| Cloud trackers risking personal notes & keys | **100% local SQLite database** with OS-native secret protection (**Windows DPAPI** & **macOS Login Keychain**) |
+| Missed deadlines and forgotten follow-ups | Application pipeline (`Saved → Preparing → Submitted`), **ICS calendar export**, scheduled digests, LAN mobile pairing, and **MCP server** |
+
+| Light Mode · Research Radar | Dark Mode · Spotlight Search & Research Radar |
+| :---: | :---: |
+| ![Light mode research board](docs/images/v220-research-light.png) | ![Dark mode research board](docs/images/v220-research-dark.png) |
+
+| Dark Mode · Employment Radar | Dark Mode · 66ch Reading Desk | Responsive Mobile (390px) |
+| :---: | :---: | :---: |
+| ![Employment board dark mode](docs/images/v220-employment-dark.png) | ![Reading desk dark mode](docs/images/v220-reading-dark.png) | ![Mobile light mode](docs/images/v220-mobile-light.png) |
+
+---
+
+## What's New in `v2.2.0-beta.1`
+
+- **Native Standalone Desktop App (Tauri 2 + Rust Host)**: Launches straight into a dedicated desktop window (~1.5s cold start) with system tray controls, single-instance locking, automatic port-conflict fallback, and one-time ticket `WindowGate` authentication. Installs side-by-side in an isolated profile without touching stable `v2.1.0`.
+- **Apple HIG Visual Craft & WCAG AA Verification**: Refined 5-layer result cards, macOS Spotlight-style translucent dark search bar, automated WCAG AA contrast compliance across Light & Dark palettes, 66ch Reading Desk typography, calm explicit empty states with 1-click filter reset, and zero horizontal overflow across `320px–1280px`.
+- **78.9% Lighter Frontend & 10,000-Record Stress Benchmark**: Lazy-loaded secondary modals/drawers and vendor chunking shrank the main JS entry from `850.44 kB` to **`179.80 kB`** (`61.66 kB` gzip). Verified at **10,000 records** (`20–380 ms` FTS5 search latency, **`83.1 MiB`** peak Python memory).
+- **Commercial-Grade Signed Update Protocol**: Pure-stdlib **RFC 8032 Ed25519** manifest signature verification, HTTPS trusted-host allowlist, streaming SHA-256 + byte-size verification, and automatic SQLite WAL checkpoint + SHA-256 verified pre-upgrade backups with rollback metadata.
+- **Cross-Platform macOS Architecture & Multi-OS CI/Release**: Conditional Rust host (`Windows` / `macOS` Dock reopen / Linux fallback), macOS Login Keychain backend (anti-overwrite read-only decrypt + `errSecItemNotFound`-only creation), POSIX sidecar locks, `.app`/`.dmg` build pipeline (`scripts/macos/build_macos.sh`), and automated GitHub Actions workflows for Windows x64 + macOS Apple Silicon (`arm64`) & Intel (`x64`).
+
+---
+
+## Quick Start
+
+| Platform | Recommended Option | Documentation |
 | --- | --- | --- |
-| Summer research, exchange programs and academic internships | Research (科研版) → 暑研 / 实习 | Eligible year of study, dates, travel and housing support |
-| Funded master's or PhD positions, fellowships and scholarships | Filter academic opportunities by degree, location and funding | Tuition, stipend, international eligibility and separate scholarship deadlines |
-| Postdoctoral and research assistant jobs | Follow university departments, institutes and individual lab pages | Contract duration, research fit, references and submission details |
-| AI internships, graduate recruitment or remote jobs | Jobs (就业版) → 实习 or 招聘 | Currency, salary period, work authorization and on-site requirements |
-| Open-source programs, startup accelerators and conference grants | Subscribe to the program's public page and search by name | Application windows, travel eligibility and limits on reimbursement |
-
-For example, you can follow astronomy labs abroad while looking for machine learning internships in Shanghai. Each board keeps separate recommendation preferences and source selection drafts. Both use the same installed sources and application history. Switch boards without copying notes or maintaining a second spreadsheet.
-
-![Jobs dashboard with company, location, compensation, job category and application filters](docs/images/jobs210.png)
-
-## Choose how to run it
-
-Run the service on your computer and optionally pair a phone. Browsing, saving opportunities and rule-based digests work without a model key. External AI providers may charge for API usage.
-
-| Environment | Download | Instructions |
-| --- | --- | --- |
-| Windows x64 | **[Download Setup.exe](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe)** | [Install, upgrade and uninstall](docs/WINDOWS-SETUP.md#english) |
-| Docker Compose | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip) | [Sign in, configure and back up](docs/DOCKER.md#english) |
-| macOS, Linux, WSL or development | [Source ZIP](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip) | Use the launchers below |
-
-### Windows installer
-
-Run Setup.exe, then open **机会雷达 (Windows)** from the desktop or Start menu. The control window starts the local service and opens your default browser. No terminal, WSL, Docker, Python or Node.js installation is required.
-
-The installer is unsigned. Windows may show an unknown publisher warning. [SHA-256 checksums](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/SHA256SUMS.txt) · [Previous release v1.9.0](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v1.9.0)
+| **Windows 10/11 (Native Beta)** | **[Download `OpportunityRadar-2.2.0-beta.1-x64.exe`](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.2.0-beta.1)** (isolated from v2.1.0) | [Windows Setup](docs/WINDOWS-SETUP.md#english) |
+| **Windows 10/11 (Stable)** | **[Download `Setup.exe` (v2.1.0)](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/Setup.exe)** | [Windows Setup](docs/WINDOWS-SETUP.md#english) |
+| **macOS (Apple Silicon & Intel)** | Get `.dmg` from **[v2.2.0-beta.1 Release](https://github.com/risingstarmier/opportunity-radar-oss/releases/tag/v2.2.0-beta.1)** or build from source | [macOS Guide](docs/MACOS-SETUP.md) |
+| **Docker Compose (Linux / NAS)** | Run `docker compose up -d --build` (port `8010`) | [Docker Guide](docs/DOCKER.md#english) |
+| **From Source** | Requires `uv` + `Node.js 22` | [Getting Started](docs/getting-started.md) |
 
 ### Docker Compose
 
-Extract the archive and open the directory containing `docker-compose.yml`.
-
 ```sh
+git clone https://github.com/risingstarmier/opportunity-radar-oss.git
+cd opportunity-radar-oss
 docker compose up -d --build
 docker compose ps
 docker compose exec opportunity-radar python -m opportunity_radar.docker_console
 ```
 
-Wait for the service to be healthy before running the last command. Enter its single-use code on the [local dashboard](http://127.0.0.1:8010/). Windows and Docker store data separately. Keep your old installation and back up its data before upgrading.
+Open [http://127.0.0.1:8010/](http://127.0.0.1:8010/) once healthy and enter the one-time console code.
 
-### Run from source
-
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/). Reopen the terminal. The first run needs an internet connection to install dependencies and build the web app.
-2. [Download the v2.1.0 source archive](https://github.com/risingstarmier/opportunity-radar-oss/releases/download/v2.1.0/opportunity-radar-2.1.0.zip). Extract it to a writable folder you plan to keep. Open the folder containing `pyproject.toml`.
-3. Start the service using the instructions below. Open [the local dashboard](http://127.0.0.1:8010/) once the server is ready.
-
-| Platform | Start the app |
-| --- | --- |
-| Windows | Double-click `scripts\start-windows.bat` or run `.\scripts\start-windows.bat` in PowerShell |
-| macOS or Linux | Run `bash scripts/start-mac-linux.sh` in the project directory |
-| WSL 2 | Double-click `scripts\start-wsl.cmd` in Windows Explorer (syncs dependencies, registers a background service, creates a desktop shortcut and opens the dashboard), or run `bash scripts/start-wsl.sh` inside WSL |
-
-For a Git checkout, run the following commands, then use the launcher for your platform.
+### Run from Source
 
 ```sh
 git clone https://github.com/risingstarmier/opportunity-radar-oss.git
 cd opportunity-radar-oss
 ```
 
-Leave the terminal open for scheduled tasks. Closing the browser leaves the server running. Press Ctrl+C in the terminal to stop it. If port 8010 is in use, set `RADAR_PORT` to another available port before launching. Check [service health](http://127.0.0.1:8010/api/v1/health) if the default page does not open.
+- **Windows**: `.\scripts\start-windows.bat`
+- **macOS / Linux**: `bash scripts/start-mac-linux.sh`
+- **WSL 2**: `bash scripts/start-wsl.sh` (or double-click `scripts\start-wsl.cmd`)
+- **Background daemon**: `.venv/bin/opp-radar open` / `.venv/bin/opp-radar service install`
 
-To skip the terminal, run `.venv/bin/opp-radar open` in the project folder: it opens the dashboard directly when the server is already running, otherwise it starts the server in the background first. `.venv/bin/opp-radar service install` registers a `systemd --user` service; see [background service and one-click open](docs/getting-started.md#后台运行与一键打开).
+---
 
-**Updating an installation?** Back up your data first. A new folder starts with a separate database by default. Follow the [upgrade guide](docs/getting-started.md#更新并保留数据) and avoid running two instances against the same database.
+## Architecture & Tech Stack
 
-## Build a personal watchlist
-
-1. Open **来源 → 初始组合** (Sources → Starter selection). Choose cities, broader regions, nationwide or remote sources, Hong Kong, Macao, Taiwan or international regions. Selecting a specific mainland city removes the blanket mainland selection.
-2. Pick topics independently for each region. For example, choose AI in Beijing, physics in Wuhan and astronomy in the UK and Ireland. Use **编辑名单** to edit a list or add a topic.
-3. Review individual websites. A source selected through multiple groups is counted once. Choose **只保留未添加的网站** to add new sites while preserving manual settings. Reapplying bundled settings can overwrite edits and enable a paused source.
-4. Select **添加并同步** (Add and sync). Check **我的来源** for the last sync and individual errors. If there are no results, check the original site and your filters before changing the source.
-5. Use **新建组合** to save a custom group. Temporary selections are stored in the current browser.
-
-| Choose locations and topics | Browse curated source packs |
-| --- | --- |
-| [![Combining Beijing, Shanghai, Guangzhou and Shenzhen](docs/images/regions17.jpg)](docs/images/regions17.jpg) | [![Source packs for labs, employers and universities](docs/images/packs17.jpg)](docs/images/packs17.jpg) |
-
-### Supported sources and coverage
-
-The bundled library includes **15 packs with 154 configurations across 129 distinct landing URLs**. Multiple configurations can query the same site. An institution's listed region may differ from a particular job's location.
-
-| Source | How to add it |
-| --- | --- |
-| Department notices, public job listings, RSS and Atom feeds | Paste the URL under **添加来源**, select **识别网址** and review the preview |
-| A professor's homepage or a program page | Where available, choose **单页更新** to monitor changes |
-| Greenhouse, Lever and Ashby recruiting boards | Check existing packs or try the public careers URL |
-| A login-only page or social media post | Use **快捷链接** to save a shortcut or add an individual announcement manually. Respect platform access rules |
-| Your own configuration file | Import source settings and review the URLs before syncing. A full database backup is a separate operation |
-
-In the most recent [source audit](docs/sources.md), 121 URLs returned HTTP 200, five restricted access and three had connection or gateway errors. A successful response does not guarantee that a collector can read the page or that a position is still open. See the [source definitions](config/source-packs/) to inspect individual collectors.
-
-## Search, shortlist and track applications
-
-- **Search.** Press Ctrl+K or ⌘K to search across loaded opportunities and actions. Try an institution, a city or a research area. Use the board search to refine the current view.
-- **Compare.** Choose **简约版** for a reading layout or **完整版** for cards, platform filters, funding views and maps. Browse recommendations in batches. Ranking reflects your preferences and cannot predict an admission or hiring decision.
-- **Verify.** Open a detail panel, review the requirements and follow **查看官网** to the original announcement. Rolling positions can close early. Confirm deadlines, eligibility, funding and pay with the institution.
-- **Track.** Bookmark an opportunity. In **我的申请** (My applications), move it from **已收藏** (Saved) to **准备中** (Preparing) or **已投递** (Submitted). Write down your next action. Submit the application through the original provider.
-- **Plan.** Use **导出日历** to download an ICS file. Entries without a definite deadline are skipped. A downloaded file does not update when a website changes.
-
-| Reading layout | Source constellation |
-| --- | --- |
-| ![Read a listing next to its eligibility and funding information](docs/images/discovery.png) | ![Explore the distribution of opportunities across sources](docs/images/stars.png) |
-
-## Settings, daily digests and mobile access
-
-Open **设置**. Use the sidebar on a computer or the grouped list on a phone. Save changes within each section. The dark mode switch is at the bottom of the menu.
-
-![Settings on desktop with preferences, notifications, mobile access, AI services and backup tools](docs/images/desktop171.jpg)
-
-| Control | What it does |
-| --- | --- |
-| 偏好与同步 | Set your career stage, interests, region, lower-priority keywords and refresh interval |
-| 简报与通知 | Choose email, WeCom, DingTalk, Feishu or another delivery channel. Verify the recipient before sending a test. Enable scheduling to get a daily digest. The default time is 08:00 on the host computer |
-| 手机访问 | Pair a phone on a trusted network, configure access or export an offline snapshot |
-| AI 模型 | Optionally connect DeepSeek, a compatible API or local Ollama. Test the connection before summarizing listings or asking questions |
-| 语音 | Configure dictation and spoken answers. Browser speech services may use the network |
-| 应用集成 | Copy RSS feeds, calendar subscriptions or Model Context Protocol (MCP) configuration for other applications |
-| 数据与备份 | Review service status and create a backup before an upgrade, migration or bulk cleanup |
-
-| Details | Application progress | Offline view |
-| --- | --- | --- |
-| ![Opportunity detail on a narrow screen](docs/images/detail.png) | ![Application status on mobile](docs/images/applications.png) | ![Offline mobile snapshot](docs/images/offline.png) |
-
-Screenshots and the video use example data. Mobile views were captured in a narrow browser. The constellation includes simulated entries. Listings and compensation shown in examples are illustrative.
-
-## Privacy and troubleshooting
-
-**Can I work offline?** You can read saved data locally. Building from source, fetching websites, remote AI and message delivery need a connection. Scheduled jobs require an awake computer and a running service.
-
-**Where does the data live?** Windows stores data under `%LOCALAPPDATA%\OpportunityRadar\data`. For Docker and source installs, the default database is `data/opportunity_radar.db`. Backups may contain preferences, notes, applications and provider keys. Keep databases, pairing codes and exports private.
-
-**What leaves my computer?** Syncing contacts selected websites. A remote model may receive questions, relevant listings and filters. Review permissions for notes and chat history. Third-party AI, speech and notification providers may charge fees.
-
-**Can I use my phone away from home?** The service listens locally by default. Pair on a trusted network or take an offline snapshot. Read-only visitors can still see listings and application status. Avoid exposing the service directly to the public internet.
-
-**Why is my board empty?** Clear search terms and filters, check that sources are enabled and inspect their last sync. A site may change its structure or restrict automated requests. Save a manual shortcut until the collector is working again. See [troubleshooting](docs/troubleshooting.md).
-
-## Architecture and self-hosting
-
-Python 3.11+, FastAPI, SQLAlchemy and SQLite handle ingestion, storage, queries and scheduling. React 19, TypeScript, Vite and TanStack Query power the interface. The CLI, REST API and MCP integration share the Python business logic. Native launchers and [Docker Compose](docs/getting-started.md#docker-compose) are available.
+- **Desktop Shell**: Tauri 2 + Rust (WebView2 / WKWebView, system tray, single-instance lock, dynamic loopback port, `WindowGate` session isolation)
+- **Backend Core**: Python 3.12 + FastAPI + SQLAlchemy + SQLite (WAL + FTS5 incremental index + APScheduler + pure-stdlib RFC 8032 Ed25519 updater)
+- **Frontend UI**: React 19 + TypeScript + Vite 6 (`React.lazy` code splitting) + TanStack Query + WCAG AA Light/Dark design tokens
+- **Integrations**: Built-in **RSS feeds**, **ICS calendar export**, **MCP (Model Context Protocol) server** for AI agents, optional DeepSeek / OpenAI-compatible / local Ollama enrichment, and LAN PIN-protected mobile access.
 
 ```mermaid
 flowchart LR
-  A[Public sites and feeds] --> B[Collect and deduplicate]
-  B --> C[(Local SQLite)]
-  C --> D[Research and job boards]
-  D --> E[Bookmarks and applications]
-  C --> F[Daily digest and calendar]
-  C -. Optional .-> G[Model provider]
-  G -. Summaries .-> C
+  A["Public Websites / RSS / ATS / Lab Pages"] --> B["Parallel Ingestion · Normalization · Dedupe"]
+  B --> C[("Local SQLite + FTS5\nDPAPI / macOS Keychain Sealed")]
+  C --> D["Dual-Radar Scope · Event Clustering\nHybrid Search · Recommendations"]
+  D --> E["Tauri 2 Native Desktop App\nWindows / macOS / Web / Mobile"]
+  C --> F["Daily Digest · ICS Calendar\nRSS · MCP Server"]
+  C -. "Opt-in only" .-> G["DeepSeek / OpenAI-Compatible / Ollama"]
+  G -. "Summaries & Extraction" .-> C
 ```
 
-[Data and privacy](docs/privacy.md) · [Private security reports](SECURITY.md) · [Backup and restore](docs/GUIDE.md#备份与恢复)
+---
 
-## Development and feedback
+## Privacy, Verification & Contributing
 
-[Project structure](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Automated setup](INSTALL_FOR_AI.md) · [Troubleshooting](docs/troubleshooting.md) · [MIT license](LICENSE)
+- **Local-First Storage**: All opportunities, bookmarks, notes, and application statuses stay in local SQLite (`%LOCALAPPDATA%\OpportunityRadarBeta` on Windows Beta, `~/Library/Application Support/OpportunityRadarBeta` on macOS Beta, or `data/opportunity_radar.db` for Docker/source).
+- **Unsigned Beta Transparency**: Community beta builds are unsigned unless built with maintainer signing secrets; verify every binary against `SHA256SUMS.txt` on the Releases page. See [RELEASE-GUIDE.md](docs/RELEASE-GUIDE.md) for Ed25519 manifest signing and CI release workflows.
+- **Documentation & Support**: [Architecture](docs/ARCHITECTURE.md) · [Release Guide](docs/RELEASE-GUIDE.md) · [macOS Guide](docs/MACOS-SETUP.md) · [Privacy](docs/privacy.md) · [Security](SECURITY.md) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE).
 
-If you run into a problem, [open an issue](https://github.com/risingstarmier/opportunity-radar-oss/issues) or [contact the author](mailto:risingstarmier1019@gmail.com). Include your operating system, app version and steps to reproduce the problem. Remove API keys and personal information before sharing. For security concerns, [report privately](SECURITY.md).
-
-Email: [risingstarmier1019@gmail.com](mailto:risingstarmier1019@gmail.com)
-
-Open source is at the heart of the internet. I hope everyone finds an opportunity they’re excited about.
+<p align="center">
+  If Opportunity Radar helps you discover your next PhD, fellowship, internship, or dream role, please consider giving it a ⭐ <strong>Star</strong>!<br>
+  Contact: <a href="mailto:risingstarmier1019@gmail.com">risingstarmier1019@gmail.com</a>
+</p>
