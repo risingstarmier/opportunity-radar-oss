@@ -1,28 +1,28 @@
-import { DesktopAbout } from "./components/DesktopAbout";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Welcome } from "./components/Taste";
-import type { BoardMode } from "./components/BoardHeader";
-import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, LayoutGrid, Newspaper, Radar, Rss, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BookOpen, LayoutGrid, Link2, ListChecks, Newspaper, Radar, Rss, Search, SlidersHorizontal, Sparkles } from "lucide-react";
 import { api } from "./api";
-import { Applications } from "./components/Applications";
-import { ListChecks, Link2, BookOpen } from "lucide-react";
-import { QuickLinks } from "./components/QuickLinks";
-import { ReadingDesk } from "./components/ReadingDesk";
-import { AssistantDrawer } from "./components/AssistantDrawer";
-import { BeginnerTipsModal } from "./components/BeginnerTipsModal";
+import type { BoardMode } from "./components/BoardHeader";
 import { BrandMark } from "./components/BrandMark";
-import { CommandPalette } from "./components/CommandPalette";
-import { DailyReportDrawer } from "./components/DailyReportDrawer";
-import { OnboardingWizard } from "./components/OnboardingWizard";
-import { OpportunityBoard } from "./components/OpportunityBoard";
-import { OpportunityFireflies } from "./components/OpportunityFireflies";
-import { QuickClipModal } from "./components/QuickClipModal";
+import { DesktopAbout } from "./components/DesktopAbout";
 import { MobileLockScreen } from "./components/MobileAccessPanel";
-import { SettingsModal } from "./components/SettingsModal";
-import { SourceManager } from "./components/SourceManager";
+import { OpportunityBoard } from "./components/OpportunityBoard";
+import { ReadingDesk } from "./components/ReadingDesk";
+import { Welcome } from "./components/Taste";
 import type { BriefingArticle } from "./types";
+
+const Applications = lazy(() => import("./components/Applications").then((m) => ({ default: m.Applications })));
+const AssistantDrawer = lazy(() => import("./components/AssistantDrawer").then((m) => ({ default: m.AssistantDrawer })));
+const BeginnerTipsModal = lazy(() => import("./components/BeginnerTipsModal").then((m) => ({ default: m.BeginnerTipsModal })));
+const CommandPalette = lazy(() => import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
+const DailyReportDrawer = lazy(() => import("./components/DailyReportDrawer").then((m) => ({ default: m.DailyReportDrawer })));
+const OnboardingWizard = lazy(() => import("./components/OnboardingWizard").then((m) => ({ default: m.OnboardingWizard })));
+const OpportunityFireflies = lazy(() => import("./components/OpportunityFireflies").then((m) => ({ default: m.OpportunityFireflies })));
+const QuickClipModal = lazy(() => import("./components/QuickClipModal").then((m) => ({ default: m.QuickClipModal })));
+const QuickLinks = lazy(() => import("./components/QuickLinks").then((m) => ({ default: m.QuickLinks })));
+const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) => ({ default: m.SettingsModal })));
+const SourceManager = lazy(() => import("./components/SourceManager").then((m) => ({ default: m.SourceManager })));
 
 type TabKey = "applications" | "board" | "fireflies" | "sources";
 
@@ -286,7 +286,9 @@ export function App() {
   return (
     <div className="app-shell">
       {!mSess?.is_remote && <DesktopAbout/>}
-      {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
+      <Suspense fallback={null}>
+        {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
+      </Suspense>
       <div hidden={!isReadonlyVisitor && (!reading || tab !== "board")}>
         <ReadingDesk onSearch={()=>setCmdkOpen(true)} voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
           onJobs={openJobs} onClassic={() => switchView(false)} onSettings={() => openSettings("home")} onMobile={() => openSettings("mobile")} remoteBadge={remoteBadge}
@@ -387,23 +389,26 @@ export function App() {
             />
           </div>
         )}
-        {tab === "applications" && <Applications onBrowse={() => {setTab("board");window.scrollTo(0,0)}} onToast={setToast} />}
-        {tab === "fireflies" && <OpportunityFireflies />}
+        {tab === "applications" && <Suspense fallback={<div className="editorial-sheet muted" style={{ textAlign: "center" }}>正在加载申请记录…</div>}><Applications onBrowse={() => {setTab("board");window.scrollTo(0,0)}} onToast={setToast} /></Suspense>}
+        {tab === "fireflies" && <Suspense fallback={<div className="editorial-sheet muted" style={{ textAlign: "center" }}>正在加载星图…</div>}><OpportunityFireflies /></Suspense>}
         {tab === "sources" && (
-          <SourceManager
-            focus={sourceFocus}
-            initialSlug={sourceFocus ? sourceSlug : ""}
-            onReturn={() => { setSourceFocus(null); setTab("board"); window.scrollTo(0, 0); }}
-            initialDiscoverGoal={discoverGoalRequest}
-            onClearInitialGoal={() => setDiscoverGoalRequest(null)}
-            onOpenClip={openClip}
-            onToast={setToast}
-          />
+          <Suspense fallback={<div className="editorial-sheet muted" style={{ textAlign: "center" }}>正在加载来源管理…</div>}>
+            <SourceManager
+              focus={sourceFocus}
+              initialSlug={sourceFocus ? sourceSlug : ""}
+              onReturn={() => { setSourceFocus(null); setTab("board"); window.scrollTo(0, 0); }}
+              initialDiscoverGoal={discoverGoalRequest}
+              onClearInitialGoal={() => setDiscoverGoalRequest(null)}
+              onOpenClip={openClip}
+              onToast={setToast}
+            />
+          </Suspense>
         )}
       </main>
       </>}
 
-      <AssistantDrawer
+      <Suspense fallback={null}>
+      {assistantOpen && <AssistantDrawer
         open={assistantOpen}
         initialQuestion={assistantInitQ}
         onClearInitialQuestion={() => setAssistantInitQ(null)}
@@ -427,9 +432,9 @@ export function App() {
         }}
         onClose={() => setAssistantOpen(false)}
         onToast={setToast}
-      />
+      />}
 
-      <DailyReportDrawer
+      {dailyOpen && <DailyReportDrawer
         open={dailyOpen}
         onSelectOpportunity={(id) => {
           setTab("board");
@@ -437,9 +442,9 @@ export function App() {
         }}
         onClose={() => setDailyOpen(false)}
         onToast={setToast}
-      />
+      />}
 
-      <CommandPalette voice={briefingQ.data?.voice} onToast={setToast}
+      {cmdkOpen && <CommandPalette voice={briefingQ.data?.voice} onToast={setToast}
         open={cmdkOpen}
         theme={theme}
         items={items}
@@ -456,41 +461,42 @@ export function App() {
         onOpenTips={() => setTipsOpen(true)}
         onOpenSettings={openSettings}
         onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
-      />
+      />}
 
-      <SettingsModal
+      {settingsOpen && <SettingsModal
         open={settingsOpen}
         initialTab={settingsTab}
         theme={theme} onTheme={()=>setTheme(theme==="light"?"dark":"light")}
         onWizard={()=>{setSettingsOpen(false);setWizardOpen(true)}}
         onClose={() => setSettingsOpen(false)}
         onToast={setToast}
-      />
+      />}
 
       {welcome && !isReadonlyVisitor && <Welcome mode={startMode} welcome empty={!sourcesQ.data?.length} close={dismissWelcome} finish={finishWelcome}/>}
-      <OnboardingWizard key={startMode} employment={startMode==="employment"}
+      {wizardOpen && <OnboardingWizard key={startMode} employment={startMode==="employment"}
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}
         onToast={setToast}
-      />
+      />}
 
-      <BeginnerTipsModal
+      {tipsOpen && <BeginnerTipsModal
         open={tipsOpen}
         onClose={() => setTipsOpen(false)}
         onAction={(target) => {
           if (target === "sources") setTab("sources");
           else openSettings(target);
         }}
-      />
+      />}
 
-      <QuickClipModal
+      {clipOpen && <QuickClipModal
         open={clipOpen}
         initialUrl={clipUrl}
         initialText={clipText}
         categories={briefingQ.data?.categories}
         onClose={() => setClipOpen(false)}
         onToast={setToast}
-      />
+      />}
+      </Suspense>
 
       {unlockModalOpen && (
         <div className="modal-backdrop" onClick={() => setUnlockModalOpen(false)} role="dialog" aria-modal="true">
