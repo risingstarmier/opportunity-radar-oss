@@ -1,3 +1,4 @@
+import { DesktopAbout } from "./components/DesktopAbout";
 import { createPortal } from "react-dom";
 import { Welcome } from "./components/Taste";
 import type { BoardMode } from "./components/BoardHeader";
@@ -279,6 +280,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      {!mSess?.is_remote && <DesktopAbout/>}
       {links && <QuickLinks close={()=>setLinks(false)} onToast={setToast} onOpenClip={(u)=>openClip(u || "")}/>}
       <div hidden={!isReadonlyVisitor && (!reading || tab !== "board")}>
         <ReadingDesk onSearch={()=>setCmdkOpen(true)} voice={briefingQ.data?.voice} hasApiKey={hasKey} items={items} loading={briefingQ.isLoading} error={briefingQ.isError}
@@ -295,7 +297,7 @@ export function App() {
         <div className="topbar-inner">
           <div className="brand">
             <BrandMark size={24} />
-            <span>{radarName}</span>
+            <span>{radarName}</span><small className="beta-mark">Beta</small>
           </div>
 
           <nav className="nav-pills" aria-label="主导航">

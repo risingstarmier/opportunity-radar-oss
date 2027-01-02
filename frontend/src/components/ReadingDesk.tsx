@@ -57,6 +57,8 @@ export function ReadingDesk(props: Props) {
     setTracked(false);
     setSearch("");
     resetModel();
+    const target=props.items.find(a=>a.id===props.externalId);
+    if(target?.track)setScope(target.track);
     setFocus(props.externalId);
     setDetail(true);
     props.clearExternal();
@@ -70,13 +72,20 @@ export function ReadingDesk(props: Props) {
     props.clearExternalSearch?.();
   }, [props.externalSearch, props.clearExternalSearch]);
 
+  const [scope,setScope]=useState(()=>new URLSearchParams(location.search).get("mode")==="jobs"?"employment":new URLSearchParams(location.search).get("mode")==="research"?"research":localStorage.getItem("or-board-mode")||"research");
+  useEffect(()=>{
+    const change=(e:Event)=>{setScope((e as CustomEvent).detail);setFocus(null);setDetail(false);setSearch("")};
+    window.addEventListener("or-mode",change);
+    return ()=>window.removeEventListener("or-mode",change);
+  },[]);
   const applications = useQuery({
     queryKey:["briefing","applications"], queryFn:api.applications,
     enabled: tracked && !props.remoteBadge, staleTime:0,
   });
   const basePool = useMemo(
-    () => tracked && !props.remoteBadge ? applications.data?.items ?? [] : props.items.filter((item) => !tracked || ["saved", "preparing", "applied"].includes(status(item))),
-    [props.items, tracked, applications.data, props.remoteBadge],
+    () => (tracked && !props.remoteBadge ? applications.data?.items ?? [] : props.items).filter(item =>
+      (props.remoteBadge || item.track===scope) && (!tracked || ["saved","preparing","applied"].includes(status(item)))),
+    [props.items, tracked, applications.data, props.remoteBadge,scope],
   );
 
   const localSmart = useIndexedSearch(basePool, search, undefined, Boolean(props.remoteBadge || tracked));
@@ -84,7 +93,7 @@ export function ReadingDesk(props: Props) {
   const {activeAi, aiSearching, runModel, resetModel, failed} = useModelSearch(basePool, search, !!props.hasApiKey && !props.remoteBadge && !tracked);
 
   const research=useTaste("research"), employment=useTaste("employment");
-  const jobMode=localStorage.getItem("or-board-mode")==="employment";
+  const jobMode=scope==="employment";
   const shown = useMemo(() => {
     let list: BriefingArticle[];
     if (activeAi && activeAi.mode === "ai_semantic") {
@@ -102,9 +111,7 @@ export function ReadingDesk(props: Props) {
     }
     if(!props.remoteBadge && !tracked && !search.trim() && sort==="match"){
       const mode=jobMode?"employment":"research";
-      const current=list.filter(it=>!it.track || it.track===mode);
-      return [...personalize(current,mode,jobMode?employment:research).items,
-        ...list.filter(it=>it.track && it.track!==mode)];
+      return personalize(list,mode,jobMode?employment:research).items;
     }
     return list;
   }, [activeAi,basePool,localSmart.items,sort,tracked,search,research,employment,jobMode,props.remoteBadge]);
@@ -132,7 +139,8 @@ export function ReadingDesk(props: Props) {
       </nav>
       <div>{!props.remoteBadge && <button onClick={props.onSearch} aria-label="全局搜索">搜索</button>}{props.remoteBadge ? (props.remoteBadge.hasPin ? <button onClick={props.remoteBadge.onUnlock}>只读 · 解锁</button> : <span className="muted" style={{fontSize:13,alignSelf:"center"}}>只读浏览</span>) : (props.onMobile && <button onClick={props.onMobile}>手机</button>)}{!props.remoteBadge && <button onClick={props.onLinks}>快捷链接</button>}
         {!props.remoteBadge && <button onClick={props.onSettings}><SlidersHorizontal size={16}/>偏好</button>}
-        {!props.remoteBadge && <button className="reader-jobs" onClick={() => props.onJobs()}>就业版</button>}
+
+
         {!props.remoteBadge && <button className="mode-toggle" onClick={props.onClassic}>完整版</button>}</div>
     </header>
     <main className={detail && selected ? "selected" : ""}>
@@ -143,6 +151,7 @@ export function ReadingDesk(props: Props) {
             <option value="match">按相关性</option><option value="date">按截止日期</option>
           </select>
         </div>
+        {!props.remoteBadge && <div className="scope-tabs">{["research","employment","pending"].map((key,i)=><button key={key} aria-pressed={scope===key} onClick={()=>{setScope(key);navigate(tracked);if(key!=="pending"){localStorage.setItem("or-board-mode",key);const url=new URL(location.href);url.searchParams.set("mode",key==="employment"?"jobs":"research");history.replaceState({},"",url)}}}>{["科研","就业","待分类"][i]}</button>)}</div>}
         <div className="reader-search">
           <div className="reader-search-box">
             <input
@@ -153,10 +162,7 @@ export function ReadingDesk(props: Props) {
               value={search}
               onChange={e => setSearch(e.target.value)}
               onKeyDown={e => {
-                if (e.key === "Enter" && search.trim() && props.hasApiKey) {
-                  e.preventDefault();
-                  void runModel();
-                }
+                if(!e.nativeEvent.isComposing && e.key==="Escape") setSearch("");
               }}
             />
             {search && (

@@ -27,6 +27,7 @@ export function ResultCard({art,job,label,compact,statusBusy,onOpen,onQuickSave}
   const benefit = card?.directory ? "" : job ? salary : card?.aid_label;
   const mode = job && o?.employment?.work_mode;
   const context = [org && !title.startsWith(org) ? org : "", location, mode && !location?.includes(mode) && mode].filter(Boolean);
+  const project=job && ["创业","竞赛","黑客松"].includes(card?.stage||"");
   const note = art.missing?.length ? "未确认 · "+art.missing.join("、")
     : o?.source_failed ? "来源同步失败" : o?.red_flags?.[0];
   const type = card?.directory ? (job ? "招聘目录" : "项目目录") : job && card?.stage === "暑研 / 实习" ? "实习" : card?.stage || label;
@@ -44,10 +45,10 @@ export function ResultCard({art,job,label,compact,statusBusy,onOpen,onQuickSave}
     {context.length>0 && <p className="result-meta"><MapPin size={13}/>{context.join(" · ")}</p>}
     <div className="result-facts">
       {benefit && <strong>{benefit}</strong>}
-      {card?.directory ? <span>各项目单独开放，请在原网页核对条件</span> : !benefit && job && <span>薪资待核实</span>}
+      {card?.directory ? <span>各项目单独开放，请在原网页核对条件</span> : !benefit && job && !project && <span>薪资待核实</span>}
       {detail && <span>{job?"团队 · ":card?.event?"会期 · ":""}{detail}</span>}
     </div>
-    {note && <p className="result-note">{note}</p>}
+    {note && <p className="result-note">{note.startsWith("原文仅")?"申请条件请核对原文":note}</p>}
     <footer>
       <span className={"result-date "+deadline.tone} title={deadline.text}><CalendarClock size={14}/>
         {card?.directory ? "日期以原文为准" : deadline.tone==="unknown" ? "截止待核实" : deadline.isoDate && deadline.days! >= 0 ? deadline.isoDate.slice(5)+" 截止" : deadline.tagText}

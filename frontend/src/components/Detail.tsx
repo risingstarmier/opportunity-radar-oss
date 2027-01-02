@@ -1,3 +1,4 @@
+import { Assign } from "./RadarActivity";
 import { orgOf } from "../lib/recommendations";
 import { CardOriginal } from "./CardOriginal";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
@@ -142,6 +143,8 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
           {!!(o?.also_platforms || a.also_platforms)?.length && <p>其他来源 · {(o?.also_platforms || a.also_platforms)?.join("、")}</p>}
           {o?.evidence_quote && <blockquote>{o.evidence_quote}</blockquote>}
           <button onClick={()=>leave(sources)}>查看来源</button>
+          <p>看板归属 · {a.track_reason||"待确认"}</p>
+          <Assign item={a} close={close}/>
         </details>
         <details className="sheet-block">
           <summary>推荐依据与反馈</summary>

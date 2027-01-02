@@ -1,0 +1,141 @@
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from starlette.testclient import TestClient
+
+from opportunity_radar import events
+from opportunity_radar.db import Base
+from opportunity_radar.models import Opportunity, Source
+from opportunity_radar.native_host import WindowGate
+from opportunity_radar.radar_scope import classify
+
+
+def fixture_item(n=1, **changes):
+    values = {
+        "title": "Orion release v2.1",
+        "institution": "University Lab",
+        "category": "job",
+        "location": "Oslo",
+        "deadline": "2028-01-01",
+        "first_seen_at": datetime(2027, 1, 1, tzinfo=UTC),
+        "user_status": "saved",
+    }
+    url = f"https://example.org/{n}"
+    source = Source(
+        id=n,
+        name="Example",
+        platform="Example",
+        slug=f"example-{n}",
+        source_type="web_list",
+        url=url,
+    )
+    return Opportunity(
+        id=n,
+        source=source,
+        source_id=n,
+        canonical_url=url,
+        apply_url=url,
+        url=url,
+        **(values | changes),
+    )
+
+
+@pytest.mark.parametrize(
+    "title,org,category,expected",
+    [
+        ("Summer Internship Program", "Nordita 理论物理研究所", "summer_intern", "research"),
+        (
+            "Flatiron Institute CCA · 计算天体物理 Pre-Doc / 暑研与研究员",
+            "CCA",
+            "summer_intern",
+            "research",
+        ),
+        ("Postdoctoral researcher", "Research group", "job", "research"),
+        ("开源实习", "University Lab", "summer_intern", "employment"),
+        ("Platform Engineer", "Example", "job", "employment"),
+        ("Join us", "Example", "job", "pending"),
+        ("2027 positions", "Example", "summer_intern", "pending"),
+    ],
+)
+def test_mutually_exclusive_scope(title, org, category, expected):
+    x = fixture_item(title=title, institution=org, category=category)
+    assert classify(x)[0] == expected
+    assert classify(x, {1: (x.canonical_url, "employment")})[0] == "employment"
+    assert classify(x, {1: ("https://elsewhere.net", "employment")})[0] == expected
+
+
+def test_event_links_are_stable_and_do_not_modify_applications():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        rows = [
+            fixture_item(),
+            fixture_item(2, title="News: Orion release v2.1"),
+            fixture_item(3, title="Orion release v2.2"),
+            fixture_item(4, title="Orion review v2.1"),
+        ]
+        db.add_all(rows)
+        db.commit()
+        ids = [1, 2, 3, 4]
+        first = events.project(db, ids)
+        assert sorted(len(g["members"]) for g in first) == [1, 1, 2]
+        assert {g["id"] for g in first} == {g["id"] for g in events.project(db, ids)}
+        assert len(events.project(db, ids, split=1)) == 4
+        assert len(events.project(db, ids)) == 4
+        assert all(x.user_status == "saved" for x in rows)
+        assert len(events.project(db, [2, 3])) == 2
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"institution": "Different Lab"},
+        {"location": "Boston"},
+        {"category": "conference"},
+        {"title": "Orion release v2.0"},
+        {"title": "Orion review v2.1"},
+        {"first_seen_at": datetime(2027, 2, 1, tzinfo=UTC)},
+        {"deadline": "2028-02-01"},
+    ],
+)
+def test_semantic_similarity_cannot_override_event_boundaries(change):
+    assert not events.compatible(fixture_item(), fixture_item(2, **change), True)
+
+
+def test_cross_source_evidence_keeps_real_changes():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        x = fixture_item()
+        db.add(x)
+        db.commit()
+        item = SimpleNamespace(url=x.url, title=x.title, deadline=x.deadline, funding="stipend")
+        for days in [0, 0, 3]:
+            item.deadline = str((datetime(2028, 1, 1, tzinfo=UTC) + timedelta(days=days)).date())
+            events.observe(db, x.canonical_url, x.source, item)
+            db.commit()
+        h = events.project(db, [1])[0]["members"][0]["history"]
+        assert [s["deadline"] for s in h] == ["2028-01-04", "2028-01-01"]
+
+
+def test_native_gate_ticket_and_origin(tmp_path):
+    from starlette.responses import PlainTextResponse
+
+    async def core(scope, receive, send):
+        await PlainTextResponse("ok")(scope, receive, send)
+
+    gate = WindowGate(core, 18999, tmp_path)
+    client = TestClient(gate, base_url="http://127.0.0.1:18999")
+    assert client.get("/api/v1/briefing").status_code == 403
+    path = "/_open/" + gate.ticket
+    assert client.get(path).text == "ok"
+    assert (
+        client.post("/api/v1/sync", headers={"Origin": "http://localhost:9999"}).status_code == 403
+    )
+    assert client.get("/", headers={"host": "example.org"}).status_code == 403
+    assert client.post("/api/v1/sync").text == "ok"
+    client.cookies.clear()
+    assert client.get(path).status_code == 403

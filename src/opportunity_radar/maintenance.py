@@ -37,6 +37,8 @@ def owned_folders(home: Path, include_backups=False):
     names = ["data", "source-packs"]
     if include_backups:
         names.append("upgrade-backups")
+        if os.getenv("OR_NATIVE_HOST")=="1":
+            names.append("webview")
     folders = []
     for name in names:
         path = home / name

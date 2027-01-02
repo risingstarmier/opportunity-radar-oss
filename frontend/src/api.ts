@@ -69,7 +69,15 @@ function normalizeCategory(a: BriefingArticle) {
   if (label) a.label = o.category_label = label;
 }
 
+export type RadarEvent = {id:string;at:string;members:{id:number;at:string;separated:boolean;history:{source:string;url:string;title:string;at:string;deadline:string;funding:string}[]}[]};
+export type HostInfo = {copy_stable?:boolean;stable:boolean;version:string;port:number;build:string;paused:boolean;addresses:string[];lan:string;close_exits:boolean};
+
 export const api = {
+  host: (options?:Partial<HostInfo>)=>req<HostInfo>("/api/v1/desktop",options?{method:"POST",body:JSON.stringify(options)}:{}),
+  syncState:()=>req<{last:string;tasks:TasksProgressResponse;failed:string[];inserted:number;updated:number;paused:boolean}>("/api/v1/sync/state"),
+  retryFailed:()=>req("/api/v1/opportunities/refresh?background=true&failed_only=true",{method:"POST"}),
+  events:(split?:number)=>req<RadarEvent[]>("/api/v1/events/preview"+(split?"?split="+split:""),{method:"POST"}),
+  assign:(id:number,track:string)=>req("/api/v1/radar/"+id+"/"+track,{method:"PUT"}),
   applications: async () => {
     const result = await req<{items: (BriefingArticle & {paused: boolean})[]}>("/api/v1/applications");
     result.items.forEach(normalizeCategory);

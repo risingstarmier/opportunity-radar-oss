@@ -65,3 +65,66 @@
 @media (prefers-reduced-motion:reduce){
   .radar-workspace .result-card:is(.emp-card,.bento-card),.radar-workspace .result-card:is(.emp-card,.bento-card):hover {transition:none;animation:none;transform:none}
 }
+
+/* Shared desktop and browser activity views. */
+.activity-line,.activity-line>button,.activity-panel header,.host-brand,.intent-tokens,.scope-tabs,.or-assign {
+  display:flex;align-items:center;gap:8px
+}
+.activity-line{position:relative;flex-wrap:wrap;margin:0 5px;min-height:30px;gap:8px 18px}
+.activity-line>button,.activity-panel button:not(.btn),.or-assign button,.scope-tabs button,.intent-tokens button {
+  border:0;background:none;color:var(--accent-text);cursor:pointer;font:inherit;font-size:13px;font-weight:560;
+  min-height:34px;padding:0;white-space:nowrap
+}
+.activity-line>button{color:var(--text-secondary);gap:6px}
+.activity-line>button:hover{color:var(--accent-text)}
+.activity-line>.activity-status{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.activity-line progress{display:block;height:4px;accent-color:var(--accent);width:100%;border:0}
+.activity-panel{box-sizing:border-box;color:var(--text);width:min(94vw,590px);max-height:84dvh;padding:0 24px 26px;
+  margin:auto;border:1px solid var(--border);border-radius:24px;background:var(--surface);box-shadow:0 22px 84px #0003;overscroll-behavior:contain;line-height:1.55}
+.activity-panel::backdrop{background:#10182955;backdrop-filter:blur(9px)}
+.activity-panel header{position:sticky;top:0;z-index:2;justify-content:space-between;font-size:20px;letter-spacing:-.04em;
+  padding:18px 0 14px;background:var(--surface)}
+.activity-panel header button{background:var(--surface-soft)!important;color:var(--text)!important;
+  display:grid;place-items:center;width:34px;border-radius:50%}
+.activity-panel .input{width:100%;margin:4px 0;padding:11px;border-radius:11px}
+.activity-panel section{font-size:15px;overflow-wrap:anywhere}
+.activity-panel p,.activity-panel small{display:block;color:var(--muted);font-size:13px;font-weight:450;margin:6px 0 14px}
+.activity-panel article,.activity-panel details{border-top:1px solid var(--border);padding:13px 0}
+.activity-panel h3{font-size:16px;margin:8px 0}
+.activity-panel summary{display:flex;gap:14px;align-items:center;justify-content:space-between;color:var(--text);cursor:pointer;font-weight:620;list-style:none}
+.activity-panel summary small{margin:0 0 3px}
+.activity-panel summary svg{flex:none;transition:transform .17s}
+.activity-panel details[open] summary svg{transform:rotate(90deg)}
+.activity-panel details article{margin-top:12px;padding:16px;border:0;border-radius:14px;background:var(--surface-soft)}
+.activity-panel a{color:var(--accent-text);text-decoration:none}
+.activity-panel a:hover{text-decoration:underline}
+.event-history{border-left:2px solid var(--accent-soft);padding-left:14px;margin-top:12px}
+.or-assign{gap:16px;flex-wrap:wrap}
+.scope-tabs{background:var(--surface-soft);padding:3px;border-radius:12px;gap:3px;width:fit-content;max-width:100%;flex-wrap:wrap;margin:8px 0 15px}
+.scope-tabs button{color:var(--text-secondary);padding:3px 12px;border-radius:9px}
+.scope-tabs button[aria-pressed=true]{color:var(--text);background:var(--surface);box-shadow:0 1px 6px #0001}
+.host-panel{width:min(490px,94vw)}
+.host-brand{gap:16px;padding:12px 0 20px}
+.host-brand img{width:58px;border-radius:14px}
+.host-brand h2,.host-brand p{margin:0}
+.host-panel label{display:block;font-weight:550}
+.host-panel details{margin-top:16px}
+.host-panel h3{margin-top:22px}
+.intent-tokens{flex-wrap:wrap;margin-top:10px;position:relative;color:white;font-size:12px}
+.intent-tokens span{padding:4px 9px;border-radius:9px;background:#ffffff24}
+.intent-tokens button{color:white}
+.result-card .result-meta{font-weight:450}
+.result-card .result-facts:empty{display:none}
+@media(max-width:620px){
+ .activity-line{gap:0 10px;margin:0 2px}
+ .activity-line>button,.activity-line>.activity-status{font-size:12px;min-height:40px;gap:4px}
+ .activity-panel{padding:0 17px 20px;max-height:90dvh}
+ .activity-panel header{font-size:18px}
+ .scope-tabs button{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){.activity-panel summary svg{transition:none}}
+
+.beta-mark{font:600 11px system-ui;color:var(--accent-text);padding:3px 6px;background:var(--accent-soft);border-radius:7px}
+.result-card .result-open:focus-visible::after{outline-offset:-3px}
+.activity-line .activity-panel h3{overflow-wrap:anywhere}
+@media(max-width:540px){.activity-line>.activity-status{flex-shrink:1}.activity-line>button svg{flex:none}}

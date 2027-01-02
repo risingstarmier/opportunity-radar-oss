@@ -339,11 +339,14 @@ def _sync_source(
             if dry_run:
                 continue
 
+            from ..events import observe
+
             # Cross-source dedupe check when this item is new for this source
             fp = dedupe_title_key(item.title, item.institution)
             if existing is None:
                 cross_match = cross_by_url.get(can) or (cross_by_fp.get(fp) if fp else None)
                 if cross_match is not None:
+                    observe(session, cross_match.canonical_url, source, item)
                     _merge_platform_into(cross_match, platform_label)
                     cross_match.tags = list(
                         dict.fromkeys([*(cross_match.tags or []), *(item.tags or [])])
@@ -358,6 +361,7 @@ def _sync_source(
                     deduped += 1
                     continue
 
+            observe(session, existing.canonical_url if existing else can, source, item)
             category = normalize_category(item.category, valid_keys=valid_cat_keys)
             src_tags_l = {str(t).lower() for t in (source.topic_tags or [])}
             pname_l = str(source.pack_name or "").lower()
@@ -515,11 +519,12 @@ def run_sync(
     *,
     source_slug: str | None = None,
     dry_run: bool = False,
+    failed_only: bool = False,
 ) -> SyncSummary:
     if not _SYNC_LOCK.acquire(blocking=False):
         raise SyncInProgressError("信源同步正在进行中，请稍候片刻再试")
     try:
-        return _run_sync_impl(session, source_slug=source_slug, dry_run=dry_run)
+        return _run_sync_impl(session, source_slug=source_slug, dry_run=dry_run, failed_only=failed_only)
     finally:
         _SYNC_LOCK.release()
 
@@ -529,6 +534,7 @@ def _run_sync_impl(
     *,
     source_slug: str | None = None,
     dry_run: bool = False,
+    failed_only: bool = False,
 ) -> SyncSummary:
     started_at = datetime.now(UTC)
     if source_slug:
@@ -542,6 +548,8 @@ def _run_sync_impl(
             )
             .order_by(Source.id.asc())
         )
+    if failed_only:
+        stmt=stmt.where(Source.last_error.is_not(None),Source.last_error!="")
     sources = session.execute(stmt).scalars().all()
     if source_slug and not sources:
         raise ValueError(f"Source not found: {source_slug}")
@@ -630,5 +638,5 @@ def _run_sync_impl(
             session.commit()
     finally:
         if not dry_run:
-            finish_progress("sync", label=f"同步完成（新增 {summary.inserted} 条）")
+            finish_progress("sync", label=f"新增 {summary.inserted} 条 · 更新 {summary.updated} 条 · 失败 {summary.failed} 个来源")
     return summary

@@ -81,6 +81,34 @@ def facts(opp, track, employment, card):
         salary = ""
     if salary and re.search(r"顶配|跳板|哨兵|顶级", salary):
         salary = ""
+    slug=getattr(getattr(opp,"source",None),"slug","")
+    if slug=="mlh-global-hackathons":
+        label="黑客松"
+        employment["kind"]="project"
+        categories=["competition"]
+        card["headline"]=re.split(r"\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d",title,maxsplit=1)[0].strip() or title
+        salary=""
+    elif slug=="kaggle-competitions-watch":
+        label="竞赛"
+        categories=["competition"]
+        employment["kind"]="project"
+        salary=""
+    elif slug=="yc-apply-venture-watch":
+        label="创业"
+        employment["kind"]="venture"
+    elif slug=="lfx-mentorship-watch":
+        card["headline"]="Linux Foundation · LFX 开源实习"
+    elif slug=="media-hn-whoishiring-rss":
+        parts=[x.strip() for x in summary.split("|")[:6]]
+        if len(parts)>1 and 1<len(parts[0])<54 and not re.search("https?://",parts[0]):
+            org=parts[0]
+            role=next((s for s in parts[1:] if len(s)<75 and PAT["regularJob"].search(s)),None)
+            card["headline"]=role or org+" · 招聘信息"
+            pay=next((s for s in parts[1:] if len(s)<70 and _PRICE.search(s)),None)
+            if pay:
+                salary=pay
+    if re.search(r"未给出|未列|未透露|未披露|未明确|未提供|待确认|详见官网",salary):
+        salary=""
     term = funding_kind(funding)
     if not term and funding and re.search(r"带薪|津贴|stipend|salary", funding, re.IGNORECASE):
         term = "带薪 / 津贴"

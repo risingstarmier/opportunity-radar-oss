@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, contains_eager
 
-from .. import __version__, card_facts, card_language, semantic, translation
+from .. import __version__, card_facts, card_language, radar_scope, semantic, translation
 from ..advisor import compute_profile_match, get_or_generate_advisor
 from ..assistant import (
     chat_with_assistant,
@@ -606,6 +606,7 @@ def _opportunity_item(
     source_slug: str,
     labels: dict[str, str],
     *,
+    overrides=None,
     translation_pair: tuple[str, str] | None = None,
     idx: int = 0,
     match_score: int = 75,
@@ -624,19 +625,7 @@ def _opportunity_item(
         if opp.funding_tier and opp.funding_tier != "unknown"
         else infer_funding_tier(opp.funding)
     )
-    track = ""
-    try:
-        host = urlsplit(opp.source.url or "").hostname
-    except ValueError:
-        host = None
-    if opp.source.source_type in {"inspire_jobs","inspire_conf","ajo_rss","astro_web"}:
-        track = "research"
-    elif opp.source.source_type in {"greenhouse","ashby","lever"}:
-        track = "employment"
-    elif host in {"jobs.inria.fr", "careers.cern", "www.nature.com", "www.eso.org", "rsaa.anu.edu.au"}:
-        track = "research"
-    elif host == "weworkremotely.com":
-        track = "employment"
+    track, track_reason = radar_scope.classify(opp, overrides)
     checked = opp.source.last_checked_at
     if checked and checked.tzinfo is None:
         checked = checked.replace(tzinfo=UTC)
@@ -672,6 +661,7 @@ def _opportunity_item(
         "url": opp.url,
         "source": source_slug,
         "track": track,
+        "track_reason": track_reason,
         "platform": opp.platform,
         "also_platforms": list(opp.also_platforms or []),
         "score": opp.fit_score,
@@ -773,6 +763,7 @@ def _list_opportunities(
     if platform:
         stmt = stmt.where(Opportunity.platform == platform)
     rows = db.execute(stmt).all()
+    overrides = radar_scope.choices(db)
     scored = []
     for opp, slug in rows:
         blob = f"{opp.zh_title or ''} {opp.title or ''} {opp.institution or ''} {opp.location or ''} {(opp.summary or '')[:300]}"
@@ -792,6 +783,7 @@ def _list_opportunities(
             opp,
             slug,
             labels,
+            overrides=overrides,
             translation_pair=translations.get(opp.id),
             idx=i + 1,
             match_score=ms,
@@ -805,9 +797,81 @@ def _list_opportunities(
     ]
 
 
+@app.put("/api/v1/radar/{opportunity_id}/{track}")
+def set_track(
+    request: Request,
+    opportunity_id: int,
+    track: Literal["research", "employment", "auto"],
+    db: Session = Depends(get_db),  # noqa: B008
+):
+    from ..models import RadarChoice
+
+    if not is_local_console_request(request):
+        raise HTTPException(403)
+    opp = db.get(Opportunity, opportunity_id)
+    if not opp:
+        raise HTTPException(404)
+    choice = db.get(RadarChoice, opportunity_id)
+    if track == "auto":
+        if choice:
+            db.delete(choice)
+    else:
+        db.merge(RadarChoice(opportunity_id=opp.id, url=opp.canonical_url, track=track))
+    db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/v1/events/preview")
+def event_preview(request: Request, split: int | None = None, db: Session = Depends(get_db)):  # noqa: B008
+    from ..events import project
+
+    if not is_local_console_request(request):
+        raise HTTPException(403)
+    ids = [x["id"] for x in _list_opportunities(db, limit=None)]
+    if split is not None and split not in ids:
+        raise HTTPException(404)
+    return project(db, ids, split)
+
+
 @app.get("/api/v1/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "version": __version__, "time": datetime.now(UTC).isoformat()}
+    import os
+
+    from ..search_index import VERSION
+
+    return {
+        "status": "ok",
+        "version": __version__,
+        "time": datetime.now(UTC).isoformat(),
+        "desktop": os.getenv("OR_NATIVE_HOST") == "1",
+        "index": VERSION[:12],
+        "schema": "events-1",
+    }
+
+
+@app.get("/api/v1/sync/state")
+def sync_state(request: Request, db: Session = Depends(get_db)):  # noqa: B008
+    if not is_local_console_request(request):
+        raise HTTPException(403)
+    from ..scheduler import paused
+
+    last = db.scalar(select(SyncRun).order_by(SyncRun.id.desc()).limit(1))
+    issues = db.scalars(
+        select(Source.name).where(
+            Source.enabled.is_(True),
+            Source.lifecycle_status.in_(["ACTIVE", "PROBATION"]),
+            Source.last_error.is_not(None),
+            Source.last_error != "",
+        )
+    ).all()
+    return {
+        "paused": paused(),
+        "tasks": get_all_progress(),
+        "failed": issues,
+        "last": last.finished_at.isoformat() if last and last.finished_at else "",
+        "inserted": last.inserted if last else 0,
+        "updated": last.updated if last else 0,
+    }
 
 
 @app.get("/api/v1/tasks/progress")
@@ -1280,9 +1344,10 @@ def applications(request: Request, db: Session = Depends(get_db)) -> dict[str, A
         .order_by(Opportunity.id.desc())
     ).all()
     items = []
+    overrides = radar_scope.choices(db)
     translations = translation.cached(db, [row.id for row in rows])
     for row in rows:
-        item = _opportunity_item(row, row.source.slug, labels, translation_pair=translations.get(row.id))
+        item = _opportunity_item(row, row.source.slug, labels, overrides=overrides, translation_pair=translations.get(row.id))
         item["paused"] = not (row.active and row.source.enabled and
                               row.source.lifecycle_status in ("ACTIVE", "PROBATION"))
         items.append(item)
@@ -1451,12 +1516,12 @@ def dedupe_api(db: Session = Depends(get_db)) -> dict[str, int]:  # noqa: B008
 _REFRESH_LOCK = threading.Lock()
 
 
-def _run_background_refresh() -> None:
+def _run_background_refresh(failed_only=False) -> None:
     """Background worker: sync all sources, then auto-enrich. Uses its own DB session."""
     try:
         with SessionLocal() as job_db:
             try:
-                summary = run_sync(job_db)
+                summary = run_sync(job_db,failed_only=True) if failed_only else run_sync(job_db)
             except SyncInProgressError:
                 finish_progress("refresh", label="已有同步任务进行中，请稍后再试")
                 return
@@ -1468,15 +1533,15 @@ def _run_background_refresh() -> None:
             )
             llm_cfg = get_llm_raw(job_db)
             enriched = 0
-            if llm_cfg["has_api_key"] and llm_cfg.get("auto_enrich_on_sync", True):
+            if not failed_only and llm_cfg["has_api_key"] and llm_cfg.get("auto_enrich_on_sync", True):
                 enrich_res = enrich_opportunities(job_db)
                 enriched = int(enrich_res.get("enriched") or 0)
             finish_progress(
                 "refresh",
-                label=f"刷新完成（新增 {summary.inserted} 条，提炼 {enriched} 条）",
+                label=f"新增 {summary.inserted} 条 · 更新 {summary.updated} 条 · 提炼 {enriched} 条 · 失败 {summary.failed} 个来源",
             )
-    except Exception as exc:  # noqa: BLE001
-        finish_progress("refresh", label=f"刷新失败：{str(exc)[:80]}")
+    except Exception:  # noqa: BLE001
+        finish_progress("refresh", label="刷新中断，已保留本地资料，请检查网络后重试")
     finally:
         _REFRESH_LOCK.release()
 
@@ -1484,15 +1549,17 @@ def _run_background_refresh() -> None:
 @app.post("/api/v1/opportunities/refresh")
 def refresh_opportunities(
     background: bool = False,
+    failed_only: bool = False,
     db: Session = Depends(get_db),  # noqa: B008
 ) -> dict[str, Any]:
-    if background:
+    if background or failed_only:
         if not _REFRESH_LOCK.acquire(blocking=False):
             raise HTTPException(status_code=409, detail="刷新任务正在进行中，请稍候")
         try:
             start_progress("refresh", total=2, label="正在后台刷新…")
             threading.Thread(
                 target=_run_background_refresh,
+                args=(failed_only,),
                 name="or-refresh",
                 daemon=True,
             ).start()
@@ -1594,6 +1661,9 @@ def download_calendar_ics(
 def check_auto_sync(db: Session = Depends(get_db)) -> dict[str, Any]:  # noqa: B008
     """Lightweight idempotent catch-up sync when the app opens after auto_sync_hours."""
     profile = get_profile(db)
+    from ..scheduler import paused
+    if paused():
+        return {"ran": False, "reason": "paused"}
     hours = int(profile.get("auto_sync_hours", 24))
     if hours <= 0:
         return {"ran": False, "reason": "auto_sync_disabled"}

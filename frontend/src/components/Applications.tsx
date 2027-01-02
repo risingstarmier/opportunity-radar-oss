@@ -35,13 +35,15 @@ export function Applications({onBrowse,onToast}:{onBrowse:()=>void;onToast:(s:st
     },
     onError:()=>onToast("保存失败，请检查连接后重试"),
   });
-  const items = q.data?.items || [];
+  const [scope,setScope]=useState(new URLSearchParams(location.search).get("mode")==="jobs"?"employment":new URLSearchParams(location.search).get("mode")==="research"?"research":localStorage.getItem("or-board-mode")||"research");
+  const items = (q.data?.items || []).filter(a=>scope==="all"||a.track===scope);
   const week = items.filter(a=>{const d=due(a).days;return stage(a)!=="applied" && d!=null && d>=0 && d<7});
   const list = (filter==="week" ? week : items.filter(a=>filter==="all" || stage(a)===filter))
     .filter(a=>[title(a),a.title,a.opportunity?.institution,platformOf(a),a.user_note,a.opportunity?.user_note]
       .join(" ").toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>order(a)-order(b));
   return <section className="apply-desk fade-in">
     <header><h1>我的申请</h1><button className="btn sm" onClick={onBrowse}>浏览机会</button></header>
+    <div className="scope-tabs">{["research","employment","pending","all"].map((key,i)=><button key={key} aria-pressed={scope===key} onClick={()=>{setScope(key);setFilter("all");setSearch("")}}>{["科研","就业","待分类","全部看板"][i]}</button>)}</div>
     <div className="apply-stages">
       {steps.map(([key,label,Icon])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(filter===key?"all":key)}>
         <Icon size={19}/>{label}<b>{items.filter(a=>stage(a)===key).length}</b></button>)}

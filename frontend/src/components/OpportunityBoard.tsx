@@ -30,7 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api";
-import type { AdvisorDigest, BriefingArticle, RadarProfile, TaskProgressItem, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
+import type { AdvisorDigest, BriefingArticle, RadarProfile, UserOpportunityStatus, VoiceSettingsPublic } from "../types";
 import { AdvisorBento } from "./AdvisorBento";
 import { EmploymentBoard, belongsToJobs } from "./EmploymentBoard";
 import { HelpTip } from "./HelpTip";
@@ -165,6 +165,7 @@ export function OpportunityBoard({
   onToast,
 }: Props) {
   const qc = useQueryClient();
+  const [includeJobs, setIncludeJobs] = useState(false);
   const [boardMode, setBoardMode] = useState<"research" | "employment">(() => {
     const modeParam = new URLSearchParams(window.location.search).get("mode");
     if (modeParam === "jobs" || modeParam === "employment") return "employment";
@@ -200,44 +201,16 @@ export function OpportunityBoard({
   }, [boardMode, externalSearch, onClearExternalSearch]);
 
   const selected = useMemo(
-    () => (selectedId === null ? null : items.find((i) => i.id === selectedId) ?? null),
-    [items, selectedId],
+    () => (selectedId === null ? null : items.find((i) => i.id === selectedId && (i.track==="research"||includeJobs)) ?? null),
+    [items, selectedId,includeJobs],
   );
 
   useEffect(() => {
-    if (boardMode === "research" && externalSelectedId !== null && externalSelectedId !== undefined) {
+    if (boardMode === "research" && externalSelectedId != null && items.some(a=>a.id===externalSelectedId && a.track==="research")) {
       setSelectedId(externalSelectedId);
       onClearExternalSelected?.();
     }
-  }, [boardMode, externalSelectedId, onClearExternalSelected]);
-
-  const [refreshFollow, setRefreshFollow] = useState(false);
-  const refreshStartRef = useRef(0);
-  const refreshMut = useMutation({
-    mutationFn: api.refreshOpportunities,
-    onSuccess: (res) => {
-      if (res.status === "started") {
-        refreshStartRef.current = Date.now();
-        setRefreshFollow(true);
-        onToast("已开始后台刷新，完成后自动提示");
-        void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
-        return;
-      }
-      const extra = [
-        res.deduped ? `去重 ${res.deduped} 条` : "",
-        res.enriched ? `生成摘要 ${res.enriched} 条` : "",
-      ]
-        .filter(Boolean)
-        .join("，");
-      onToast(
-        `同步完成：拉取 ${res.fetched}，新增 ${res.inserted}，更新 ${res.updated}` +
-          (extra ? `（${extra}）` : ""),
-      );
-      void qc.invalidateQueries({ queryKey: ["briefing"] });
-      void qc.invalidateQueries({ queryKey: ["sources"] });
-    },
-    onError: (err: Error) => onToast(`刷新失败: ${err.message}`),
-  });
+  }, [boardMode, externalSelectedId, onClearExternalSelected,items]);
 
   const enrichMut = useMutation({
     mutationFn: () => api.enrichOpportunities({ limit: 32 }),
@@ -286,7 +259,7 @@ export function OpportunityBoard({
     onError: (err: Error) => onToast(`演示数据加载失败: ${err.message}`),
   });
 
-  const isRunningHeavy = enrichMut.isPending || refreshMut.isPending || refreshFollow || deepBatchMut.isPending;
+  const isRunningHeavy = enrichMut.isPending || deepBatchMut.isPending;
   const progressQ = useQuery({
     queryKey: ["tasks-progress"],
     queryFn: api.tasksProgress,
@@ -313,22 +286,6 @@ export function OpportunityBoard({
                     : "正在并行连接各官方来源…",
               }
             : null;
-
-  useEffect(() => {
-    if (!refreshFollow) return;
-    const p = progressQ.data;
-    if (!p || progressQ.dataUpdatedAt < refreshStartRef.current) return;
-    const active = Boolean(
-      (p.refresh as TaskProgressItem | undefined)?.running || p.sync?.running || p.enrich?.running,
-    );
-    if (active) return;
-    setRefreshFollow(false);
-    void qc.invalidateQueries({ queryKey: ["briefing"] });
-    void qc.invalidateQueries({ queryKey: ["sources"] });
-    void qc.invalidateQueries({ queryKey: ["tasks-progress"] });
-    const label = p.refresh?.label;
-    if (label) onToast(label);
-  }, [refreshFollow, progressQ.data, progressQ.dataUpdatedAt, qc, onToast]);
 
   const statusMut = useMutation({
     mutationFn: ({ id, user_status, user_note }: { id: number; user_status?: string; user_note?: string }) =>
@@ -372,17 +329,9 @@ export function OpportunityBoard({
   );
 
   const [showAdvice, setShowAdvice] = useState(false);
-  const [includeJobs, setIncludeJobs] = useState(false);
   const visiblePool = useMemo(() => items.filter((it) => {
     if (it.opportunity?.fit_label === "irrelevant") return false;
-    const category = it.opportunity?.category || it.type;
-    if (!includeJobs && it.track) return it.track === "research";
-    if (includeJobs || !["job", "summer_intern", "competition"].includes(category)) return true;
-    const tags = it.tags || [];
-    const title = it.opportunity?.zh_title || it.zh_title || it.title;
-    return /研究|科研|暑研|博士后|天文|物理|实验室|学术|课题组|research|postdoc|fellowship|scientist|academic/i.test(title)
-      || tags.some(tag => ["physics", "astronomy", "postdoc", "academic", "lab"].includes(tag.toLowerCase()))
-      || (category === "summer_intern" && tags.includes("research"));
+    return it.track==="research" || (includeJobs && it.track==="employment");
   }), [items, includeJobs]);
 
   const funnelCounts = useMemo(() => {
@@ -603,13 +552,18 @@ export function OpportunityBoard({
   };
 
   const externalItem = items.find(a=>a.id===externalSelectedId);
-  const academicTarget = externalItem && !belongsToJobs(externalItem);
   useEffect(()=>{
-    if(boardMode === "employment" && academicTarget) changeBoardMode("research");
-  },[boardMode,academicTarget]);
+    if(externalItem?.track==="research" || externalItem?.track==="employment") changeBoardMode(externalItem.track);
+    if(externalItem?.track==="pending"){
+      window.dispatchEvent(new CustomEvent("or-pending",{detail: externalItem.id}));
+      onClearExternalSelected?.();
+    }
+  },[externalItem,boardMode]);
   const changeBoardMode = (mode: "research" | "employment") => {
     if (mode === boardMode) return;
     setBoardMode(mode);
+    window.dispatchEvent(new CustomEvent("or-mode",{detail:mode}));
+    setIncludeJobs(false);
     setEmploymentDetail(null);
     window.scrollTo(0, 0);
     window.localStorage.setItem("or-board-mode", mode);
@@ -633,7 +587,7 @@ export function OpportunityBoard({
           profile={profile}
           hasApiKey={hasApiKey}
           pendingEnrichment={pendingEnrichment}
-          externalSelectedId={boardMode === "employment" && !academicTarget ? employmentDetail ?? externalSelectedId : null}
+          externalSelectedId={boardMode === "employment" ? employmentDetail ?? (externalItem?.track==="employment"?externalSelectedId:null) : null}
           onClearExternalSelected={() => {
             setEmploymentDetail(null);
             onClearExternalSelected?.();
@@ -650,7 +604,7 @@ export function OpportunityBoard({
     {boardMode === "research" && <div className="apple-stack radar-workspace">
       <BoardHeader mode="research" onChange={changeBoardMode} count={baseFiltered.length}
         onSources={() => onSources("research")} onAdd={() => onOpenClip?.("")}
-        busy={refreshMut.isPending || refreshFollow} onRefresh={() => refreshMut.mutate()}
+        items={items} query={search} setQuery={setSearch}
         search={(
           <div className="opp-search-group">
             <div className="opp-quick-search">
@@ -658,12 +612,7 @@ export function OpportunityBoard({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && search.trim() && hasApiKey) {
-                    e.preventDefault();
-                    void runModel();
-                  }
-                }}
+                onKeyDown={e=>{if(!e.nativeEvent.isComposing && e.key==="Escape")setSearch("")}}
                 aria-label="搜索科研机会" placeholder="搜索学校、研究方向或资助"
               />
               {search && (
@@ -716,7 +665,7 @@ export function OpportunityBoard({
           <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <button type="button" className="research-scope" aria-pressed={includeJobs}
               onClick={() => { setIncludeJobs(!includeJobs); setCat("all"); setSubfield("all"); }}>
-              {includeJobs ? "含全部岗位" : "科研优先"} <ChevronDown size={13} />
+              {includeJobs ? "含就业" : "仅科研"} <ChevronDown size={13} />
             </button>
             <HelpTip title="看板范围" items={[{ text: "默认显示学位、会议和科研相关岗位。学位与高校项目优先展示。点「科研优先」可查看全部岗位。日历包含两版中已收藏或准备中的有效截止日。" }]} />
           </span>

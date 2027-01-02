@@ -24,7 +24,7 @@ def windows_profile() -> Path:
     base = Path(os.environ.get("LOCALAPPDATA", ""))
     if not base.is_absolute():
         raise RuntimeError("无法定位 Windows 用户数据目录 LOCALAPPDATA。")
-    return base / "OpportunityRadar"
+    return base / ("OpportunityRadarBeta" if os.getenv("OR_NATIVE_HOST")=="1" else "OpportunityRadar")
 
 
 def prepare_packs(resources: Path, profile: Path) -> Path:
