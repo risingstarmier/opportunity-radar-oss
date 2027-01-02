@@ -1,0 +1,137 @@
+name: Release (Windows + macOS)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.2.0-beta.1 or v2.2.0)"
+        required: true
+      prerelease:
+        description: "Mark as GitHub prerelease (Beta)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install NSIS (Windows)
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+      - name: Build reproducible Windows Beta/Release installer
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Program Files (x86)\NSIS;$env:PATH"
+          .\scripts\windows\build_beta.ps1 -MakeNSIS "C:\Program Files (x86)\NSIS\makensis.exe"
+      - name: Optional Authenticode Code Signing
+        if: ${{ secrets.WINDOWS_CERT_PFX_B64 != '' }}
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.WINDOWS_CERT_PFX_B64 }}
+          CERT_PWD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_B64))
+          $exe = Get-ChildItem dist\OpportunityRadar-*-x64.exe | Select-Object -First 1
+          signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfx /p $env:CERT_PWD $exe.FullName
+          Remove-Item -Force $pfx
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/OpportunityRadar-*-x64.exe
+
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build macOS .app and .dmg
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_NOTARY_PROFILE: ${{ secrets.APPLE_NOTARY_PROFILE }}
+        run: bash scripts/macos/build_macos.sh "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/OpportunityRadar-*-${{ matrix.arch }}.dmg
+
+  publish-draft-release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Prepare SHA256SUMS.txt and optional Ed25519 signed release-manifest.json
+        env:
+          OR_RELEASE_SIGNING_KEY: ${{ secrets.OR_RELEASE_SIGNING_KEY }}
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("frontend/package.json"))["version"])')"
+          TAG="${{ inputs.tag || github.ref_name }}"
+          WIN_EXE="$(ls release-assets/OpportunityRadar-*-x64.exe | head -n 1)"
+          MAC_ARM="$(ls release-assets/OpportunityRadar-*-arm64.dmg | head -n 1)"
+          MAC_X64="$(ls release-assets/OpportunityRadar-*-x64.dmg | head -n 1)"
+          if [ -n "$OR_RELEASE_SIGNING_KEY" ]; then
+            python3 scripts/release/sign_manifest.py sign \
+              --version "$VERSION" \
+              --tag "$TAG" \
+              --notes-file PROGRESS.md \
+              --asset "windows-x64=$WIN_EXE" \
+              --asset "macos-arm64=$MAC_ARM" \
+              --asset "macos-x64=$MAC_X64" \
+              --key-env-value "$OR_RELEASE_SIGNING_KEY" \
+              -o release-assets/release-manifest.json
+            python3 scripts/release/prepare_release.py \
+              "$WIN_EXE" "$MAC_ARM" "$MAC_X64" release-assets/release-manifest.json \
+              --manifest release-assets/release-manifest.json \
+              -o release-assets/SHA256SUMS.txt
+          else
+            python3 scripts/release/prepare_release.py \
+              "$WIN_EXE" "$MAC_ARM" "$MAC_X64" \
+              -o release-assets/SHA256SUMS.txt
+          fi
+      - name: Create Draft GitHub Release (human approval before publishing)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          PRERELEASE_FLAG=""
+          if [[ "$TAG" == *"-beta."* || "${{ inputs.prerelease }}" == "true" ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          gh release create "$TAG" release-assets/* \
+            --draft $PRERELEASE_FLAG \
+            --title "Opportunity Radar $TAG" \
+            --notes-file PROGRESS.md

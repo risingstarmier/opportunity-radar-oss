@@ -17,7 +17,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .config import DESKTOP_DPAPI
+from .config import DESKTOP_PROTECTED
 from .db import Base
 from .desktop_secrets import ProtectedSettings
 
@@ -33,7 +33,7 @@ class AppSetting(Base):
 
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[dict[str, Any]] = mapped_column(
-        ProtectedSettings if DESKTOP_DPAPI else JSON, nullable=False, default=dict
+        ProtectedSettings if DESKTOP_PROTECTED else JSON, nullable=False, default=dict
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now

@@ -1,8 +1,13 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(
+    all(not(debug_assertions), target_os = "windows"),
+    windows_subsystem = "windows"
+)]
+
+#[cfg(target_os = "windows")]
+use std::os::windows::process::CommandExt;
 
 use std::{
     io::{BufRead, BufReader, Write},
-    os::windows::process::CommandExt,
     path::PathBuf,
     process::{Child, Command, Stdio},
     sync::{
@@ -20,9 +25,43 @@ use tauri::{
 
 type Service = Arc<Mutex<Option<Child>>>;
 
+#[cfg(target_os = "windows")]
 fn profile() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA"))
         .join("OpportunityRadarBeta")
+}
+
+#[cfg(target_os = "macos")]
+fn profile() -> PathBuf {
+    if let Some(custom) = std::env::var_os("OR_MACOS_APP_SUPPORT") {
+        return PathBuf::from(custom).join("OpportunityRadarBeta");
+    }
+    PathBuf::from(std::env::var_os("HOME").expect("HOME"))
+        .join("Library")
+        .join("Application Support")
+        .join("OpportunityRadarBeta")
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn profile() -> PathBuf {
+    if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
+        return PathBuf::from(xdg).join("OpportunityRadarBeta");
+    }
+    PathBuf::from(std::env::var_os("HOME").expect("HOME"))
+        .join(".local")
+        .join("share")
+        .join("OpportunityRadarBeta")
+}
+
+fn sidecar_filename() -> &'static str {
+    #[cfg(target_os = "windows")]
+    {
+        "RadarService.exe"
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        "RadarService"
+    }
 }
 
 fn show(app: &AppHandle) {
@@ -65,19 +104,26 @@ fn external(url: &tauri::Url) {
     }
 }
 
+fn spawn_sidecar() -> Result<Child, Box<dyn std::error::Error>> {
+    let exe = std::env::current_exe()?.with_file_name(sidecar_filename());
+    let mut cmd = Command::new(exe);
+    cmd.arg("--sidecar")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(target_os = "windows")]
+    {
+        cmd.creation_flags(0x08000000);
+    }
+    Ok(cmd.spawn()?)
+}
+
 fn launch(
     app: AppHandle,
     service: Service,
     port: Arc<AtomicU16>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let exe = std::env::current_exe()?.with_file_name("RadarService.exe");
-    let mut child = Command::new(exe)
-        .arg("--sidecar")
-        .creation_flags(0x08000000)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
+    let mut child = spawn_sidecar()?;
     let stdout = child.stdout.take().unwrap();
     *service.lock().unwrap() = Some(child);
     let (tx, rx) = std::sync::mpsc::channel();
@@ -119,13 +165,12 @@ fn main() {
         .setup(move |app| {
             let port = Arc::new(AtomicU16::new(0));
             let allowed = port.clone();
-            let window =
+            let builder =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                     .title(concat!("机会雷达 Beta · ", env!("CARGO_PKG_VERSION")))
                     .inner_size(1240., 840.)
                     .min_inner_size(540., 540.)
                     .center()
-                    .data_directory(profile().join("webview"))
                     .on_navigation(move |url| {
                         let own = url.scheme() == "http"
                             && url.host_str() == Some("127.0.0.1")
@@ -142,8 +187,10 @@ fn main() {
                     .on_new_window(|url, _| {
                         external(&url);
                         NewWindowResponse::Deny
-                    })
-                    .build()?;
+                    });
+            #[cfg(target_os = "windows")]
+            let builder = builder.data_directory(profile().join("webview"));
+            let window = builder.build()?;
             let shell = window.clone();
             window.on_window_event(move |event| {
                 if let WindowEvent::CloseRequested { api, .. } = event {
@@ -192,6 +239,7 @@ fn main() {
                         if paused.exists() {
                             let _ = std::fs::remove_file(&paused);
                         } else {
+                            let _ = std::fs::create_dir_all(profile());
                             let _ = std::fs::write(&paused, b"1");
                         }
                         let _ = pause.set_text(if paused.exists() {
@@ -229,9 +277,13 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("无法启动机会雷达");
-    app.run(move |_, event| {
-        if let tauri::RunEvent::Exit = event {
-            stop(&service)
+    app.run(move |app_handle, event| {
+        let _ = &app_handle;
+        match event {
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => show(app_handle),
+            tauri::RunEvent::Exit => stop(&service),
+            _ => (),
         }
     });
 }

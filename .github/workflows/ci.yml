@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/*", "desktop/*"]
+  pull_request:
+
+jobs:
+  python-and-frontend:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install Python deps (frozen)
+        run: uv sync --frozen --extra dev
+      - name: Lint Python with Ruff
+        run: uv run ruff check src tests scripts
+      - name: Build frontend & run JS unit tests
+        run: |
+          npm --prefix frontend ci --no-audit --no-fund
+          npm --prefix frontend run build
+          node frontend/tests/search.mjs
+          node frontend/tests/recommendations.mjs
+      - name: Run pytest
+        run: uv run pytest -q
+
+  rust-host-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check locked Tauri host
+        run: cargo check --manifest-path src-tauri/Cargo.toml --locked
