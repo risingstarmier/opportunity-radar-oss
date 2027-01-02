@@ -11,10 +11,11 @@ import type { BoardMode } from "./BoardHeader";
 type Props={
   mode:BoardMode; item:Item; list:Item[]; reasons:string[];
   select:(id:number|null)=>void; sources:()=>void; ask?:()=>void; cross?:()=>void;
-  analyze?:()=>void; busy?:boolean; calendar:()=>void; label:string;
+  analyze?:()=>void; busy?:boolean; hasApiKey?:boolean; configureModel?:()=>void;
+  calendar:()=>void; label:string;
   update:(data:{id:number;user_status?:string;user_note?:string})=>Promise<unknown>;
 };
-export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,calendar,reasons,label,update}:Props){
+export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,hasApiKey=true,configureModel,calendar,reasons,label,update}:Props){
   const dialog=useRef<HTMLDialogElement>(null);
   const body=useRef<HTMLDivElement>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
@@ -29,6 +30,7 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
   const [status,setStatus]=useState(o?.user_status || a.user_status || "new");
   const [pending,setPending]=useState(false);
   const [message,say]=useState("");
+  const [needModel,setNeedModel]=useState(false);
   useEffect(()=>{
     if(!message)return;
     const id=window.setTimeout(()=>say(""),2150);
@@ -120,9 +122,13 @@ export function Detail({item:a,mode,list,select,sources,ask,cross,analyze,busy,c
         <CardOriginal item={a}/><div className="sheet-tools">
           {deadline.isoDate && deadline.tone!=="expired" && <button onClick={calendar}><CalendarDays size={15}/>加入日历</button>}
           {ask && <button onClick={()=>leave(ask)}><MessageCircle size={15}/>问助理</button>}
-          {analyze && <button disabled={busy} onClick={analyze} title="获取原文并调用已配置的模型"><ScanSearch size={15}/>{busy?"分析中…":"分析原文"}</button>}
+          {analyze && <button disabled={busy} onClick={()=>{
+            if(!hasApiKey){setNeedModel(true);return;}
+            setNeedModel(false);analyze();
+          }} title={hasApiKey?"获取原文并调用已配置的模型":"需先配置 AI 模型，或直接点击下方「查看官网」"}><ScanSearch size={15}/>{busy?"分析中…":"分析原文"}</button>}
           {cross && <button onClick={()=>leave(cross)}>就业详情 <ArrowUpRight size={14}/></button>}
         </div>
+        {needModel && !hasApiKey && <p className="sheet-warning" role="status">尚未配置 AI 模型，未触发联网抓取或模型调用。请先在设置中配置 API Key，或直接点击「查看官网」阅读原文。{configureModel && <> <button type="button" className="link-inline-btn" onClick={()=>leave(configureModel)}>前往配置模型</button></>}</p>}
         {!!checklist.length && <details className="sheet-block">
           <summary>申请清单 · {checklist.filter(t=>done.includes(t)).length} / {checklist.length}</summary>
           {checklist.map((task,i)=><label key={i}><input type="checkbox" checked={done.includes(task)} onChange={()=>{

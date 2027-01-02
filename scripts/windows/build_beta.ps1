@@ -1,28 +1,139 @@
-param([string]$MakeNSIS = "makensis.exe", [switch]$QA)
+param(
+    [string]$MakeNSIS = "makensis.exe",
+    [switch]$QA,
+    [switch]$UseWsl,
+    [switch]$SkipFrontend,
+    [string]$WslDistro = "Ubuntu-24.04"
+)
 $ErrorActionPreference = "Stop"
 $root = Split-Path (Split-Path $PSScriptRoot)
 Set-Location $root
+
 function Assert-BetaBuild {
     if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE)" }
 }
-$revision = git rev-parse --short=12 HEAD
+
+function Convert-ToWslPath([string]$WinPath) {
+    $full = [System.IO.Path]::GetFullPath($WinPath)
+    $drive = $full.Substring(0, 1).ToLowerInvariant()
+    $rest = $full.Substring(2).Replace('\', '/')
+    return "/mnt/$drive$rest"
+}
+
+function Invoke-WslBash([string]$Script) {
+    $old = $env:WSL_UTF8
+    $env:WSL_UTF8 = "1"
+    try {
+        $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Script))
+        & wsl.exe -d $WslDistro -- bash -lc "printf '%s' '$b64' | base64 -d | bash"
+        Assert-BetaBuild
+    } finally {
+        $env:WSL_UTF8 = $old
+    }
+}
+
+$safeRoot = $root.Replace('\', '/')
+$revision = git -c "safe.directory=$safeRoot" rev-parse --short=12 HEAD
 Assert-BetaBuild
-$dirty = git status --porcelain --untracked-files=no
+$dirty = git -c "safe.directory=$safeRoot" status --porcelain --untracked-files=no
 if ($dirty) { throw "Commit tracked changes first so the build ID is accurate." }
+
 $python = "$root\.venv\Scripts\python.exe"
-$target = "$root\src-tauri\target"
-cargo build --manifest-path src-tauri/Cargo.toml --target-dir $target --target x86_64-pc-windows-msvc --release --locked
-Assert-BetaBuild
-& "$root\scripts\build_windows.ps1" -TauriHost "$target\x86_64-pc-windows-msvc\release\opportunity-radar.exe" -BuildId $revision
-Assert-BetaBuild
-& $python scripts/windows/rust_notices.py dist/OpportunityRadar/RUST-NOTICES.txt
-Assert-BetaBuild
-& $python scripts/windows/manifest.py
-Assert-BetaBuild
-$options = @('/INPUTCHARSET','UTF8','/DNATIVE')
-if ($QA) { $options += '/DQA' }
-& $MakeNSIS @options scripts/windows/setup.nsi
-Assert-BetaBuild
 $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
 $setup = if ($QA) { 'Setup-QA.exe' } else { "OpportunityRadar-$version-x64.exe" }
-Get-FileHash -LiteralPath "dist/$setup" -Algorithm SHA256
+
+$nativeCargo = Get-Command cargo -ErrorAction SilentlyContinue
+$nativeNsis = Get-Command $MakeNSIS -ErrorAction SilentlyContinue
+$useWslRust = $UseWsl -or ($null -eq $nativeCargo)
+$useWslNsis = $UseWsl -or ($null -eq $nativeNsis)
+
+$hostStage = Join-Path $root "build\tauri-host"
+New-Item -ItemType Directory -Force $hostStage | Out-Null
+$tauriHostExe = Join-Path $hostStage "opportunity-radar.exe"
+$noticesFile = Join-Path $hostStage "RUST-NOTICES.txt"
+
+if ($useWslRust) {
+    Write-Host "Building Tauri host via WSL ($WslDistro, x86_64-pc-windows-gnu, locked)..."
+    $wslRepo = Convert-ToWslPath $root
+    $wslStage = Convert-ToWslPath $hostStage
+    $rustScript = @"
+set -euo pipefail
+export PATH="`$HOME/.cargo/bin:`$PATH"
+WORK="`$HOME/.cache/or-tauri-beta-build"
+mkdir -p "`$WORK/src-tauri"
+rm -rf "`$WORK/src-tauri/src" "`$WORK/src-tauri/shell"
+cp -a "$wslRepo/src-tauri/Cargo.toml" "$wslRepo/src-tauri/Cargo.lock" "$wslRepo/src-tauri/build.rs" "$wslRepo/src-tauri/tauri.conf.json" "$wslRepo/src-tauri/radar.ico" "`$WORK/src-tauri/"
+cp -a "$wslRepo/src-tauri/src" "$wslRepo/src-tauri/shell" "`$WORK/src-tauri/"
+cargo build --manifest-path "`$WORK/src-tauri/Cargo.toml" --target-dir "`$WORK/target" --target x86_64-pc-windows-gnu --release --locked --offline
+cp -f "`$WORK/target/x86_64-pc-windows-gnu/release/opportunity-radar.exe" "$wslStage/opportunity-radar.exe"
+LOADER="`$(find "`$WORK/target/x86_64-pc-windows-gnu/release" "`$HOME/.cargo/registry/src" -path '*/x64/WebView2Loader.dll' -o -name 'WebView2Loader.dll' 2>/dev/null | grep -iE 'release/WebView2Loader\.dll|x64/WebView2Loader\.dll' | head -n 1)"
+if [ -z "`$LOADER" ]; then echo "WebView2Loader.dll not found" >&2; exit 1; fi
+cp -f "`$LOADER" "$wslStage/WebView2Loader.dll"
+python3 "$wslRepo/scripts/windows/rust_notices.py" "$wslStage/RUST-NOTICES.txt" --lockfile "$wslRepo/src-tauri/Cargo.lock" --cargo-home "`$HOME/.cargo"
+"@
+    Invoke-WslBash $rustScript
+} else {
+    Write-Host "Building Tauri host natively (x86_64-pc-windows-msvc, locked)..."
+    $target = "$root\src-tauri\target"
+    cargo build --manifest-path src-tauri/Cargo.toml --target-dir $target --target x86_64-pc-windows-msvc --release --locked
+    Assert-BetaBuild
+    $relDir = "$target\x86_64-pc-windows-msvc\release"
+    Copy-Item -Force "$relDir\opportunity-radar.exe" $tauriHostExe
+    if (Test-Path "$relDir\WebView2Loader.dll") {
+        Copy-Item -Force "$relDir\WebView2Loader.dll" (Join-Path $hostStage "WebView2Loader.dll")
+    }
+    & $python scripts/windows/rust_notices.py $noticesFile
+    Assert-BetaBuild
+}
+
+$winArgs = @{ TauriHost = $tauriHostExe; BuildId = $revision }
+if ($SkipFrontend) { $winArgs.SkipFrontend = $true }
+& "$root\scripts\build_windows.ps1" @winArgs
+Assert-BetaBuild
+
+Copy-Item -Force $noticesFile "dist/OpportunityRadar/RUST-NOTICES.txt"
+foreach ($required in @("OpportunityRadar.exe", "RadarService.exe", "WebView2Loader.dll", "build-id.txt", "LICENSE.txt", "THIRD-PARTY-NOTICES.txt", "RUST-NOTICES.txt")) {
+    if (!(Test-Path (Join-Path "dist\OpportunityRadar" $required))) {
+        throw "Missing required payload file: $required"
+    }
+}
+
+& $python scripts/windows/manifest.py
+Assert-BetaBuild
+
+if ($useWslNsis) {
+    Write-Host "Packaging NSIS installer via WSL ($WslDistro)..."
+    $wslRepo = Convert-ToWslPath $root
+    $qaFlag = if ($QA) { "/DQA" } else { "" }
+    $nsisScript = @"
+set -euo pipefail
+STAGE="`$(mktemp -d /tmp/or-nsis-beta.XXXXXX)"
+trap 'rm -rf "`$STAGE"' EXIT
+mkdir -p "`$STAGE/build" "`$STAGE/dist" "`$STAGE/scripts/windows"
+cp -a "$wslRepo/build/radar.ico" "$wslRepo/build/runtime-files.nsh" "`$STAGE/build/"
+cp -a "$wslRepo/scripts/windows/setup.nsi" "`$STAGE/scripts/windows/"
+cp -a "$wslRepo/dist/OpportunityRadar" "`$STAGE/dist/"
+if command -v makensis >/dev/null 2>&1; then
+  NSIS_BIN="makensis"
+elif [ -x "`$HOME/.cache/or-nsis/usr/bin/makensis" ]; then
+  NSIS_BIN="`$HOME/.cache/or-nsis/usr/bin/makensis"
+  export NSISDIR="`$HOME/.cache/or-nsis/usr/share/nsis"
+  export NSISCONFDIR="`$HOME/.cache/or-nsis/etc"
+else
+  echo "makensis not found in WSL" >&2; exit 1
+fi
+(cd "`$STAGE" && "`$NSIS_BIN" /INPUTCHARSET UTF8 /DNATIVE $qaFlag scripts/windows/setup.nsi)
+cp -f "`$STAGE/dist/$setup" "$wslRepo/dist/$setup"
+"@
+    Invoke-WslBash $nsisScript
+} else {
+    $options = @('/INPUTCHARSET','UTF8','/DNATIVE')
+    if ($QA) { $options += '/DQA' }
+    & $MakeNSIS @options scripts/windows/setup.nsi
+    Assert-BetaBuild
+}
+
+$hash = Get-FileHash -LiteralPath "dist/$setup" -Algorithm SHA256
+$size = (Get-Item -LiteralPath "dist/$setup").Length
+Write-Host ("BUILT: dist/{0} ({1} bytes) build-id={2}" -f $setup, $size, $revision)
+$hash

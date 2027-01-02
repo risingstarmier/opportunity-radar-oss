@@ -19,9 +19,9 @@ def test_release_versions_agree():
         json.loads(Path("src-tauri/tauri.conf.json").read_text(encoding="utf8"))["version"]
         == __version__
     )
-    assert f"OpportunityRadar-{__version__}-x64.exe" in Path("scripts/windows/setup.nsi").read_text(
-        encoding="utf8"
-    )
-    assert f'"DisplayVersion" "{__version__}"' in Path("scripts/windows/setup.nsi").read_text(
-        encoding="utf8"
-    )
+    nsi = Path("scripts/windows/setup.nsi").read_text(encoding="utf8")
+    assert f"OpportunityRadar-{__version__}-x64.exe" in nsi
+    assert f'"DisplayVersion" "{__version__}"' in nsi
+    assert '!define PROFILE "OpportunityRadarBeta"\n !define LINK "${TITLE}"' in nsi
+    cargo_lock = tomllib.loads(Path("src-tauri/Cargo.lock").read_text(encoding="utf8"))["package"]
+    assert any(p["name"] == "opportunity-radar" and p["version"] == __version__ for p in cargo_lock)

@@ -228,7 +228,7 @@ export function MobileAccessPanel({ onToast }: Props) {
           <p className="muted">
             {env.lan_listener
               ? "在上方设置手机访问口令并保存，再用同一网络的手机扫码。"
-              : "请先在上方设置访问口令并保存，然后在 Windows 控制窗口选择本机地址，开启手机访问。"}
+              : "请先在上方设置访问口令并保存，然后在「关于机会雷达」中选择本机地址，开启手机访问。"}
           </p>
         </div>
       )}

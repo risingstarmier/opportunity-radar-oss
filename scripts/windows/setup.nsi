@@ -30,12 +30,13 @@ SetCompressor /SOLID lzma
  !endif
  !define SERVICE "RadarService.exe"
  !define PROFILE "OpportunityRadarBeta"
+ !define LINK "${TITLE}"
 !else
  !define SERVICE "OpportunityRadar.exe"
  !define PROFILE "OpportunityRadar"
+ !define LINK "${TITLE} (Windows)"
 !endif
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
-!define LINK "${TITLE} (Windows)"
 !define EXE "OpportunityRadar.exe"
 Name "${TITLE}"
 BrandingText "Opportunity Radar   /   2.2.0-beta.1"

@@ -121,7 +121,7 @@ fn main() {
             let allowed = port.clone();
             let window =
                 WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-                    .title("机会雷达 · Beta  2.2.0-beta.1")
+                    .title(concat!("机会雷达 Beta · ", env!("CARGO_PKG_VERSION")))
                     .inner_size(1240., 840.)
                     .min_inner_size(540., 540.)
                     .center()

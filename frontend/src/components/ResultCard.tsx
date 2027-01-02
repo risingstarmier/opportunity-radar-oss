@@ -26,8 +26,11 @@ export function ResultCard({art,job,label,compact,statusBusy,onOpen,onQuickSave}
   const detail = card?.directory ? "" : job ? card?.department : card?.event || card?.condition?.split(/[；;]/,1)[0];
   const benefit = card?.directory ? "" : job ? salary : card?.aid_label;
   const mode = job && o?.employment?.work_mode;
-  const modeExtra = mode && !location?.includes(mode) &&
-    !(/远程|remote/i.test(mode) && /远程|remote/i.test(location||"")) && mode;
+  const locText = location || "";
+  const modeExtra = mode && !locText.includes(mode) &&
+    !(/远程|remote/i.test(mode) && /远程|remote/i.test(locText)) &&
+    !(/现场|on-?site/i.test(mode) && /现场|on-?site/i.test(locText)) &&
+    !(/混合|hybrid/i.test(mode) && /混合|hybrid/i.test(locText)) && mode;
   const context = [org && !title.startsWith(org) ? org : "", location, modeExtra].filter(Boolean);
   const project=job && ["创业","竞赛","黑客松"].includes(card?.stage||"");
   const note = art.missing?.length ? "未确认 · "+art.missing.join("、")

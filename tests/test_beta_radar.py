@@ -187,3 +187,45 @@ def test_retry_selects_only_failed_enabled_sources(monkeypatch):
         monkeypatch.setattr(sync, "_sync_source", mock_sync)
         result = sync.run_sync(db, failed_only=True, dry_run=True)
         assert [x.slug for x in result.results] == ["example-1", "example-6"]
+
+
+def test_source_toggle_keeps_status_consistent_and_preserves_saved_records(tmp_path, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+
+    from opportunity_radar.api.main import app
+    from opportunity_radar.db import get_db
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'toggle.db'}")
+    Base.metadata.create_all(engine)
+    local = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    with local() as db:
+        db.add(fixture_item(1, title="Astrophysics PhD Fellowship", institution="ESO"))
+        db.commit()
+
+    def override_db():
+        with local() as s:
+            yield s
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, override_db)
+    client = TestClient(app)
+
+    # Disabling via `enabled=False` must also move lifecycle_status to PAUSED.
+    res = client.patch("/api/v1/sources/example-1", json={"enabled": False})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["enabled"] is False
+    assert body["lifecycle_status"] == "PAUSED"
+
+    # Disabled source's cards are hidden from briefing, but saved records stay intact in DB & applications.
+    brief = client.get("/api/v1/briefing").json()
+    assert brief["opportunities"] == []
+    apps = client.get("/api/v1/applications").json()["items"]
+    assert len(apps) == 1 and apps[0]["id"] == 1 and apps[0]["paused"] is True
+
+    # Re-enabling via `enabled=True` restores ACTIVE status and visibility.
+    res2 = client.patch("/api/v1/sources/example-1", json={"enabled": True})
+    assert res2.status_code == 200
+    assert res2.json()["enabled"] is True
+    assert res2.json()["lifecycle_status"] == "ACTIVE"
+    assert len(client.get("/api/v1/briefing").json()["opportunities"]) == 1
+    engine.dispose()

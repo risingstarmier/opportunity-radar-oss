@@ -667,7 +667,7 @@ export function OpportunityBoard({
               onClick={() => { setIncludeJobs(!includeJobs); setCat("all"); setSubfield("all"); }}>
               {includeJobs ? "含就业" : "仅科研"} <ChevronDown size={13} />
             </button>
-            <HelpTip title="看板范围" items={[{ text: "默认显示学位、会议和科研相关岗位。学位与高校项目优先展示。点「科研优先」可查看全部岗位。日历包含两版中已收藏或准备中的有效截止日。" }]} />
+            <HelpTip title="看板范围" items={[{ text: "默认仅显示学位、会议和科研相关岗位。学位与高校项目优先展示。点「仅科研」可切换为「含就业」。日历包含两版中已收藏或准备中的有效截止日。" }]} />
           </span>
           <div className="board-actions">
             <details className="tool-menu" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}>
@@ -1234,6 +1234,8 @@ export function OpportunityBoard({
         sources={()=>{setSelectedId(null);onSources("research",selected.source)}}
         ask={onAskAssistant?()=>{setSelectedId(null);onAskAssistant(selected)}:undefined}
         analyze={()=>deepOneMut.mutate(selected.id)} busy={deepOneMut.isPending}
+        hasApiKey={hasApiKey}
+        configureModel={onOpenSettings?()=>{setSelectedId(null);onOpenSettings("llm")}:undefined}
         calendar={()=>void exportCalendar(selected.id)}
         cross={belongsToJobs(selected)?()=>{changeBoardMode("employment");setEmploymentDetail(selected.id)}:undefined}/>}
     </div>}

@@ -52,7 +52,7 @@ export function DesktopAbout(){
     <header><strong>关于机会雷达</strong><button aria-label="关闭关于" onClick={()=>dialog.current?.close()}><X size={18}/></button></header>
     <section>
       <div className="host-brand"><img src="/icon-192.png" alt=""/><div><h2>机会雷达</h2>
-        <p>{info?.desktop?"Windows 桌面版":"网页服务"} · {info?.version||"读取版本中"}</p></div></div>
+        <p>{info?.desktop?"桌面版":"网页服务"} · {info?.version||"读取版本中"}</p></div></div>
       {h&&<>
         <label><input type="checkbox" checked={!h.close_exits} disabled={configure.isPending} onChange={e=>configure.mutate({close_exits:!e.target.checked})}/> 关闭窗口后在托盘继续运行</label>
         <p>从托盘可暂停采集或完全退出。{h.paused?"当前已暂停。":""}</p>

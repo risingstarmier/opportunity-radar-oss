@@ -222,6 +222,15 @@ export function EmploymentBoard({
     onError: (err: Error) => onToast(`提炼失败: ${err.message}`),
   });
 
+  const deepOneMut = useMutation({
+    mutationFn: (id: number) => api.deepEnrichOne(id, true),
+    onSuccess: (res) => {
+      onToast(res.message);
+      void qc.invalidateQueries({ queryKey: ["briefing"] });
+    },
+    onError: (err: Error) => onToast(`无法获取原文: ${err.message}`),
+  });
+
   const pool = useMemo(
     () => items.filter((it) => it.opportunity?.fit_label !== "irrelevant" && belongsToJobs(it)),
     [items],
@@ -454,6 +463,9 @@ export function EmploymentBoard({
         update={data=>statusMut.mutateAsync(data)}
         calendar={()=>onExportCalendar(selected.id)}
         sources={()=>{setSelectedId(null);onSources(selected.source)}}
+        analyze={()=>deepOneMut.mutate(selected.id)} busy={deepOneMut.isPending}
+        hasApiKey={hasApiKey}
+        configureModel={onOpenSettings?()=>{setSelectedId(null);onOpenSettings("llm")}:undefined}
         ask={onAskAssistant?()=>{setSelectedId(null);onAskAssistant(selected)}:undefined}/>}
     </div>
   );

@@ -1784,6 +1784,11 @@ def update_source(slug: str, payload: SourceUpdate, db: Session = Depends(get_db
         src.config = payload.config
     if payload.enabled is not None:
         src.enabled = payload.enabled
+        if payload.lifecycle_status is None:
+            if not payload.enabled and src.lifecycle_status in {"ACTIVE", "PROBATION"}:
+                src.lifecycle_status = "PAUSED"
+            elif payload.enabled and src.lifecycle_status not in {"ACTIVE", "PROBATION"}:
+                src.lifecycle_status = "ACTIVE"
     if payload.lifecycle_status is not None:
         src.lifecycle_status = payload.lifecycle_status
         src.enabled = payload.lifecycle_status in {"ACTIVE", "PROBATION"}
