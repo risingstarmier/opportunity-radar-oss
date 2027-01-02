@@ -38,9 +38,23 @@ Assert-BetaBuild
 $dirty = git -c "safe.directory=$safeRoot" status --porcelain --untracked-files=no
 if ($dirty) { throw "Commit tracked changes first so the build ID is accurate." }
 
-$python = "$root\.venv\Scripts\python.exe"
+$packVenv = Join-Path $root "build\pack-venv"
+$python = Join-Path $packVenv "Scripts\python.exe"
 $version = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
 $setup = if ($QA) { 'Setup-QA.exe' } else { "OpportunityRadar-$version-x64.exe" }
+
+Write-Host "Preparing clean runtime packaging venv ($packVenv)..."
+$oldUvEnv = $env:UV_PROJECT_ENVIRONMENT
+$env:UV_PROJECT_ENVIRONMENT = $packVenv
+try {
+    & uv sync --frozen --no-dev --offline --link-mode=copy
+    Assert-BetaBuild
+    & uv pip install --python $python --offline --link-mode=copy pyinstaller==6.22.3 pillow==13.0.0
+    Assert-BetaBuild
+} finally {
+    if ($null -eq $oldUvEnv) { Remove-Item Env:UV_PROJECT_ENVIRONMENT -ErrorAction SilentlyContinue }
+    else { $env:UV_PROJECT_ENVIRONMENT = $oldUvEnv }
+}
 
 $nativeCargo = Get-Command cargo -ErrorAction SilentlyContinue
 $nativeNsis = Get-Command $MakeNSIS -ErrorAction SilentlyContinue
@@ -89,7 +103,7 @@ python3 "$wslRepo/scripts/windows/rust_notices.py" "$wslStage/RUST-NOTICES.txt" 
     Assert-BetaBuild
 }
 
-$winArgs = @{ TauriHost = $tauriHostExe; BuildId = $revision }
+$winArgs = @{ TauriHost = $tauriHostExe; BuildId = $revision; Python = $python }
 if ($SkipFrontend) { $winArgs.SkipFrontend = $true }
 & "$root\scripts\build_windows.ps1" @winArgs
 Assert-BetaBuild
@@ -107,7 +121,7 @@ Assert-BetaBuild
 if ($useWslNsis) {
     Write-Host "Packaging NSIS installer via WSL ($WslDistro)..."
     $wslRepo = Convert-ToWslPath $root
-    $qaFlag = if ($QA) { "/DQA" } else { "" }
+    $qaFlag = if ($QA) { "-DQA" } else { "" }
     $nsisScript = @"
 set -euo pipefail
 STAGE="`$(mktemp -d /tmp/or-nsis-beta.XXXXXX)"
@@ -125,7 +139,7 @@ elif [ -x "`$HOME/.cache/or-nsis/usr/bin/makensis" ]; then
 else
   echo "makensis not found in WSL" >&2; exit 1
 fi
-(cd "`$STAGE" && "`$NSIS_BIN" /INPUTCHARSET UTF8 /DNATIVE $qaFlag scripts/windows/setup.nsi)
+(cd "`$STAGE" && "`$NSIS_BIN" -INPUTCHARSET UTF8 -DNATIVE $qaFlag scripts/windows/setup.nsi)
 cp -f "`$STAGE/dist/$setup" "$wslRepo/dist/$setup"
 "@
     Invoke-WslBash $nsisScript

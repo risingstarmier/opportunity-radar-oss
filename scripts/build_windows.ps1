@@ -1,4 +1,4 @@
-param([switch]$SkipFrontend, [string]$TauriHost, [string]$BuildId="development")
+param([switch]$SkipFrontend, [string]$TauriHost, [string]$BuildId="development", [string]$Python=".\.venv\Scripts\python.exe")
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 function Assert-BuildSuccess {
@@ -13,7 +13,7 @@ if (!$SkipFrontend) {
         Assert-BuildSuccess
     } finally { Pop-Location }
 }
-$python = ".\.venv\Scripts\python.exe"
+$python = $Python
 New-Item -ItemType Directory -Force build | Out-Null
 & $python -c "from PIL import Image; Image.open('frontend/public/icon-512.png').save('build/radar.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
 Assert-BuildSuccess
