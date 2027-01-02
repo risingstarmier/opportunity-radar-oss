@@ -37,7 +37,7 @@ python scripts/release/prepare_release.py dist/OpportunityRadar-2.2.0-* dist/rel
 
 仓库已内置两条工作流：
 
-- [ci.yml](../.github/workflows/ci.yml)：在 Ubuntu、Windows、macOS 14 上自动运行 Python `pytest` + `ruff` + 前端构建与 JS 断言 + Rust `cargo check`。
+- [ci.yml](../.github/workflows/ci.yml)：在 Ubuntu、Windows、macOS 15 上自动运行 Python `pytest` + `ruff` + 前端构建与 JS 断言 + Rust `cargo check`。
 - [release.yml](../.github/workflows/release.yml)：推送 `v*` 标签或手动触发后，在云端并行构建 Windows x64 安装包、macOS `arm64` `.dmg`、macOS `x64` `.dmg`，生成 `SHA256SUMS.txt` 与签名 `release-manifest.json`，并创建 **Draft Release** 等待人工审核后点击 Publish。
 
 ### 可选代码签名 Secrets（配置即自动生效）

@@ -20,7 +20,7 @@
 ### 4. 跨平台 macOS 宿主、钥匙串与多平台 CI/Release 流水线
 - **跨平台 Tauri/Rust 宿主**：重构 `src-tauri/src/main.rs` 为条件编译架构（`windows` / `macos` / Linux 回退），macOS 使用 `~/Library/Application Support/OpportunityRadarBeta`、`RadarService` POSIX sidecar、`tauri://localhost/index.html#error` 回退页与 Dock `RunEvent::Reopen` 窗口唤起，不引入新 Cargo 依赖，`cargo check` 0 警告。
 - **macOS 钥匙串防覆盖与 POSIX 生命周期**：`desktop_secrets.py` 在保留 Windows DPAPI（`__or_dpapi_v1__`）的同时新增 macOS Login Keychain 后端（`__or_keychain_v1__`，基于 `/usr/bin/security` 与纯标准库 Encrypt-then-MAC SHA-256 CTR + HMAC-SHA256）；严格区分只读解密（`_keychain_get_key`）与仅在 `errSecItemNotFound (44)` 时创建密钥（移除 `-U` 覆盖参数，防止钥匙串锁定或拒绝授权时覆盖主密钥）；同步将 `system_health.py` 快照恢复校验升级至 `DESKTOP_PROTECTED`；`native_host.py` / `maintenance.py` / `windows_entry.py` 支持 POSIX `fcntl.flock`、`SIGTERM` 优雅退出与 macOS `osascript` 卸载确认。
-- **打包脚本与自动化发布流水线**：新增 `scripts/macos/build_macos.sh`（自动采集 Python/npm 与 Rust 第三方许可声明）、`Info.plist.template`、`entitlements.plist`、`.github/workflows/ci.yml`（Ubuntu/Windows/macOS-14）、`.github/workflows/release.yml`（并行构建 Windows x64 `.exe` + macOS Apple Silicon `arm64.dmg` + macOS Intel `x64.dmg` + `SHA256SUMS.txt` + Ed25519 `release-manifest.json` Draft Release），以及 [docs/MACOS-SETUP.md](docs/MACOS-SETUP.md) 与 [docs/RELEASE-GUIDE.md](docs/RELEASE-GUIDE.md)。
+- **打包脚本与自动化发布流水线**：新增 `scripts/macos/build_macos.sh`（自动采集 Python/npm 与 Rust 第三方许可声明）、`Info.plist.template`、`entitlements.plist`、`.github/workflows/ci.yml`（Ubuntu/Windows/macOS 15）、`.github/workflows/release.yml`（并行构建 Windows x64 `.exe` + macOS Apple Silicon `arm64.dmg` + macOS Intel `x64.dmg` + `SHA256SUMS.txt` + Ed25519 `release-manifest.json` Draft Release），以及 [docs/MACOS-SETUP.md](docs/MACOS-SETUP.md) 与 [docs/RELEASE-GUIDE.md](docs/RELEASE-GUIDE.md)。
 
 ### 5. 双雷达互斥、无 Key 优先与既有 P0 能力
 - 保留全部 P0 修复：独立 Windows Beta 宿主与托盘管理、去除冗余 `(Windows)` 字样、后端 `radar_scope.py` 互斥判定、就业版详情「分析原文」与无 Key 受控提示、事件聚类拆分持久化、信源启停状态锁步同步、可复现 `build/pack-venv`（支持 CI 自动在线与本地 `-Offline` 离线模式）打包链路；核心检索与推荐排序权重（`search_engine.py` / `search_index.py` / `search_rules.json`）零改动。
@@ -52,7 +52,7 @@
 ## 客观硬件边界（需在 GitHub Actions 云端或实体 Mac 执行）
 
 - 本轮开发与验收在 Windows 11 + WSL2 Ubuntu-24.04 上完成，**无物理 Apple Mac 硬件，亦无本地 CA 代码签名证书或 Apple Developer ID 证书**。
-- 因此：macOS `.app` / `.dmg` 二进制编译、WKWebView 与真机 Dock/Keychain 验证、Apple `notarytool` 公证、Windows CA Authenticode 签名及生产 Ed25519 私钥签名均已在 `scripts/macos/build_macos.sh`、`scripts/release/sign_manifest.py` 与 `.github/workflows/release.yml` 中完整实现并就绪，将在配置对应 GitHub Secrets 并触发发布标签后于 GitHub Actions `macos-14` / `macos-15-intel` / `windows-latest` Runner 自动执行。
+- 因此：macOS `.app` / `.dmg` 二进制编译、WKWebView 与真机 Dock/Keychain 验证、Apple `notarytool` 公证、Windows CA Authenticode 签名及生产 Ed25519 私钥签名均已在 `scripts/macos/build_macos.sh`、`scripts/release/sign_manifest.py` 与 `.github/workflows/release.yml` 中完整实现并就绪，将在配置对应 GitHub Secrets 并触发发布标签后于 GitHub Actions `macos-15` / `macos-15-intel` / `windows-latest` Runner 自动执行。
 
 ## 安装、运行与回退指引
 
