@@ -189,7 +189,7 @@ export function SettingsModal({ theme, onTheme, onWizard, open, initialTab = "ll
                 <ChevronRight size={16}/>
               </button>)}
           </div>)}
-          <button type="button" className="pref-theme" onClick={()=>window.dispatchEvent(new Event("or-about"))}>关于机会雷达与更新</button>
+          {qc.getQueryData<{is_remote:boolean}>(["mobile-session"])?.is_remote===false && <button type="button" className="pref-theme" onClick={()=>window.dispatchEvent(new Event("or-about"))}>关于机会雷达与更新</button>}
           <button className="pref-theme" onClick={onTheme} role="switch" aria-checked={theme==="dark"}>
             {theme==="dark" ? <Moon size={17}/> : <Sun size={17}/>} 深色模式<span/>
           </button>

@@ -139,3 +139,21 @@ def test_native_gate_ticket_and_origin(tmp_path):
     assert client.post("/api/v1/sync").text == "ok"
     client.cookies.clear()
     assert client.get(path).status_code == 403
+
+
+def test_conference_start_is_not_a_future_news_date():
+    x = fixture_item(published_at=datetime(2028, 1, 1, tzinfo=UTC))
+    assert events.observed_date(x) == x.first_seen_at
+
+
+def test_comment_and_directory_are_not_single_remote_internships():
+    from opportunity_radar.card_facts import facts
+
+    x = fixture_item(summary="Applications closed | Engineer | Remote")
+    x.source.slug = "media-hn-whoishiring-rss"
+    assert classify(x)[0] == "pending"
+    x.summary = "Example | Software Engineer | ONSITE | Full-time"
+    assert facts(x, "employment", {}, {"headline": "job"})["place"] == "现场办公"
+    x.source.slug = "huggingface-careers-watch"
+    x.url = "https://apply.workable.com/huggingface/"
+    assert facts(x, "employment", {}, {"headline": "job"})["directory"]

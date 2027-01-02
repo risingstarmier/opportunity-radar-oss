@@ -70,8 +70,15 @@ def clean(title):
     )
 
 
+def observed_date(x):
+    # Some conference feeds put the future event date in their publication field.
+    if x.first_seen_at and x.published_at and x.published_at.date() > x.first_seen_at.date():
+        return x.first_seen_at
+    return x.published_at or x.first_seen_at
+
+
 def compatible(a, b, semantic=False):
-    dates = [x.published_at or x.first_seen_at for x in (a, b)]
+    dates = [observed_date(x) for x in (a, b)]
     if not all(dates) or abs((dates[0].date() - dates[1].date()).days) > 14:
         return False
     if a.source_id == b.source_id or a.category != b.category or a.location != b.location:
@@ -221,13 +228,11 @@ def project(db, ids, split=None):
         member.separated = isolated
     output = []
     for event_id, group in groups.items():
-        ordered = sorted(
-            group, key=lambda x: (x.published_at or x.first_seen_at).isoformat(), reverse=True
-        )
+        ordered = sorted(group, key=lambda x: observed_date(x).isoformat(), reverse=True)
         members = [
             {
                 "id": x.id,
-                "at": (x.published_at or x.first_seen_at).isoformat(),
+                "at": observed_date(x).isoformat(),
                 "separated": bool(stored.get(x.id) and stored[x.id].separated),
                 "history": links[x.canonical_url],
             }

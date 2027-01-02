@@ -21,6 +21,7 @@ export function Assign({item,close}:{item:Item;close?:()=>void}){
       close?.();
     }
   });
+  if(qc.getQueryData<{is_remote:boolean}>(["mobile-session"])?.is_remote!==false)return null;
   return <div className="or-assign">
     {(["research","employment","auto"] as const).map((k,i)=> k!==item.track && (k!=="auto"||item.track_reason==="手动指定") &&
       <button key={k} disabled={action.isPending} onClick={()=>action.mutate(k)}>{["移至科研","移至就业","恢复自动分类"][i]}</button>)}
@@ -30,7 +31,8 @@ export function Assign({item,close}:{item:Item;close?:()=>void}){
 
 export function useSyncStatus(){
   const qc=useQueryClient();
-  const state=useQuery({queryKey:["radar-sync"],queryFn:api.syncState,retry:1,
+  const local=useQuery({queryKey:["mobile-session"],queryFn:api.mobileSession,staleTime:60000}).data?.is_remote===false;
+  const state=useQuery({enabled:local,queryKey:["radar-sync"],queryFn:api.syncState,retry:1,
     refetchInterval:q=>q.state.data?.tasks.refresh?.running||q.state.data?.tasks.sync.running?1000:10000});
   const start=useMutation({
     mutationFn:(retry:boolean)=>retry?api.retryFailed():api.refreshOpportunities(),
@@ -47,7 +49,7 @@ export function useSyncStatus(){
   },[state.data?.last,qc]);
   const tasks=state.data?.tasks;
   const task=tasks?.sync.running?tasks.sync:tasks?.refresh?.running?tasks.refresh:null;
-  return {state,start,task,busy:!!task||start.isPending};
+  return {local,state,start,task,busy:!!task||start.isPending};
 }
 
 type Props={mode:BoardMode;items:Item[];sync:ReturnType<typeof useSyncStatus>};
@@ -74,13 +76,14 @@ export function RadarActivity({mode,items,sync}:Props){
   },[items]);
   useEffect(()=>{if(page)dialog.current?.showModal();else dialog.current?.close()},[page]);
   const byId=new Map(items.filter(a=>a.track===mode).map(a=>[a.id,a]));
-  const matches=(a:Item)=>[a.title,a.card?.headline,a.source,a.card?.org].join(" ").toLowerCase().includes(query.trim().toLowerCase());
-  const groups=(events.data||[]).filter(g=>g.members.some(m=>byId.has(m.id)&&matches(byId.get(m.id)!)))
+  const matches=(a:Item)=>[a.title,a.card?.headline,a.source,a.card?.org,...(a.also_platforms||[])].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const groups=(events.data||[]).filter(g=>g.members.some(m=>byId.has(m.id)&&(matches(byId.get(m.id)!)||m.history.some(h=>(h.title+" "+h.source).toLowerCase().includes(query.trim().toLowerCase())))))
     .sort((a,b)=>Number(b.members.length>1)-Number(a.members.length>1));
   const [limit,setLimit]=useState(12);
   const open=(p:typeof page)=>{setLimit(12);search("");setPage(p)};
   const message=state.isError?"连接中断，点击重试":report?.paused?"自动采集已暂停":task? (task.total>2?"同步 "+task.done+" / "+task.total:task.label)
     :failed.length?failed.length+" 个来源需重试":report?.last?"同步于 "+local(report.last):"同步记录";
+  if(!sync.local)return null;
   return <div className="activity-line">
     <button onClick={()=>open("events")}><Activity size={15}/>事件动态</button>
     {pending.length>0 && <button onClick={()=>open("pending")}><Inbox size={15}/>待分类 {pending.length}</button>}

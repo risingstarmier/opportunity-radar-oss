@@ -102,6 +102,11 @@ export function App() {
     localStorage.setItem("or-welcomed","1");
     setWelcome(false);
   }
+  useEffect(()=>{
+    const onImport=()=>{dismissWelcome();setWizardOpen(false);setGeneration(n=>n+1)};
+    window.addEventListener("or-imported",onImport);
+    return ()=>window.removeEventListener("or-imported",onImport);
+  },[]);
   function finishWelcome(mode:BoardMode){
     dismissWelcome();
     setStartMode(mode);

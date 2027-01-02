@@ -38,7 +38,7 @@ export function DesktopAbout(){
   const h=host.data;
   const configure=useMutation({mutationFn:api.host,onSuccess:(data,input)=>{
     qc.setQueryData(["host"],data);
-    if(input?.copy_stable){setConfirm(false);tell("已导入。请检查看板和申请记录。");void qc.invalidateQueries()}
+    if(input?.copy_stable){setConfirm(false);tell("已导入。请检查看板和申请记录。");window.dispatchEvent(new Event('or-imported'));void qc.invalidateQueries()}
     else tell("设置已保存");
   },onError:(e:Error)=>tell(e.message)});
   const check=useMutation({mutationFn:async()=>{

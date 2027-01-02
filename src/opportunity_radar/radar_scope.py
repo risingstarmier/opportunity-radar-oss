@@ -33,6 +33,11 @@ def classify(opp, overrides=None):
         host = urlsplit(source.url or "").hostname or ""
     except ValueError:
         host = ""
+    if source.slug == "media-hn-whoishiring-rss" and (
+        "|" not in (opp.summary or "")
+        or re.search(r"applications (?:are )?closed|are closed as of", opp.summary or "", re.IGNORECASE)
+    ):
+        return "pending", "招聘评论或已关闭，需确认岗位状态"
     # General articles often inherit a pack's legacy default degree or discipline.
     if source.slug in {
         "kaggle-competitions-blog",

@@ -84,9 +84,9 @@ export function BoardHeader({mode, onChange, onSources, onAdd, items, query, set
         <div className="radar-actions">
           <button type="button" onClick={onSources}><Radio size={16} />管理来源</button>
           {onAdd && <button type="button" onClick={onAdd}><Plus size={16} />添加机会</button>}
-          <button type="button" disabled={busy || sync.state.data?.paused} onClick={onRefresh}>
+          {sync.local && <button type="button" disabled={busy || sync.state.data?.paused} onClick={onRefresh}>
             <RefreshCw size={15} className={busy ? "spin" : ""}/>{busy ? "同步中…" : sync.state.data?.paused?"已暂停":"同步来源"}
-          </button>
+          </button>}
         </div>
       </div>
       <div className="radar-title">
